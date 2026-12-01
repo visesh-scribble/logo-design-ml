@@ -7,7 +7,7 @@ async function post(path, body) {
   return res;
 }
 
-// { email, restaurants: [{ slug, name, url }] } when logged in, else null
+// { email, phone, label, restaurants: [{ slug, name, url }] } when logged in, else null
 export async function getMe() {
   try {
     const r = await fetch("/api/auth/me", { credentials: "same-origin" });
@@ -22,3 +22,7 @@ export async function getMe() {
 export const login = (email, password) => post("/api/auth/login", { email, password });
 export const signup = (email, password) => post("/api/auth/signup", { email, password });
 export const logout = () => post("/api/auth/logout");
+
+// WhatsApp number login (demo: no message is sent, the code is 1234)
+export const sendOtp = (phone) => post("/api/auth/otp/send", { phone });
+export const verifyOtp = (phone, otp) => post("/api/auth/otp/verify", { phone, otp });

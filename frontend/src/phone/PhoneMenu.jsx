@@ -197,19 +197,23 @@ export default function PhoneMenu() {
           : cats.map((c, ci) => (
             <section key={ci} id={"cat" + ci}>
               <h2>{c.name}</h2>
-              {(c.items || []).map((it, ii) => (
-                <div key={ii} className="item">
-                  <img src={dishPhoto(it, brand.cuisine)} alt={it.name} loading="lazy" onError={hideBroken} />
-                  <div className="info">
-                    <div className="row">
-                      <span className="name"><VegDot item={it} />{it.name}</span>
-                      <span className="price">{priceText(it)}</span>
+              {(c.items || []).map((it, ii) => {
+                const off = it.available === false;            // switched off by the owner (e.g. sold out today)
+                return (
+                  <div key={ii} className={"item" + (off ? " unavailable" : "")}>
+                    <img src={dishPhoto(it, brand.cuisine)} alt={it.name} loading="lazy" onError={hideBroken} />
+                    <div className="info">
+                      <div className="row">
+                        <span className="name"><VegDot item={it} />{it.name}</span>
+                        <span className="price">{priceText(it)}</span>
+                      </div>
+                      {(it.description || it.tagline) && <div className="desc">{it.description || it.tagline}</div>}
+                      {off ? <div className="actions"><span className="na-tag">Not available today</span></div>
+                        : ordering && <div className="actions"><QtyControl q={cart[`${ci}-${ii}`] || 0} onChange={d => change(`${ci}-${ii}`, d)} /></div>}
                     </div>
-                    {(it.description || it.tagline) && <div className="desc">{it.description || it.tagline}</div>}
-                    {ordering && <div className="actions"><QtyControl q={cart[`${ci}-${ii}`] || 0} onChange={d => change(`${ci}-${ii}`, d)} /></div>}
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </section>
           ))}
       </main>

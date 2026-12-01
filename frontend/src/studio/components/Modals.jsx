@@ -157,6 +157,11 @@ export function ItemEditorModal() {
                     {s.aiAdded[item.uid] && (
                       <span className="text-[10px] font-bold text-[#15803d] bg-[#dcfce7] rounded-full px-2 py-0.5 whitespace-nowrap" title="Confidence of the tags the model added">✨ AI added: {s.aiAdded[item.uid]}</span>
                     )}
+                    {/* Online menu: off = shown greyed out, customers can't order it */}
+                    <label className="flex items-center gap-1.5 whitespace-nowrap font-bold text-[#44403c] cursor-pointer" title="On the online menu, customers can only order dishes that are available">
+                      <span className="ms-toggle"><input type="checkbox" checked={item.available !== false} onChange={e => s.updateItem(c, i, "available", e.target.checked)} /><i /></span>
+                      {item.available !== false ? "Available" : "Not available"}
+                    </label>
                   </div>
                 </div>
               ))}
@@ -255,5 +260,47 @@ export function QrMenuModal() {
       </div>
       </>}
     </ModalShell>
+  );
+}
+
+// "Your menu is ready!" popup with a confetti burst, shown when the menu step is finished
+const CONFETTI_COLOURS = ["#c2410c", "#16a34a", "#d4af37", "#2563eb", "#db2777", "#f59e0b"];
+export function CelebrateModal() {
+  const dismiss = useStudio(s => s.dismissCelebrate);
+  const name = useStudio(s => s.brand.name);
+  const btnRef = useRef(null);
+  // Random pieces, made once per popup
+  const [pieces] = useState(() => Array.from({ length: 44 }, (_, i) => ({
+    left: Math.random() * 100,
+    delay: Math.random() * 0.6,
+    dur: 1.8 + Math.random() * 1.4,
+    rot: Math.round(Math.random() * 360),
+    drift: Math.round((Math.random() - 0.5) * 160),
+    colour: CONFETTI_COLOURS[i % CONFETTI_COLOURS.length],
+    round: i % 3 === 0
+  })));
+  useEffect(() => {
+    btnRef.current?.focus();
+    const onKey = e => { if (e.key === "Escape") dismiss(); };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [dismiss]);
+  return (
+    <div className="cel-overlay" onMouseDown={e => { if (e.target === e.currentTarget) dismiss(); }}>
+      <div className="cel-confetti" aria-hidden="true">
+        {pieces.map((p, i) => (
+          <i key={i} className={p.round ? "round" : ""} style={{
+            left: p.left + "%", background: p.colour, animationDelay: p.delay + "s", animationDuration: p.dur + "s",
+            "--rot": p.rot + "deg", "--drift": p.drift + "px"
+          }} />
+        ))}
+      </div>
+      <div className="cel-card" role="dialog" aria-modal="true" aria-labelledby="celTitle">
+        <div className="cel-emoji" aria-hidden="true">🎉</div>
+        <h2 id="celTitle" className="cel-title">Your menu is ready!</h2>
+        <p className="cel-sub">{name}'s menu looks great. Download it, print it or share it on the next screen.</p>
+        <button ref={btnRef} type="button" className="btn-next" onClick={dismiss}>See my files →</button>
+      </div>
+    </div>
   );
 }

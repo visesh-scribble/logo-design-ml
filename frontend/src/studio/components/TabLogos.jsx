@@ -6,7 +6,7 @@ import { BASE_LOGOS } from "../../shared/logos.js";
 import { VARIANTS_PER_STYLE, VARIANT_NAMES, variantSVG, stripNum, selectedLogoInfo } from "../../shared/brand.js";
 import { downloadSVG, downloadSVGasPNG, fileBase } from "../../shared/files.js";
 import WizardFooter, { Eyebrow } from "./WizardFooter.jsx";
-import { Coverflow, Svg } from "./ui.jsx";
+import { Coverflow, Svg, useMediaQuery } from "./ui.jsx";
 
 const INPUT = "w-full bg-[#fbfaf7] border border-[#d6d3cb] focus:border-[#c2410c] focus:bg-white focus:ring-1 focus:ring-[#c2410c] text-[#1c1917] rounded-xl px-3.5 py-2 text-sm transition";
 
@@ -44,6 +44,7 @@ function BrandQuestion({ q }) {
 function LogoVariations() {
   const s = useStudio();
   const ch = s.selectedLogo.kind === "variant" ? s.selectedLogo : null;
+  const phone = useMediaQuery("(max-width: 640px)");
   return (
     <div id="wiz-step-7" className="wiz-panel space-y-6">
       <div id="logosContainer">
@@ -55,9 +56,29 @@ function LogoVariations() {
           const name = v => `${fileBase(s.brand.name)}_${base.type}_v${v + 1}`;
           return (
             <section key={b} className="v-section">
-              <div className="v-head"><h3>{stripNum(base.title)}</h3><span>{base.style}</span></div>
-              {/* Coverflow per style; open on the chosen logo if there is one */}
-              <Coverflow key={s.variantSeed} count={VARIANTS_PER_STYLE} start={selIdx ?? 0} className="v-grid"
+              <div className="v-head"><h3>{stripNum(base.title)}</h3></div>
+              {/* Phones: a plain list to scroll through. Larger screens: coverflow, opened on the chosen logo. */}
+              {phone ? (
+                <div className="v-list">
+                  {Array.from({ length: VARIANTS_PER_STYLE }, (_, v) => {
+                    const sel = isSel(v);
+                    return (
+                      <div key={v} className={"v-card" + (sel ? " selected" : "")}>
+                        <button type="button" className="v-art" onClick={() => s.chooseVariant(b, v)} aria-label={`Choose ${base.title} variation ${v + 1}`}
+                          dangerouslySetInnerHTML={{ __html: svgOf(v) }} />
+                        <div className="v-row"><b>{VARIANT_NAMES[v]}</b></div>
+                        <div className="v-row">
+                          <button type="button" className="v-pick" onClick={() => s.chooseVariant(b, v)}>{sel ? "Chosen" : "Choose"}</button>
+                          <div className="v-dl" style={{ flex: 1 }}>
+                            <button type="button" onClick={() => downloadSVG(svgOf(v), name(v) + ".svg")} title="Download SVG">SVG</button>
+                            <button type="button" onClick={() => downloadSVGasPNG(svgOf(v), name(v) + ".png")} title="Download PNG">PNG</button>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : <Coverflow key={s.variantSeed} count={VARIANTS_PER_STYLE} start={selIdx ?? 0} className="v-grid"
                 renderCard={(v, { style, front, onClickCapture }) => {
                   const sel = isSel(v);
                   return (
@@ -75,7 +96,7 @@ function LogoVariations() {
                       </div>
                     </div>
                   );
-                }} />
+                }} />}
             </section>
           );
         })}

@@ -50,6 +50,15 @@ function VegBadge({ dietary }) {
   return isNonVeg ? <span className="badge-nonveg mr-1.5" title="Non-Vegetarian" /> : <span className="badge-veg mr-1.5" title="100% Vegetarian" />;
 }
 
+// 0 (black) .. 1 (white) for a #rgb / #rrggbb colour
+function luminance(hex) {
+  let h = String(hex || "").replace("#", "");
+  if (h.length === 3) h = h.split("").map(c => c + c).join("");
+  const n = parseInt(h, 16);
+  if (Number.isNaN(n) || h.length !== 6) return 0.5;
+  return (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
+}
+
 function Logo({ className, markup }) {
   return <div className={className} dangerouslySetInnerHTML={{ __html: markup }} />;
 }
@@ -84,10 +93,25 @@ function ShopStrip() {
 export default function MenuBoard() {
   const s = useBoard();
   const boardId = usePreview() ? undefined : "captureBoardTarget";
-  const { template, columns, currency, showLogo, showDesc, showFooter, headerSubtext, categories } = s.menu;
+  const { template, columns, currency, showLogo, showDesc, showFooter, headerSubtext, categories, priceStyle, colorMode, customColor } = s.menu;
   const brand = s.brand;
   const logoMarkup = selectedLogoInfo(s.selectedLogo, s.myLogo).generate(brand);
   const formatPrice = (p) => !p ? "" : currency === "/-" ? `${p}/-` : `${currency}${p}`;
+
+  // Layout settings (Layout tab) used by every design
+  const colGridClass = { 1: "grid-cols-1", 2: "grid-cols-2", 3: "grid-cols-3", 4: "grid-cols-4" }[columns] || "grid-cols-2";
+  const Leader = () => priceStyle === "pill" || priceStyle === "clean" ? <span className="flex-1" style={{ minWidth: 10 }} /> : <span className="menu-leader" />;
+  const pc = (cls) => cls + " mb-ac" + (priceStyle === "pill" ? " price-pill" : "");
+
+  // Menu colours: the design's own, the logo's main colour, or a custom pick
+  // (light-paper designs take whichever logo colour is darker, dark designs the lighter one, so text stays readable)
+  const lightPaper = template === "infographic" || template === "chinese" || template === "editorial";
+  const logoAccent = () => {
+    const [a, b] = [brand.primaryColor, brand.bgColor];
+    return (luminance(a) < luminance(b)) === lightPaper ? a : b;
+  };
+  const accent = colorMode === "logo" ? logoAccent() : colorMode === "custom" && customColor ? customColor : null;
+  const tint = accent ? { className: " mb-tinted", style: { "--mb-accent": accent } } : { className: "", style: undefined };
 
   // edit helpers
   const field = (c, i, f) => (t) => s.updateItem(c, i, f, t);
@@ -101,14 +125,14 @@ export default function MenuBoard() {
   if (template === "infographic") {
     const all = categories.flatMap((cat, c) => cat.items.map((item, i) => ({ item, c, i })));
     return (
-      <div id={boardId} className="menu-board-container w-full infographic-bg p-8 rounded-2xl shadow-2xl relative">
+      <div id={boardId} className={"menu-board-container w-full infographic-bg p-8 rounded-2xl shadow-2xl relative" + tint.className} style={tint.style}>
         {/* HEADER RIBBON */}
         <div className="flex items-center justify-between pb-4 border-b-2 border-[#ebd9c3] mb-6">
           <div className="flex items-center space-x-3">
             <span className="text-3xl">✨</span>
             <div>
-              <Editable as="h1" className="text-5xl font-black tracking-tight text-[#c2410c] uppercase font-['Montserrat'] leading-none" value={brand.name.toUpperCase()} />
-              <Editable as="div" className="inline-block bg-[#166534] text-white text-sm font-extrabold px-3 py-1 rounded-full mt-2 uppercase tracking-wider" value={brand.tagline} />
+              <Editable as="h1" className="mb-ac text-5xl font-black tracking-tight text-[#c2410c] uppercase font-['Montserrat'] leading-none" value={brand.name.toUpperCase()} />
+              <Editable as="div" className="mb-ac-bg inline-block bg-[#166534] text-white text-sm font-extrabold px-3 py-1 rounded-full mt-2 uppercase tracking-wider" value={brand.tagline} />
               <Editable as="p" className="text-xs text-[#78350f] font-semibold mt-1" value={headerSubtext} onCommit={t => s.setMenu({ headerSubtext: t })} />
             </div>
           </div>
@@ -116,14 +140,14 @@ export default function MenuBoard() {
         </div>
 
         {/* DISH CARDS */}
-        <div className="grid grid-cols-4 gap-4">
+        <div className={`grid ${colGridClass} gap-4`}>
           {all.map(({ item, c, i }, idx) => (
             <div key={item.uid} className="infographic-card p-3 flex flex-col justify-between space-y-2 relative">
               <div>
                 <div className="flex items-start space-x-2">
-                  <div className="w-6 h-6 rounded-full bg-[#166534] text-white font-black text-xs flex items-center justify-center shrink-0">{item.number || idx + 1}</div>
+                  <div className="mb-ac-bg w-6 h-6 rounded-full bg-[#166534] text-white font-black text-xs flex items-center justify-center shrink-0">{item.number || idx + 1}</div>
                   <div className="flex-1">
-                    <h3 className="text-sm font-extrabold text-[#9a3412] leading-tight flex items-center">
+                    <h3 className="mb-ac text-sm font-extrabold text-[#9a3412] leading-tight flex items-center">
                       <VegBadge dietary={item.dietary} />
                       <Editable value={item.name} onCommit={field(c, i, "name")} />
                     </h3>
@@ -150,7 +174,8 @@ export default function MenuBoard() {
               </div>
               <div className="flex items-center justify-between pt-1 border-t border-[#ebd9c3] text-xs font-bold text-[#b45309]">
                 <span>Price</span>
-                <Editable className="text-sm font-black text-[#9a3412]" value={formatPrice(item.price)} onCommit={price(c, i)} />
+                {priceStyle === "dots" && <span className="menu-leader" />}
+                <Editable className={pc("text-sm font-black text-[#9a3412]")} value={formatPrice(item.price)} onCommit={price(c, i)} />
               </div>
             </div>
           ))}
@@ -181,7 +206,7 @@ export default function MenuBoard() {
             </div>
           </div>
         </div>
-        <div className="bg-[#be185d] text-white text-center text-xs font-bold py-1.5 rounded-b-xl mt-4 tracking-wider uppercase">Follow for more Easy, Tasty &amp; Healthy Dishes</div>
+        <div className="mb-ac-bg bg-[#be185d] text-white text-center text-xs font-bold py-1.5 rounded-b-xl mt-4 tracking-wider uppercase">Follow for more Easy, Tasty &amp; Healthy Dishes</div>
         <ShopStrip />
       </div>
     );
@@ -192,16 +217,16 @@ export default function MenuBoard() {
   // ----------------------------------------------------
   if (template === "photorow") {
     return (
-      <div id={boardId} className="menu-board-container w-full photorow-bg p-8 rounded-2xl shadow-2xl relative font-sans">
+      <div id={boardId} className={"menu-board-container w-full photorow-bg p-8 rounded-2xl shadow-2xl relative font-sans" + tint.className} style={tint.style}>
         <div className="text-center pb-6 border-b border-white/10 mb-6">
           {showLogo && <Logo className="w-20 h-20 mx-auto mb-3 filter drop-shadow" markup={logoMarkup} />}
           <Editable as="h1" className="text-4xl font-extrabold uppercase tracking-wide text-white" value={brand.name} />
-          <Editable as="p" className="text-xs text-amber-400 font-semibold tracking-widest uppercase mt-1" value={brand.tagline} />
+          <Editable as="p" className="mb-ac text-xs text-amber-400 font-semibold tracking-widest uppercase mt-1" value={brand.tagline} />
         </div>
-        <div className="space-y-6">
+        <div className={`grid ${colGridClass} gap-x-8 gap-y-6`}>
           {categories.map((cat, c) => (
-            <div key={c}>
-              <div className="inline-block bg-[#f59e0b] text-[#111] font-black text-sm px-4 py-1.5 rounded-md uppercase tracking-wider mb-4 shadow">{cat.name}</div>
+            <div key={c} className="min-w-0">
+              <div className="mb-ac-bg inline-block bg-[#f59e0b] text-[#111] font-black text-sm px-4 py-1.5 rounded-md uppercase tracking-wider mb-4 shadow">{cat.name}</div>
               <div className="space-y-2.5">
                 {cat.items.map((item, i) => (
                   <div key={item.uid} className="flex items-center text-sm font-bold text-slate-100 hover:text-amber-300 transition py-1">
@@ -214,8 +239,8 @@ export default function MenuBoard() {
                     )}
                     <VegBadge dietary={item.dietary} />
                     <Editable className="tracking-wide uppercase truncate" value={item.name} onCommit={field(c, i, "name")} />
-                    <span className="menu-leader" />
-                    <Editable className="text-amber-400 font-extrabold shrink-0 pl-2 font-mono" value={formatPrice(item.price)} onCommit={price(c, i)} />
+                    <Leader />
+                    <Editable className={pc("text-amber-400 font-extrabold shrink-0 pl-2 font-mono")} value={formatPrice(item.price)} onCommit={price(c, i)} />
                   </div>
                 ))}
               </div>
@@ -237,7 +262,7 @@ export default function MenuBoard() {
   // ----------------------------------------------------
   if (template === "chinese") {
     return (
-      <div id={boardId} className="menu-board-container w-full trifold-chinese-bg p-6 rounded-2xl shadow-2xl relative">
+      <div id={boardId} className={"menu-board-container w-full trifold-chinese-bg p-6 rounded-2xl shadow-2xl relative" + tint.className} style={tint.style}>
         <div className="grid grid-cols-4 gap-6">
           <div className="col-span-1 bg-[#faebd7] border-2 border-[#e0cda9] p-4 rounded-xl flex flex-col justify-between space-y-4">
             <div>
@@ -245,7 +270,7 @@ export default function MenuBoard() {
                 <img src="https://images.unsplash.com/photo-1585032226651-759b368d7246?w=300&auto=format&fit=crop&q=80" className="w-full h-20 object-cover rounded-lg shadow" alt="" />
                 <img src="https://images.unsplash.com/photo-1603133872878-684f208fb84b?w=300&auto=format&fit=crop&q=80" className="w-full h-20 object-cover rounded-lg shadow" alt="" />
               </div>
-              <Editable as="h1" className="text-2xl font-black text-[#991b1b] font-['Volkhov'] leading-tight" value={brand.name} />
+              <Editable as="h1" className="mb-ac text-2xl font-black text-[#991b1b] font-['Volkhov'] leading-tight" value={brand.name} />
               <Editable as="p" className="text-xs text-[#78350f] font-bold mt-1" value="Food Menu" />
               <div className="mt-4 p-2 bg-[#fef2f2] border border-[#fecaca] rounded-lg text-[10px] text-[#991b1b] font-bold space-y-1">
                 <div>BULK ORDER | PARTY ORDER</div>
@@ -253,7 +278,7 @@ export default function MenuBoard() {
               </div>
             </div>
             <div className="space-y-3">
-              <button className="w-full py-2 bg-[#991b1b] text-white font-black text-sm rounded-lg shadow-lg uppercase tracking-wider">ORDER NOW</button>
+              <button className="mb-ac-bg w-full py-2 bg-[#991b1b] text-white font-black text-sm rounded-lg shadow-lg uppercase tracking-wider">ORDER NOW</button>
               <div className="text-[10px] text-[#78350f] text-center font-bold space-y-0.5">
                 <div>SAFE HOME DELIVERY</div>
                 <div className="text-[#991b1b]">CONTACT : {s.menu.shop.phone.trim() || "+999 999 9999"}</div>
@@ -261,10 +286,10 @@ export default function MenuBoard() {
               </div>
             </div>
           </div>
-          <div className="col-span-3 grid grid-cols-3 gap-5">
+          <div className={`col-span-3 grid ${colGridClass} gap-5 content-start`}>
             {categories.map((cat, c) => (
-              <div key={c} className="space-y-2">
-                <Editable as="h3" className="text-base font-extrabold text-[#991b1b] font-['Volkhov'] border-b border-[#991b1b]/30 pb-0.5" value={cat.name} onCommit={catName(c)} />
+              <div key={c} className="space-y-2 min-w-0">
+                <Editable as="h3" className="mb-ac text-base font-extrabold text-[#991b1b] font-['Volkhov'] border-b border-[#991b1b]/30 pb-0.5" value={cat.name} onCommit={catName(c)} />
                 <div className="space-y-1 text-xs">
                   {cat.items.map((item, i) => (
                     <div key={item.uid} className="flex items-baseline justify-between">
@@ -272,8 +297,8 @@ export default function MenuBoard() {
                         <VegBadge dietary={item.dietary} />
                         <Editable value={item.name} onCommit={field(c, i, "name")} />
                       </span>
-                      <span className="menu-leader" />
-                      <Editable className="font-bold text-[#991b1b] shrink-0" value={formatPrice(item.price)} onCommit={price(c, i)} />
+                      <Leader />
+                      <Editable className={pc("font-bold text-[#991b1b] shrink-0")} value={formatPrice(item.price)} onCommit={price(c, i)} />
                     </div>
                   ))}
                 </div>
@@ -281,7 +306,7 @@ export default function MenuBoard() {
             ))}
           </div>
         </div>
-        <div className="mt-6 bg-[#991b1b] text-white text-center text-xs font-bold py-2 rounded-xl flex items-center justify-center space-x-2">
+        <div className="mb-ac-bg mt-6 bg-[#991b1b] text-white text-center text-xs font-bold py-2 rounded-xl flex items-center justify-center space-x-2">
           <span>= VISIT US AT =</span>
           <Editable className="font-normal" value={s.menu.shop.address.trim() || "42, Street Down Town, City, Country"} />
         </div>
@@ -295,26 +320,27 @@ export default function MenuBoard() {
   // ----------------------------------------------------
   if (template === "editorial") {
     return (
-      <div id={boardId} className="menu-board-container w-full editorial-bg p-10 rounded-2xl shadow-2xl relative font-serif">
+      <div id={boardId} className={"menu-board-container w-full editorial-bg p-10 rounded-2xl shadow-2xl relative font-serif" + tint.className} style={tint.style}>
         <div className="text-center pb-8 border-b border-[#e5ded5] mb-8">
           {showLogo && <Logo className="w-24 h-24 mx-auto mb-3" markup={logoMarkup} />}
-          <Editable as="h1" className="text-4xl font-black uppercase text-[#2b2623] tracking-widest" value={brand.name} />
+          <Editable as="h1" className="mb-ac text-4xl font-black uppercase text-[#2b2623] tracking-widest" value={brand.name} />
           <Editable as="p" className="text-xs text-[#78716c] font-sans font-semibold tracking-wider mt-1" value={brand.tagline} />
         </div>
-        <div className="space-y-8 max-w-2xl mx-auto">
+        <div className={`grid ${colGridClass} gap-x-8 gap-y-8 mx-auto ${columns > 1 ? "" : "max-w-2xl"}`}>
           {categories.map((cat, c) => (
-            <div key={c} className="text-center space-y-4">
+            <div key={c} className="text-center space-y-4 min-w-0">
               <div className="flex items-center justify-center space-x-2">
                 {cat.iconBadge && <span className="w-7 h-7 rounded-full bg-[#f5e6d3] text-sm flex items-center justify-center">{cat.iconBadge}</span>}
-                <Editable as="h2" className="text-2xl font-bold underline text-[#2b2623] decoration-[#2b2623]/40 decoration-1 underline-offset-4" value={cat.name} onCommit={catName(c)} />
+                <Editable as="h2" className="mb-ac text-2xl font-bold underline text-[#2b2623] decoration-[#2b2623]/40 decoration-1 underline-offset-4" value={cat.name} onCommit={catName(c)} />
               </div>
               <div className="space-y-4">
                 {cat.items.map((item, i) => (
                   <div key={item.uid} className="text-center">
-                    <div className="flex items-baseline justify-center space-x-2 text-base font-bold text-[#2b2623]">
+                    <div className="flex items-baseline justify-center text-base font-bold text-[#2b2623]">
                       <VegBadge dietary={item.dietary} />
                       <Editable className="uppercase tracking-wide" value={item.name} onCommit={field(c, i, "name")} />
-                      <Editable className="font-mono text-sm text-[#57534e]" value={formatPrice(item.price)} onCommit={price(c, i)} />
+                      {priceStyle === "dots" ? <span className="menu-leader" style={{ maxWidth: 80 }} /> : <span className="w-2" />}
+                      <Editable className={pc("font-mono text-sm text-[#57534e]")} value={formatPrice(item.price)} onCommit={price(c, i)} />
                     </div>
                     {showDesc && item.description && (
                       <Editable as="p" className="text-xs text-[#78716c] font-sans max-w-lg mx-auto mt-0.5 leading-relaxed" value={item.description} onCommit={field(c, i, "description")} />
@@ -343,19 +369,18 @@ export default function MenuBoard() {
   }[template] || [];
   const [themeContainerClass, headerTitleColor, catTitleColor, itemTitleColor, descColor, priceColor] =
     theme.length ? theme : ["luxe-bg text-slate-100", "text-[#d4af37]", "text-[#d4af37] border-b border-[#d4af37]/40", "text-white", "text-slate-400", "text-[#d4af37]"];
-  const colGridClass = { 1: "grid-cols-1", 2: "grid-cols-2", 3: "grid-cols-3", 4: "grid-cols-4" }[columns] || "grid-cols-1";
 
   return (
-    <div id={boardId} className={`menu-board-container w-full ${themeContainerClass} p-8 rounded-2xl shadow-2xl relative`}>
+    <div id={boardId} className={`menu-board-container w-full ${themeContainerClass} p-8 rounded-2xl shadow-2xl relative${tint.className}`} style={tint.style}>
       <header className="flex flex-col items-center justify-center text-center pb-6 border-b border-white/10 mb-8">
         {showLogo && <Logo className="w-28 h-28 mb-3" markup={logoMarkup} />}
-        <Editable as="h1" className={`text-4xl font-black uppercase ${headerTitleColor}`} value={brand.name} />
+        <Editable as="h1" className={`mb-ac text-4xl font-black uppercase ${headerTitleColor}`} value={brand.name} />
         <Editable as="p" className="text-xs font-semibold tracking-widest uppercase mt-1 opacity-80" value={brand.tagline} />
       </header>
       <div className={`grid ${colGridClass} gap-8`}>
         {categories.map((cat, c) => (
-          <section key={c} className="space-y-4">
-            <Editable as="h2" className={`text-lg font-bold uppercase tracking-wider ${catTitleColor}`} value={cat.name} onCommit={catName(c)} />
+          <section key={c} className="space-y-4 min-w-0">
+            <Editable as="h2" className={`mb-ac text-lg font-bold uppercase tracking-wider ${catTitleColor}`} value={cat.name} onCommit={catName(c)} />
             <div className="space-y-3">
               {cat.items.map((item, i) => (
                 <div key={item.uid}>
@@ -364,8 +389,8 @@ export default function MenuBoard() {
                       <VegBadge dietary={item.dietary} />
                       <Editable value={item.name} onCommit={field(c, i, "name")} />
                     </span>
-                    <span className="menu-leader" />
-                    <Editable className={`${priceColor} pl-2 shrink-0 font-mono`} value={formatPrice(item.price)} onCommit={price(c, i)} />
+                    <Leader />
+                    <Editable className={pc(`${priceColor} pl-2 shrink-0 font-mono`)} value={formatPrice(item.price)} onCommit={price(c, i)} />
                   </div>
                   {showDesc && item.description && <Editable as="p" className={`text-xs ${descColor} mt-0.5`} value={item.description} onCommit={field(c, i, "description")} />}
                 </div>

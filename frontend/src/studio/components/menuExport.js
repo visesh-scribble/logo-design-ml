@@ -32,10 +32,20 @@ export function exportMenuCSV() {
 // Publishes the menu (owner must be logged in) and resolves with the phone-menu link.
 // Not logged in -> error with code "AUTH_REQUIRED".
 export async function publishMenu(brand, menu) {
-  const r = await fetch("/api/publish-menu", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ brand, menu: cleanMenu(menu) }) });
-  const res = await r.json().catch(() => ({}));
+  const down = "The app's server is not running, so the menu cannot be published. Start it (python server.py) and try again.";
+  let r;
+  try {
+    const { editingSlug, selectedLogo } = useStudio.getState();
+    // slug: republishing a menu loaded with "Edit menu" keeps its link; selectedLogo: so "Edit menu" can bring the logo back
+    const body = { brand, menu: cleanMenu(menu), selectedLogo, ...(editingSlug ? { slug: editingSlug } : {}) };
+    r = await fetch("/api/publish-menu", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  } catch (e) { throw new Error(down); }
+  const res = await r.json().catch(() => null);
+  // No JSON back at all = the dev proxy could not reach the Python server
+  if (!res) throw new Error(r.status >= 500 ? down : "Publish failed (" + r.status + ")");
   if (r.status === 401) { const e = new Error("Please log in to publish your menu."); e.code = "AUTH_REQUIRED"; useStudio.setState({ owner: null }); throw e; }
   if (!res.success) throw new Error(res.error || "Publish failed");
+  if (res.slug) useStudio.setState({ editingSlug: res.slug });          // publishing again updates this same link
   getMe().then(me => { if (me) useStudio.setState({ owner: me }); });   // refresh "my restaurants"
   return res.url;
 }

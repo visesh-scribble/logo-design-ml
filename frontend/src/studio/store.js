@@ -20,6 +20,10 @@ export const cleanMenu = (menu) => ({
 
 const SAMPLE = REFERENCE_SAMPLES.veg_starters;
 
+// Columns each menu design starts with (the Layout tab can change it afterwards)
+export const DEFAULT_COLUMNS = { infographic: 4, photorow: 1, chinese: 3, editorial: 1, luxe: 2, chalkboard: 2, tv: 3 };
+const setTemplate = (d, t) => { d.menu.template = t; d.menu.columns = DEFAULT_COLUMNS[t] || 2; };
+
 const initialState = {
   // wizard
   step: "goals",
@@ -52,9 +56,11 @@ const initialState = {
   menu: {
     template: SAMPLE.template,
     orientation: "portrait",
-    columns: 2,
+    columns: DEFAULT_COLUMNS[SAMPLE.template] || 2,
     currency: SAMPLE.currency,
     priceStyle: "dots",
+    colorMode: "template",       // "template" = design's own colours | "logo" = brand colour | "custom" = customColor
+    customColor: "",
     photoStyle: "auto",
     showLogo: true,
     showVegBadges: true,
@@ -73,6 +79,10 @@ const initialState = {
   menuZoomMode: "fit",           // "fit" = scale the board to the screen; "manual" = use menuZoom
   boardExporting: false,         // true while the PNG is being taken: board shown at 100%
   modal: null,                 // "rawText" | "editor" | "qr" | "auth" | null
+  celebrate: false,            // "Your menu is ready!" popup, shown once the menu step is finished
+  authChecked: false,          // true once we know whether someone is logged in (the Welcome page waits for it)
+  editingSlug: "",             // editing an already published menu: republish keeps its link
+  manageSlug: "",              // published menu open in the "Manage dishes" pop-up
   owner: null                  // logged-in restaurant owner { email, restaurants } (see components/Account.jsx)
 };
 
@@ -108,7 +118,7 @@ function loadSample(d, key) {
     d.inputs = { name: sample.brandName, tagline: sample.tagline, estYear: sample.estYear };
     d.cuisineSelect = sample.cuisine;
   }
-  d.menu.template = sample.template;
+  setTemplate(d, sample.template);
   d.menu.currency = sample.currency;
   d.menu.categories = withUids(JSON.parse(JSON.stringify(sample.categories)));
   // Only re-apply the cuisine colours before the owner has set up their brand,
@@ -165,6 +175,7 @@ function nextStep(d) {
   if (k === "logos" && d.selectedLogo.kind !== "variant") return fail("Click a logo to choose it.");
   if (k === "menuupload" && !d.menuUploaded) return fail("Upload your menu to continue, or go back and choose No.");
   if (k === "modify" && d.myLogo) d.selectedLogo = { kind: "custom" };
+  if (k === "menu") d.celebrate = true;
   const f = wizFlow(d), i = f.indexOf(k);
   if (i === f.length - 1) { goTo(d, "goals", true); return true; }
   goTo(d, f[i + 1]);
@@ -177,7 +188,7 @@ export const useStudio = create(immer((set, get) => ({
   // ---------- wizard navigation ----------
   goTo: (key, force) => set(d => goTo(d, key, force)),
   nextStep: () => set(d => { nextStep(d); }),
-  prevStep: () => set(d => { const f = wizFlow(d), i = f.indexOf(d.step); goTo(d, f[Math.max(0, i - 1)], true); }),
+  prevStep: () => set(d => { d.celebrate = false; const f = wizFlow(d), i = f.indexOf(d.step); goTo(d, f[Math.max(0, i - 1)], true); }),
   skipStep: () => set(d => {
     if (d.step === "tagline") d.inputs.tagline = "";
     if (d.step === "badge") d.inputs.estYear = "";
@@ -246,13 +257,16 @@ export const useStudio = create(immer((set, get) => ({
   // ---------- menu questions ----------
   chooseWantMenu: (v) => set(d => { d.wantMenu = v; goTo(d, v ? "hasmenu" : "download", true); }),
   chooseHasMenu: (v) => set(d => { d.hasMenu = v; goTo(d, v ? "menuupload" : "menusample", true); }),
-  chooseSampleMenu: (key) => set(d => { loadSample(d, key); goTo(d, "menu", true); }),
+  chooseSampleMenu: (key) => set(d => { loadSample(d, key); goTo(d, "menustyle", true); }),
+  chooseMenuStyle: (template) => set(d => { setTemplate(d, template); goTo(d, "menu", true); }),
+  setMenuTemplate: (template) => set(d => { setTemplate(d, template); }),
+  dismissCelebrate: () => set(d => { d.celebrate = false; }),
   loadSampleMenu: (key) => set(d => { loadSample(d, key); }),
   // Called whenever a menu file or pasted text has been parsed
   menuLoaded: (categories) => set(d => {
     d.menu.categories = withUids(categories);
     d.menuUploaded = true;
-    if (d.step === "menuupload") { d.error = ""; goTo(d, "menu", true); }
+    if (d.step === "menuupload") { d.error = ""; goTo(d, "menustyle", true); }
   }),
 
   // ---------- menu board design ----------
@@ -270,6 +284,24 @@ export const useStudio = create(immer((set, get) => ({
     d.menuZoom = Math.min(150, Math.max(20, Math.round(((from ?? d.menuZoom) + delta) / 10) * 10));
   }),
   openModal: (m) => set(d => { d.modal = m; }),
+  openManage: (slug) => set(d => { d.manageSlug = slug; d.modal = "manage"; }),
+  // Logged out: back to a clean studio (the Welcome page shows)
+  resetAfterLogout: () => set({ ...JSON.parse(JSON.stringify(initialState)), authChecked: true, owner: null }),
+  // "Edit menu" on a published menu: load it into the studio and open the menu editor
+  loadPublishedMenu: (slug, data) => set(d => {
+    const brand = data.brand || {};
+    const menu = data.menu || {};
+    Object.assign(d.brand, brand);
+    d.inputs = { name: brand.name || "", tagline: brand.tagline || "", estYear: brand.estYear || "" };
+    d.brandTouched = true;
+    Object.assign(d.menu, menu, { categories: withUids(menu.categories) });
+    if (data.selectedLogo) d.selectedLogo = data.selectedLogo;
+    d.goals = { logo: false, menucard: true, onlinemenu: true, onlineorder: menu.ordering !== false };
+    d.wantMenu = true; d.hasMenu = true; d.menuUploaded = true;
+    d.editingSlug = slug;
+    d.modal = null; d.error = ""; d.celebrate = false;
+    d.step = "menu";
+  }),
   closeModal: () => set(d => { d.modal = null; }),
 
   // ---------- dish editor ----------

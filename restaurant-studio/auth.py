@@ -23,6 +23,30 @@ _FAILS_LOCK = threading.Lock()
 MAX_FAILS, FAIL_WINDOW = 10, 15 * 60
 
 
+# WhatsApp login: DEMO ONLY. No message is sent and every number uses this code.
+# Replace with a real WhatsApp / SMS OTP provider (send a random code, store its hash with an expiry) before going live.
+DEMO_OTP = "1234"
+
+
+def normalize_phone(phone):
+    """'+91 98765 43210' -> '919876543210'. A 10-digit number gets India's 91 in front. Returns '' when it isn't a phone number."""
+    digits = re.sub(r"\D", "", str(phone or ""))[:20]
+    if len(digits) == 10:
+        digits = "91" + digits
+    return digits if 11 <= len(digits) <= 15 else ""
+
+
+def pretty_phone(digits):
+    """'919876543210' -> '+91 98765 43210'"""
+    if digits.startswith("91") and len(digits) == 12:
+        return f"+91 {digits[2:7]} {digits[7:]}"
+    return "+" + digits
+
+
+def check_otp(code):
+    return hmac.compare_digest(str(code or "").strip(), DEMO_OTP)
+
+
 def normalize_email(email):
     return str(email or "").strip().lower()[:200]
 

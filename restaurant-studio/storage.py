@@ -87,7 +87,7 @@ class JsonStore:
     # ----- owners and sessions -----
     def create_owner(self, email, pw_hash, salt):
         with self.lock:
-            if any(o["email"] == email for o in self.owners.values()):
+            if any(o.get("email") == email for o in self.owners.values()):
                 raise ValueError("EMAIL_TAKEN")
             oid = uuid.uuid4().hex
             self.owners[oid] = {"id": oid, "email": email, "pw_hash": pw_hash, "salt": salt, "created_at": now_iso()}
@@ -95,7 +95,21 @@ class JsonStore:
             return oid
 
     def get_owner_by_email(self, email):
-        return next((dict(o) for o in self.owners.values() if o["email"] == email), None)
+        return next((dict(o) for o in self.owners.values() if o.get("email") == email), None)
+
+    # Owners who log in with their WhatsApp number + OTP (no email or password)
+    def create_owner_phone(self, phone):
+        with self.lock:
+            existing = next((o for o in self.owners.values() if o.get("phone") == phone), None)
+            if existing:
+                return existing["id"]
+            oid = uuid.uuid4().hex
+            self.owners[oid] = {"id": oid, "phone": phone, "created_at": now_iso()}
+            self._write()
+            return oid
+
+    def get_owner_by_phone(self, phone):
+        return next((dict(o) for o in self.owners.values() if o.get("phone") == phone), None)
 
     def get_owner(self, owner_id):
         o = self.owners.get(owner_id)
@@ -163,9 +177,20 @@ class MongoStore:
         self.menus, self.meta, self.orders, self.counters = db.menus, db.meta, db.orders, db.counters
         self.owners, self.sessions = db.owners, db.sessions
         self.orders.create_index([("slug", ASCENDING), ("created_at", ASCENDING)])
-        self.owners.create_index("email", unique=True)
+        # sparse: owners who log in by phone have no email (and email owners have no phone)
+        self._unique_sparse_index("email")
+        self._unique_sparse_index("phone")
         self.sessions.create_index("expires", expireAfterSeconds=0)   # Mongo deletes sessions once they expire
         self._import_json_once()
+
+    def _unique_sparse_index(self, field):
+        from pymongo.errors import OperationFailure
+        try:
+            self.owners.create_index(field, unique=True, sparse=True)
+        except OperationFailure:
+            # An older non-sparse index with the same name: replace it
+            self.owners.drop_index(field + "_1")
+            self.owners.create_index(field, unique=True, sparse=True)
 
     def _import_json_once(self):
         """First start with an empty database: bring over the menus and orders from data/state.json."""
@@ -229,6 +254,18 @@ class MongoStore:
 
     def get_owner_by_email(self, email):
         return self._owner(self.owners.find_one({"email": email}))
+
+    def create_owner_phone(self, phone):
+        from pymongo.errors import DuplicateKeyError
+        oid = uuid.uuid4().hex
+        try:
+            self.owners.insert_one({"_id": oid, "phone": phone, "created_at": now_iso()})
+        except DuplicateKeyError:
+            return self.get_owner_by_phone(phone)["id"]
+        return oid
+
+    def get_owner_by_phone(self, phone):
+        return self._owner(self.owners.find_one({"phone": phone}))
 
     def get_owner(self, owner_id):
         return self._owner(self.owners.find_one({"_id": owner_id}))

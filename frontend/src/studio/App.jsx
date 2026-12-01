@@ -11,8 +11,11 @@ import TabMyLogo from "./components/TabMyLogo.jsx";
 import TabMenuAsk from "./components/TabMenuAsk.jsx";
 import TabMenu from "./components/TabMenu.jsx";
 import TabDownload from "./components/TabDownload.jsx";
-import { RawTextModal, ItemEditorModal, QrMenuModal } from "./components/Modals.jsx";
-import { AuthModal, AccountButton } from "./components/Account.jsx";
+import TabMenuStyle from "./components/TabMenuStyle.jsx";
+import { RawTextModal, ItemEditorModal, QrMenuModal, CelebrateModal } from "./components/Modals.jsx";
+import { AuthModal, AccountButton, ManageMenuModal } from "./components/Account.jsx";
+import Welcome from "./components/Welcome.jsx";
+import { getMe } from "../shared/auth.js";
 import { useMenuFileDrop } from "./components/menuFiles.js";
 
 // THEME: light by default, sun/moon button in the top bar switches it (remembered on this device)
@@ -66,9 +69,22 @@ function AppBar() {
   );
 }
 
+// Login is required: until someone is logged in only the Welcome page shows
 export default function App() {
+  const owner = useStudio(s => s.owner);
+  const authChecked = useStudio(s => s.authChecked);
+  useEffect(() => {
+    getMe().then(me => useStudio.setState({ owner: me || null, authChecked: true }));
+  }, []);
+  if (!authChecked) return <div className="wl-loading" aria-busy="true">Loading…</div>;
+  if (!owner) return <Welcome />;
+  return <Studio />;
+}
+
+function Studio() {
   const step = useStudio(s => s.step);
   const modal = useStudio(s => s.modal);
+  const celebrate = useStudio(s => s.celebrate);
   const def = STEP_DEFS[step];
   const inlineFooter = def.panel === "q" || def.panel === "goals" || (def.panel === "mylogo" && (def.sub2 === "upload" || def.sub2 === "reference")) || (def.panel === "menuask" && def.sub2 === "upload");
 
@@ -84,6 +100,7 @@ export default function App() {
         {def.panel === "design" && <TabDesign />}
         {def.panel === "mylogo" && <TabMyLogo />}
         {def.panel === "menuask" && <TabMenuAsk />}
+        {def.panel === "menustyle" && <TabMenuStyle />}
         {def.panel === "menu" && <TabMenu />}
         {def.panel === "download" && <TabDownload />}
       </main>
@@ -95,6 +112,8 @@ export default function App() {
       {modal === "editor" && <ItemEditorModal />}
       {modal === "qr" && <QrMenuModal />}
       {modal === "auth" && <AuthModal />}
+      {modal === "manage" && <ManageMenuModal />}
+      {celebrate && step === "download" && <CelebrateModal />}
     </>
   );
 }

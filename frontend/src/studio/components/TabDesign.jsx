@@ -1,10 +1,63 @@
+import { useEffect, useRef, useState } from "react";
 import { Palette, Shapes, PenLine } from "lucide-react";
+import { useMediaQuery } from "./ui.jsx";
 import { useStudio } from "../store.js";
 import { STEP_DEFS } from "../steps.js";
 import { BASE_LOGOS } from "../../shared/logos.js";
 import { PALETTES, presetSVG, stripNum, interpretStyleWords } from "../../shared/brand.js";
 import { Eyebrow } from "./WizardFooter.jsx";
 import { UnderstoodChips } from "./TabMyLogo.jsx";
+
+// The logo style cards (name only). On phones they are one row you swipe sideways, with dots under it.
+function StyleCards({ shownStyle, onPick, brand }) {
+  const phone = useMediaQuery("(max-width: 640px)");
+  const rowRef = useRef(null);
+  const [active, setActive] = useState(0);
+
+  const cardAt = i => rowRef.current?.children[i];
+  const centre = (i, smooth = true) => {
+    const row = rowRef.current, card = cardAt(i);
+    if (!row || !card) return;
+    row.scrollTo({ left: card.offsetLeft - (row.clientWidth - card.offsetWidth) / 2, behavior: smooth ? "smooth" : "auto" });
+  };
+  const onScroll = () => {
+    const row = rowRef.current;
+    if (!row) return;
+    const mid = row.scrollLeft + row.clientWidth / 2;
+    let best = 0, dist = Infinity;
+    Array.from(row.children).forEach((c, i) => {
+      const d = Math.abs(c.offsetLeft + c.offsetWidth / 2 - mid);
+      if (d < dist) { dist = d; best = i; }
+    });
+    setActive(best);
+  };
+  // Phones: open on the chosen style, and bring a style into view when it gets picked
+  useEffect(() => { if (phone && shownStyle != null) centre(shownStyle, false); }, [phone]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (phone && shownStyle != null) centre(shownStyle); }, [shownStyle]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  return (
+    <>
+      <div ref={rowRef} className={"dz-styles" + (phone ? " dz-swipe" : "")} role="radiogroup" aria-labelledby="dzStyles" onScroll={phone ? onScroll : undefined}>
+        {BASE_LOGOS.map((t, i) => {
+          const on = shownStyle === i;
+          return (
+            <button key={i} type="button" role="radio" aria-checked={on ? "true" : "false"} onClick={() => onPick(i)}
+              className={"style-card" + (on ? " selected" : "")}>
+              <div className="style-card-art" dangerouslySetInnerHTML={{ __html: presetSVG(i, brand) }} />
+              <div><span className="style-card-title">{stripNum(t.title)}</span></div>
+              <span className="style-card-check" aria-hidden="true">{on ? "✓" : ""}</span>
+            </button>
+          );
+        })}
+      </div>
+      {phone && (
+        <div className="dz-dots" aria-hidden="true">
+          {BASE_LOGOS.map((_, i) => <button key={i} type="button" tabIndex={-1} className={i === active ? "on" : ""} onClick={() => centre(i)} />)}
+        </div>
+      )}
+    </>
+  );
+}
 
 // "CHOOSE YOUR LOOK": colour theme + sample logo styles + describe your own style, on one screen.
 // Without a logo goal it is only the colour theme (used on the menu).
@@ -51,19 +104,7 @@ export default function TabDesign() {
         <section className="dz-sec" aria-labelledby="dzStyles">
           <div className="dz-head"><span className="dz-ico"><Shapes /></span><h2 id="dzStyles">Logo style</h2>
             <span className="dz-note">Pick one, or describe it below</span></div>
-          <div className="dz-styles" role="radiogroup" aria-labelledby="dzStyles">
-            {BASE_LOGOS.map((t, i) => {
-              const on = shownStyle === i;
-              return (
-                <button key={i} type="button" role="radio" aria-checked={on ? "true" : "false"} onClick={() => s.pickStyle(i)}
-                  className={"style-card" + (on ? " selected" : "")}>
-                  <div className="style-card-art" dangerouslySetInnerHTML={{ __html: presetSVG(i, b) }} />
-                  <div><span className="style-card-title">{stripNum(t.title)}</span><span className="style-card-sub">{t.style}</span></div>
-                  <span className="style-card-check" aria-hidden="true">{on ? "✓" : ""}</span>
-                </button>
-              );
-            })}
-          </div>
+          <StyleCards shownStyle={shownStyle} onPick={s.pickStyle} brand={b} />
         </section>
       )}
 

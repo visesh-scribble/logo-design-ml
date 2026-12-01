@@ -194,3 +194,9 @@ nav a { padding: 9px 16px; }                          /* ~40px tap targets */
 body:has(.sheet-bg.show) { overflow: hidden; }
 body:has(.sheet-bg.show) #cartBar { display: none; }
 .sheet { overscroll-behavior: contain; }
+
+/* Dish switched off by the restaurant (e.g. sold out today) */
+.item.unavailable img{filter:grayscale(1);opacity:.55}
+.item.unavailable .name,.item.unavailable .price,.item.unavailable .desc{opacity:.55}
+.item.unavailable .price{text-decoration:line-through}
+.na-tag{display:inline-block;padding:.2rem .6rem;border-radius:999px;font-size:12px;font-weight:700;color:#9f1239;background:#ffe4e6;border:1px solid #fecdd3}

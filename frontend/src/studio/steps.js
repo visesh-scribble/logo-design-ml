@@ -4,8 +4,8 @@
 //                              └ no:                    design > logos ─┘
 // No logo goal: goals > name > design (colours only) > tagline > [menu steps] > download
 export const STEP_DEFS = {
-  goals:    { panel: "goals", title: "What do you want to create?", sub: "Pick one or more. We'll only ask what's needed.", phase: "Start" },
-  name:     { panel: "q", q: 1, title: "What is your restaurant called?", sub: "This name goes on every logo and menu.", phase: "Brand" },
+  goals:    { panel: "goals", title: "Select everything you want to create", sub: "Pick one or more. We'll only ask what's needed.", phase: "Start" },
+  name:     { panel: "q", q: 1, title: "What is your restaurant / cafe name?", sub: "This name goes on every logo and menu.", phase: "Brand" },
   haslogo:  { panel: "mylogo", sub2: "ask", title: "Do you already have a logo?", sub: "Upload yours, share one you like, or let us create one for you.", phase: "Logo" },
   upload:   { panel: "mylogo", sub2: "upload", title: "Upload your logo", sub: "Choose the image file of your current logo.", phase: "Logo" },
   modify:   { panel: "mylogo", sub2: "modify", title: "Adjust your logo", sub: "Change anything you like. The preview updates as you go.", phase: "Logo" },
@@ -13,9 +13,10 @@ export const STEP_DEFS = {
   design:   { panel: "design", title: "Choose your look", sub: "Pick a colour theme and a logo style, or describe the style you want in your own words.", phase: "Style" },
   logos:    { panel: "logos", title: "Choose your logo", sub: "Five variations of the style you picked. Click one to use it and continue.", phase: "Logo" },
   tagline:  { panel: "q", q: 2, title: "Add a tagline or motto", sub: "A short line under the name. You can skip this.", phase: "Brand", optional: true },
-  hasmenu:  { panel: "menuask", sub2: "has", title: "Do you already have a menu?", sub: "If you do, upload it and we will put your dishes on the board.", phase: "Menu" },
+  hasmenu:  { panel: "menuask", sub2: "has", title: "Do you have a menu or a sample reference?", sub: "Upload your own menu, or start from one of our sample menus.", phase: "Menu" },
   menuupload: { panel: "menuask", sub2: "upload", title: "Upload your menu", sub: "Choose your menu file, or paste the menu as text.", phase: "Menu" },
   menusample: { panel: "menuask", sub2: "sample", title: "Pick a starting menu", sub: "Choose one to start from. You can edit every dish and price on the next screen.", phase: "Menu" },
+  menustyle: { panel: "menustyle", title: "Pick your menu style", sub: "All our designs with your dishes. Tap any one to see it full screen.", phase: "Menu" },
   menu:     { panel: "menu", title: "Design your menu board", sub: "Pick a theme, layout and colours. Click any dish or price to edit it.", phase: "Menu" },
   download: { panel: "download", title: "Your files are ready", sub: "Download, print or share everything you made.", phase: "Download" }
 };
@@ -40,14 +41,14 @@ export function wizFlow(s) {
     f.push("hasmenu");
     if (s.hasMenu === true) f.push("menuupload");
     else if (s.hasMenu === false) f.push("menusample");
-    f.push("menu");
+    f.push("menustyle", "menu");
   }
   f.push("download");                       // every run ends on its own downloads page
   return f;
 }
 
 // These steps advance by clicking their big choice buttons, so they have no Next button
-export const CHOICE_STEPS = ["haslogo", "hasmenu", "menusample", "logos"];
+export const CHOICE_STEPS = ["haslogo", "hasmenu", "menusample", "menustyle", "logos"];
 
 export function nextLabel(key, s) {
   const flow = wizFlow(s);

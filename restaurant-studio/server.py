@@ -76,6 +76,8 @@ def build_order(payload):
         if not (0 <= c < len(cats)) or not (0 <= i < len(cats[c].get("items", []))):
             raise ValueError("The menu has changed. Please refresh the page and try again.")
         item = cats[c]["items"][i]
+        if item.get("available") is False:
+            raise ValueError(f"{item.get('name', 'A dish')} is not available right now. Please remove it from your cart.")
         price = parse_price(item.get("price", 0))
         lines.append({"name": item.get("name", ""), "qty": qty, "price": price, "subtotal": round(price * qty, 2)})
     if not lines:
@@ -132,7 +134,9 @@ def owner_info(handler, owner):
     base = public_base_url(handler)
     rests = [{"slug": s, "name": ((PUBLISHED_BY_SLUG.get(s) or {}).get("brand") or {}).get("name", s), "url": f"{base}/{s}.html"}
              for s in sorted(owner_slugs(owner["id"]))]
-    return {"email": owner["email"], "restaurants": rests}
+    phone = owner.get("phone") or ""
+    email = owner.get("email") or ""
+    return {"email": email, "phone": phone, "label": auth.pretty_phone(phone) if phone else email, "restaurants": rests}
 
 
 def public_base_url(handler):
@@ -271,6 +275,37 @@ class RestaurantStudioHandler(SimpleHTTPRequestHandler):
             self.handle_login(signup=path.endswith("signup"))
             return
 
+        if path in ("/api/auth/otp/send", "/api/auth/otp/verify"):
+            self.handle_otp(verify=path.endswith("verify"))
+            return
+
+        # Owner switches one dish of their live online menu on or off (e.g. sold out today)
+        if path == "/api/menu/availability":
+            content_length = int(self.headers.get("Content-Length", 0))
+            try:
+                body = json.loads(self.rfile.read(content_length).decode("utf-8", errors="replace"))
+            except Exception:
+                self.send_json_response({"success": False, "error": "Bad request"}, status=400)
+                return
+            owner = self.require_owner()
+            if not owner:
+                return
+            slug = str(body.get("slug", ""))
+            if MENU_OWNER.get(slug) != owner["id"] or slug not in PUBLISHED_BY_SLUG:
+                self.send_json_response({"success": False, "error": "This is not your menu."}, status=403)
+                return
+            try:
+                with PUBLISH_LOCK:
+                    data = PUBLISHED_BY_SLUG[slug]
+                    item = data["menu"]["categories"][int(body.get("c"))]["items"][int(body.get("i"))]
+                    item["available"] = bool(body.get("available"))
+                    STORE.save_menu(slug, data, owner["id"])
+            except (KeyError, IndexError, TypeError, ValueError):
+                self.send_json_response({"success": False, "error": "Dish not found. Please reload."}, status=400)
+                return
+            self.send_json_response({"success": True, "available": item["available"]})
+            return
+
         if path == "/api/auth/logout":
             auth.end_session(self, STORE)
             self.send_json_response({"success": True}, cookie=auth.clear_cookie(self))
@@ -289,7 +324,12 @@ class RestaurantStudioHandler(SimpleHTTPRequestHandler):
                 return
             try:
                 with PUBLISH_LOCK:
-                    slug = free_slug_for(slugify((data.get("brand") or {}).get("name", "")), owner["id"])
+                    # Editing a menu they already published: keep its link (and printed QR codes) the same
+                    keep = str(data.pop("slug", "") or "")
+                    if keep and MENU_OWNER.get(keep) == owner["id"]:
+                        slug = keep
+                    else:
+                        slug = free_slug_for(slugify((data.get("brand") or {}).get("name", "")), owner["id"])
                     STORE.save_menu(slug, data, owner["id"])
                     MENU_OWNER[slug] = owner["id"]
                     PUBLISHED_MENU["data"] = data
@@ -700,6 +740,38 @@ class RestaurantStudioHandler(SimpleHTTPRequestHandler):
             auth.clear_fails(email)
         token = auth.start_session(STORE, owner["id"])
         self.send_json_response({"success": True, **owner_info(self, owner)}, cookie=auth.session_cookie(self, token))
+
+    def handle_otp(self, verify):
+        """WhatsApp number login. DEMO: no message is sent, the code is always auth.DEMO_OTP."""
+        try:
+            length = int(self.headers.get("Content-Length", 0))
+            payload = json.loads(self.rfile.read(length).decode("utf-8", errors="replace"))
+        except Exception:
+            self.send_json_response({"success": False, "error": "Bad request"}, status=400)
+            return
+        phone = auth.normalize_phone(payload.get("phone"))
+        if not phone:
+            self.send_json_response({"success": False, "error": "Please enter a valid WhatsApp number."}, status=400)
+            return
+        key = "phone:" + phone
+        if auth.too_many_fails(key):
+            self.send_json_response({"success": False, "error": "Too many attempts. Please wait 15 minutes and try again."}, status=429)
+            return
+        if not verify:
+            # A real provider would send the code to WhatsApp here
+            self.send_json_response({"success": True, "demo": True, "phone": auth.pretty_phone(phone)})
+            return
+        if not auth.check_otp(payload.get("otp")):
+            auth.record_fail(key)
+            self.send_json_response({"success": False, "error": "Wrong code. Please check and try again."}, status=401)
+            return
+        auth.clear_fails(key)
+        owner = STORE.get_owner_by_phone(phone)
+        is_new = owner is None
+        if is_new:
+            owner = STORE.get_owner(STORE.create_owner_phone(phone))
+        token = auth.start_session(STORE, owner["id"])
+        self.send_json_response({"success": True, "isNew": is_new, **owner_info(self, owner)}, cookie=auth.session_cookie(self, token))
 
     def send_json_response(self, data, status=200, cookie=None):
         self.send_response(status)

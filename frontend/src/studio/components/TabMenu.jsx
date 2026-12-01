@@ -7,6 +7,7 @@ import {
 import { useStudio } from "../store.js";
 import { STEP_DEFS } from "../steps.js";
 import { locationUrl, downloadQrCard, fileBase, qrDataUrl } from "../../shared/files.js";
+import { PALETTES } from "../../shared/brand.js";
 import { Eyebrow } from "./WizardFooter.jsx";
 import MenuBoard, { useQr } from "./MenuBoard.jsx";
 import { handleMenuFile } from "./menuFiles.js";
@@ -14,7 +15,7 @@ import { toggleFullScreenBoard, publishMenu } from "./menuExport.js";
 import { ensureLoggedIn } from "./Account.jsx";
 import { useMediaQuery, useFitZoom, BOARD_WIDTH } from "./ui.jsx";
 
-const MENU_TEMPLATES = [
+export const MENU_TEMPLATES = [
   ["infographic", "Dish cards", "Photos and recipes", "#fff7ed", "#c2410c"],
   ["photorow", "Photo row", "Round dish photos", "#fffbeb", "#166534"],
   ["chinese", "Takeaway trifold", "Many sections", "#991b1b", "#fde68a"],
@@ -167,12 +168,44 @@ function LocationQr() {
 }
 
 const TOOL_TABS = [
-  ["style", Palette, "Style", "Pick a design for your menu"],
-  ["qr", QrCode, "QR & Info", "Shop details, links and your QR codes"],
+  ["style", Palette, "Style", "Pick a design and colours for your menu"],
   ["layout", LayoutGrid, "Layout", "Columns and prices"],
   ["dishes", List, "Dishes", "Edit, upload or paste your dishes"],
-  ["details", SlidersHorizontal, "Details", "Choose what shows on the board"]
+  ["details", SlidersHorizontal, "Details", "Choose what shows on the board"],
+  ["qr", QrCode, "QR & Info", "Shop details, links and your QR codes"]
 ];
+
+// "Menu colours": the design's own colours, the logo's colours, a ready palette or any colour
+function MenuColours() {
+  const m = useStudio(s => s.menu);
+  const brand = useStudio(s => s.brand);
+  const setMenu = useStudio(s => s.setMenu);
+  const custom = (m.customColor || "").toLowerCase();
+  const chip = (key, on, onClick, sw, label) => (
+    <button key={key} type="button" className={"pal" + (on ? " on" : "")} aria-pressed={on} onClick={onClick} title={label}>
+      <span className="pal-sw" style={sw} /><span className="pal-name">{label}</span>
+    </button>
+  );
+  return (
+    <div className="ms-grp">
+      <span className="ms-lab">Menu colours</span>
+      <div className="pal-grid mc-grid">
+        {chip("tpl", m.colorMode === "template", () => setMenu({ colorMode: "template" }),
+          { background: "conic-gradient(#c2410c 0 25%, #166534 0 50%, #d4af37 0 75%, #111827 0)" }, "Design default")}
+        {chip("logo", m.colorMode === "logo", () => setMenu({ colorMode: "logo" }),
+          { background: `linear-gradient(135deg, ${brand.primaryColor} 50%, ${brand.bgColor} 50%)` }, "Match my logo")}
+        {PALETTES.map(([p, , , t]) => chip(p, m.colorMode === "custom" && custom === p.toLowerCase(),
+          () => setMenu({ colorMode: "custom", customColor: p }), { background: p }, t))}
+        <label className={"pal pal-custom" + (m.colorMode === "custom" && !PALETTES.some(([p]) => p.toLowerCase() === custom) ? " on" : "")} title="Pick any colour">
+          <input type="color" value={m.customColor || brand.primaryColor} aria-label="Your own menu colour"
+            onChange={e => setMenu({ colorMode: "custom", customColor: e.target.value })} />
+          <span className="pal-name">Custom</span>
+        </label>
+      </div>
+      <p className="ms-hint">Changes the name, section titles and prices on your menu.</p>
+    </div>
+  );
+}
 
 // sheet = shown as a bottom sheet (tablet/phone) instead of a side panel (laptop)
 function SettingsPanel({ sheet, open, onClose }) {
@@ -246,10 +279,11 @@ function SettingsPanel({ sheet, open, onClose }) {
           <div className="ms-tpls" id="msTemplates">
             {MENU_TEMPLATES.map(([k, n, d, bg, fg]) => (
               <button key={k} type="button" data-tpl={k} aria-pressed={m.template === k ? "true" : "false"} className={"ms-tpl" + (m.template === k ? " sel" : "")}
-                onClick={() => s.setMenu({ template: k })}><TemplateThumb bg={bg} fg={fg} /><b>{n}</b><small>{d}</small></button>
+                onClick={() => s.setMenuTemplate(k)}><TemplateThumb bg={bg} fg={fg} /><b>{n}</b><small>{d}</small></button>
             ))}
           </div>
         </div>
+        <MenuColours />
       </div>
 
       {/* LAYOUT */}
