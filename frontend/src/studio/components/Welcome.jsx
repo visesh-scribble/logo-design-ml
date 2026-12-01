@@ -1,17 +1,10 @@
 // FIRST PAGE: "Logo & Menu Designer" + log in with a WhatsApp number and OTP.
 // Nobody reaches the studio without logging in. After login the studio opens on "Select everything you want to create".
 import { useEffect, useRef, useState } from "react";
-import { PenTool, BookOpen, Smartphone, ShoppingBag, MessageCircle, ArrowLeft } from "lucide-react";
+import { MessageCircle, ArrowLeft } from "lucide-react";
 import { useStudio } from "../store.js";
 import { sendOtp, verifyOtp } from "../../shared/auth.js";
 import { AuthForm } from "./Account.jsx";
-
-const FEATURES = [
-  [PenTool, "Logo", "7 styles, ready in seconds"],
-  [BookOpen, "Menu card", "Print, PDF and TV screens"],
-  [Smartphone, "Online menu", "Customers scan a QR code"],
-  [ShoppingBag, "Online order", "Orders from the table"]
-];
 
 const Brandmark = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -99,11 +92,6 @@ export default function Welcome() {
           <p className="eyebrow">For restaurants &amp; cafes</p>
           <h1 className="display wl-title">Logo &amp; Menu Designer</h1>
           <p className="wl-lead">Create your restaurant logo, menu card, QR online menu and online ordering in minutes.</p>
-          <ul className="wl-feats">
-            {FEATURES.map(([Icon, t, s]) => (
-              <li key={t}><span className="wl-ico"><Icon aria-hidden="true" /></span><span><b>{t}</b><small>{s}</small></span></li>
-            ))}
-          </ul>
           <button type="button" className="btn-next wl-start" onClick={() => setPage("login")}>Get started →</button>
         </section>
       </main>
