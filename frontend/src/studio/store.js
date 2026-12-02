@@ -83,6 +83,8 @@ const initialState = {
   authChecked: false,          // true once we know whether someone is logged in (the Welcome page waits for it)
   editingSlug: "",             // editing an already published menu: republish keeps its link
   manageSlug: "",              // published menu open in the "Manage dishes" pop-up
+  linkAsk: null,               // "Your online menu link" pop-up is open: { error, suggestion }
+  premiumAsk: null,           // why the Premium pop-up is open: { reasons: ["dishes","ordering"], dishes } (empty = just upgrading)
   owner: null                  // logged-in restaurant owner { email, restaurants } (see components/Account.jsx)
 };
 
@@ -166,6 +168,7 @@ function nextStep(d) {
   if (k === "goals" && !Object.values(d.goals).some(Boolean)) return fail("Pick at least one thing to create.");
   if (k === "name" && !d.inputs.name.trim()) return fail("Please enter your restaurant name first.");
   if (k === "goals") {                                 // the goals answer the old "want a menu?" question
+    d.editingSlug = "";                                // a new design run = a new online menu (never overwrites the last one)
     d.wantMenu = hasMenuGoal(d.goals);
     d.menu.ordering = !!d.goals.onlineorder;
   }

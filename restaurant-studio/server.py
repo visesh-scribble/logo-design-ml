@@ -18,6 +18,7 @@ import threading
 import time
 
 import ml
+from datetime import datetime, timedelta, timezone
 from storage import get_store, now_iso
 import auth
 
@@ -82,6 +83,10 @@ def build_order(payload):
         lines.append({"name": item.get("name", ""), "qty": qty, "price": price, "subtotal": round(price * qty, 2)})
     if not lines:
         raise ValueError("Your cart is empty")
+    # Online ordering is a premium feature: stops working when the owner's plan runs out
+    owner_id = MENU_OWNER.get(slug)
+    if owner_id and not owner_premium(STORE.get_owner(owner_id)):
+        raise ValueError("Online ordering is not active for this restaurant. Please order at the counter.")
     table = str(payload.get("table", "")).strip()[:20]
     if not table:
         raise ValueError("Please enter your table number")
@@ -121,13 +126,33 @@ def owner_slugs(owner_id):
     return {slug for slug, oid in MENU_OWNER.items() if oid == owner_id}
 
 
-def free_slug_for(base, owner_id):
-    """The owner's own page name, or base-2, base-3... when someone else already owns base."""
+def slug_taken(slug):
+    """True when an online menu (anyone's, including your own other branch) or an app page already uses this link."""
+    return (slug in MENU_OWNER or slug in PUBLISHED_BY_SLUG or slug in RESERVED_PAGES
+            or os.path.exists(os.path.join(PUBLIC_DIR, slug + ".html")))
+
+
+def suggest_slug(base):
+    """base, or base-2, base-3... — the first link nobody uses yet."""
     slug, n = base, 1
-    while MENU_OWNER.get(slug) not in (None, owner_id):
+    while slug_taken(slug):
         n += 1
         slug = f"{base}-{n}"
     return slug
+
+
+# Premium plan (₹100/month): needed for more than FREE_DISH_LIMIT dishes online, and for online ordering
+FREE_DISH_LIMIT = 20
+PLAN_DAYS = 30
+
+
+def owner_premium(owner):
+    until = (owner or {}).get("plan_until") or ""
+    return bool(until) and until > datetime.now(timezone.utc).isoformat()
+
+
+def dish_count(data):
+    return sum(len(c.get("items") or []) for c in ((data or {}).get("menu") or {}).get("categories") or [])
 
 
 def owner_info(handler, owner):
@@ -136,7 +161,8 @@ def owner_info(handler, owner):
              for s in sorted(owner_slugs(owner["id"]))]
     phone = owner.get("phone") or ""
     email = owner.get("email") or ""
-    return {"email": email, "phone": phone, "label": auth.pretty_phone(phone) if phone else email, "restaurants": rests}
+    return {"email": email, "phone": phone, "label": auth.pretty_phone(phone) if phone else email, "restaurants": rests,
+            "premium": owner_premium(owner), "plan_until": owner.get("plan_until") or ""}
 
 
 def public_base_url(handler):
@@ -204,6 +230,14 @@ class RestaurantStudioHandler(SimpleHTTPRequestHandler):
                 self.send_json_response({"success": False, "error": "No menu published yet"}, status=404)
             else:
                 self.send_json_response({"success": True, "data": PUBLISHED_MENU["data"]})
+            return
+
+        # Link picker: is this online menu link free? -> { link (cleaned), available, suggestion }
+        if path == "/api/link-check":
+            if not self.require_owner():
+                return
+            clean = slugify(urllib.parse.parse_qs(url.query).get("link", [""])[0])
+            self.send_json_response({"success": True, "link": clean, "available": not slug_taken(clean), "suggestion": suggest_slug(clean)})
             return
 
         if path == "/api/auth/me":
@@ -279,6 +313,18 @@ class RestaurantStudioHandler(SimpleHTTPRequestHandler):
             self.handle_otp(verify=path.endswith("verify"))
             return
 
+        # DEMO: turns the premium plan on for PLAN_DAYS without taking money.
+        # With a payment provider (e.g. Razorpay) this happens only after the provider confirms the payment.
+        if path == "/api/plan/activate":
+            owner = self.require_owner()
+            if not owner:
+                return
+            current = owner.get("plan_until") or ""
+            start = max(datetime.now(timezone.utc), datetime.fromisoformat(current)) if owner_premium(owner) else datetime.now(timezone.utc)
+            STORE.set_owner_plan(owner["id"], (start + timedelta(days=PLAN_DAYS)).isoformat())
+            self.send_json_response({"success": True, **owner_info(self, STORE.get_owner(owner["id"]))})
+            return
+
         # Owner switches one dish of their live online menu on or off (e.g. sold out today)
         if path == "/api/menu/availability":
             content_length = int(self.headers.get("Content-Length", 0))
@@ -322,14 +368,33 @@ class RestaurantStudioHandler(SimpleHTTPRequestHandler):
             owner = self.require_owner()
             if not owner:
                 return
+            # Free plan: up to FREE_DISH_LIMIT dishes and a view-only menu. More needs premium (402 = payment required).
+            if not owner_premium(owner):
+                n = dish_count(data)
+                reasons = []
+                if n > FREE_DISH_LIMIT:
+                    reasons.append("dishes")
+                if ((data.get("menu") or {}).get("ordering")) is not False:   # the phone menu treats a missing flag as ordering on
+                    reasons.append("ordering")
+                if reasons:
+                    self.send_json_response({"success": False, "premium_required": True, "reasons": reasons, "dishes": n,
+                                             "limit": FREE_DISH_LIMIT, "error": "Premium plan needed to publish this menu."}, status=402)
+                    return
             try:
                 with PUBLISH_LOCK:
                     # Editing a menu they already published: keep its link (and printed QR codes) the same
                     keep = str(data.pop("slug", "") or "")
+                    wanted = str(data.pop("link", "") or "")
                     if keep and MENU_OWNER.get(keep) == owner["id"]:
                         slug = keep
                     else:
-                        slug = free_slug_for(slugify((data.get("brand") or {}).get("name", "")), owner["id"])
+                        # A new menu gets the link the owner chose (or its name). Never reuse a link that is
+                        # already in use, not even the owner's own other branch, so nothing is overwritten.
+                        slug = slugify(wanted or (data.get("brand") or {}).get("name", ""))
+                        if slug_taken(slug):
+                            self.send_json_response({"success": False, "link_taken": True, "link": slug, "suggestion": suggest_slug(slug),
+                                                     "error": f"The link '{slug}' is already used by another menu."}, status=409)
+                            return
                     STORE.save_menu(slug, data, owner["id"])
                     MENU_OWNER[slug] = owner["id"]
                     PUBLISHED_MENU["data"] = data

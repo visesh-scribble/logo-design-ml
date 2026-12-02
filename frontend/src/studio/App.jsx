@@ -13,7 +13,7 @@ import TabMenu from "./components/TabMenu.jsx";
 import TabDownload from "./components/TabDownload.jsx";
 import TabMenuStyle from "./components/TabMenuStyle.jsx";
 import { RawTextModal, ItemEditorModal, QrMenuModal, CelebrateModal } from "./components/Modals.jsx";
-import { AuthModal, AccountButton, ManageMenuModal } from "./components/Account.jsx";
+import { AuthModal, AccountButton, ManageMenuModal, PremiumModal, LinkModal } from "./components/Account.jsx";
 import Welcome from "./components/Welcome.jsx";
 import { getMe } from "../shared/auth.js";
 import { useMenuFileDrop } from "./components/menuFiles.js";
@@ -85,6 +85,8 @@ function Studio() {
   const step = useStudio(s => s.step);
   const modal = useStudio(s => s.modal);
   const celebrate = useStudio(s => s.celebrate);
+  const premiumAsk = useStudio(s => s.premiumAsk);
+  const linkAsk = useStudio(s => s.linkAsk);
   const def = STEP_DEFS[step];
   const inlineFooter = def.panel === "q" || def.panel === "goals" || (def.panel === "mylogo" && (def.sub2 === "upload" || def.sub2 === "reference")) || (def.panel === "menuask" && def.sub2 === "upload");
 
@@ -113,6 +115,9 @@ function Studio() {
       {modal === "qr" && <QrMenuModal />}
       {modal === "auth" && <AuthModal />}
       {modal === "manage" && <ManageMenuModal />}
+      {/* Shown on top of whatever is open (e.g. the QR pop-up that is publishing) */}
+      {premiumAsk && <PremiumModal />}
+      {linkAsk && <LinkModal />}
       {celebrate && step === "download" && <CelebrateModal />}
     </>
   );

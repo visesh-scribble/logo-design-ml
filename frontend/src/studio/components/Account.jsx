@@ -1,7 +1,7 @@
 // Restaurant owner account: log in / sign up form, the login pop-up, and the account button in the top bar.
 // Owners must be logged in to publish their phone menu and to see their kitchen orders.
 import { useEffect, useRef, useState } from "react";
-import { UserRound, LogIn, LogOut, ChefHat, ToggleRight, Pencil, ExternalLink, X } from "lucide-react";
+import { UserRound, LogIn, LogOut, ChefHat, ToggleRight, Pencil, ExternalLink, X, Crown, Check } from "lucide-react";
 import { useStudio } from "../store.js";
 import { getMe, login, signup, logout } from "../../shared/auth.js";
 
@@ -150,6 +150,10 @@ export function AccountButton() {
       {open && (
         <div className="acct-menu" role="menu">
           <div className="acct-email">{label}</div>
+          {owner.premium
+            ? <div className="acct-plan on"><Crown aria-hidden="true" />Premium · active until {planDate(owner.plan_until)}</div>
+            : <button type="button" role="menuitem" className="acct-plan" onClick={() => { setOpen(false); ensurePremium().catch(() => {}); }}>
+                <Crown aria-hidden="true" />Free plan · <b>Upgrade</b></button>}
           {owner.restaurants?.length > 0 && (
             <div className="acct-rests">
               <span className="acct-h">My online menus</span>
@@ -248,6 +252,201 @@ export function ManageMenuModal() {
           {rest?.url && <a href={rest.url} target="_blank" rel="noopener" className="mm-open"><ExternalLink aria-hidden="true" />Open online menu</a>}
         </div>
       </div>
+    </div>
+  );
+}
+
+// ---- Premium plan (₹100/month): more than 20 dishes online, and online ordering ----
+// DEMO: "Activate" turns premium on without taking money (see /api/plan/activate on the server).
+let premiumPending = null;
+
+// Opens the Premium pop-up. Resolves "active" (premium is on) or "noorder" (publish without ordering);
+// rejects with code PREMIUM_CANCELLED when the owner closes it.
+export function ensurePremium(reasons = [], dishes = 0, limit = 20) {
+  if (useStudio.getState().owner?.premium) return Promise.resolve("active");
+  if (premiumPending) premiumPending.reject(cancelled());
+  return new Promise((resolve, reject) => {
+    premiumPending = { resolve, reject };
+    useStudio.setState({ premiumAsk: { reasons, dishes, limit } });
+  });
+}
+function cancelled() {
+  const e = new Error("Not published. The free plan allows up to 20 dishes and a view-only menu. Activate premium to publish this menu.");
+  e.code = "PREMIUM_CANCELLED";
+  return e;
+}
+function endPremiumAsk(result) {
+  useStudio.setState({ premiumAsk: null });
+  if (!premiumPending) return;
+  if (result === "cancel") premiumPending.reject(cancelled()); else premiumPending.resolve(result);
+  premiumPending = null;
+}
+
+export const planDate = iso => { try { return new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }); } catch { return ""; } };
+
+export function PremiumModal() {
+  const ask = useStudio(s => s.premiumAsk);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const btnRef = useRef(null);
+  const reasons = ask?.reasons || [];
+  const onlyOrdering = reasons.length === 1 && reasons[0] === "ordering";
+
+  useEffect(() => {
+    btnRef.current?.focus();
+    const onKey = e => { if (e.key === "Escape") endPremiumAsk("cancel"); };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
+
+  const activate = async () => {
+    setBusy(true); setErr("");
+    try {
+      const r = await fetch("/api/plan/activate", { method: "POST", credentials: "same-origin" });
+      const res = await r.json().catch(() => ({}));
+      if (!res.success) throw new Error(res.error || "Could not activate. Please try again.");
+      useStudio.setState({ owner: res });
+      endPremiumAsk("active");
+    } catch (ex) { setErr(ex.message); setBusy(false); }
+  };
+
+  return (
+    <div className="pm-overlay" role="dialog" aria-modal="true" aria-labelledby="pmTitle"
+      onMouseDown={e => { if (e.target === e.currentTarget) endPremiumAsk("cancel"); }}>
+      <div className="pm">
+        <span className="pm-badge"><Crown aria-hidden="true" />Premium</span>
+        <h3 id="pmTitle">Go Premium · ₹100<small>/month</small></h3>
+        {reasons.length > 0 && (
+          <ul className="pm-why">
+            {reasons.includes("dishes") && <li>Your menu has <b>{ask.dishes} dishes</b>. The free plan allows up to {ask.limit || 20} on the online menu.</li>}
+            {reasons.includes("ordering") && <li><b>Online ordering</b> is a premium feature.</li>}
+          </ul>
+        )}
+        <ul className="pm-list">
+          <li><Check aria-hidden="true" />Unlimited dishes on your online menu</li>
+          <li><Check aria-hidden="true" />Customers order from the table</li>
+          <li><Check aria-hidden="true" />Kitchen Orders screen and daily reports</li>
+        </ul>
+        {err && <p className="pm-err" role="alert">{err}</p>}
+        <button ref={btnRef} type="button" className="btn-next pm-go" onClick={activate} disabled={busy}>
+          {busy ? "Activating…" : "Activate premium (demo)"}
+        </button>
+        {onlyOrdering && <button type="button" className="pm-alt" onClick={() => endPremiumAsk("noorder")} disabled={busy}>Publish without ordering (free)</button>}
+        <button type="button" className="pm-cancel" onClick={() => endPremiumAsk("cancel")} disabled={busy}>Cancel</button>
+        <p className="pm-note">Demo: no money is charged. Premium stays on for 30 days.</p>
+      </div>
+    </div>
+  );
+}
+
+// ---- "Your online menu link": every new online menu gets its own link, e.g. spice-garden-indiranagar.html ----
+// Two restaurants with the same name can't share a link: the area/city tells them apart, and the server checks it.
+let linkPending = null;
+
+// Same rules as slugify() on the server: 'Spice Garden & Co.' -> 'spice-garden-co'
+export function slugify(text) {
+  const s = String(text || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "menu";
+  return ["index", "m", "orders"].includes(s) ? s + "-menu" : s;
+}
+
+// Resolves with the chosen link; rejects with code LINK_CANCELLED when the pop-up is closed.
+export function ensureLink(opts = {}) {
+  if (linkPending) linkPending.reject(linkCancelled());
+  return new Promise((resolve, reject) => {
+    linkPending = { resolve, reject };
+    useStudio.setState({ linkAsk: { error: opts.error || "", suggestion: opts.suggestion || "" } });
+  });
+}
+function linkCancelled() {
+  const e = new Error("Not published. Choose a link for your online menu to publish it.");
+  e.code = "LINK_CANCELLED";
+  return e;
+}
+function endLinkAsk(link) {
+  useStudio.setState({ linkAsk: null });
+  if (!linkPending) return;
+  if (link) linkPending.resolve(link); else linkPending.reject(linkCancelled());
+  linkPending = null;
+}
+
+// "42 MG Road, Indiranagar, Bengaluru" -> "Indiranagar"
+const areaFromAddress = (addr) => {
+  const parts = String(addr || "").split(",").map(p => p.trim()).filter(Boolean);
+  return parts.length >= 2 ? parts[1] : "";
+};
+
+export function LinkModal() {
+  const ask = useStudio(s => s.linkAsk);
+  const name = useStudio(s => s.brand.name);
+  const address = useStudio(s => s.menu.shop.address);
+  const [area, setArea] = useState(() => areaFromAddress(address));
+  const [link, setLink] = useState(() => ask?.suggestion || slugify(name + " " + areaFromAddress(address)));
+  const [edited, setEdited] = useState(!!ask?.suggestion);      // typed by hand: stop following name + area
+  const [check, setCheck] = useState({ state: "checking" });    // checking | ok | taken | error
+  const inputRef = useRef(null);
+
+  useEffect(() => {
+    inputRef.current?.focus();
+    const onKey = e => { if (e.key === "Escape") endLinkAsk(null); };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
+
+  // Link follows name + area until the owner edits it
+  useEffect(() => { if (!edited) setLink(slugify(name + " " + area)); }, [area, name, edited]);
+
+  // Live check, 300 ms after typing stops
+  useEffect(() => {
+    const clean = slugify(link);
+    setCheck({ state: "checking" });
+    let alive = true;
+    const t = setTimeout(async () => {
+      try {
+        const r = await fetch("/api/link-check?link=" + encodeURIComponent(clean), { credentials: "same-origin" });
+        const res = await r.json();
+        if (!alive) return;
+        if (!res.success) throw new Error(res.error || "");
+        setCheck(res.available ? { state: "ok", link: res.link } : { state: "taken", link: res.link, suggestion: res.suggestion });
+      } catch { if (alive) setCheck({ state: "error" }); }
+    }, 300);
+    return () => { alive = false; clearTimeout(t); };
+  }, [link]);
+
+  const clean = slugify(link);
+  const ok = check.state === "ok" && check.link === clean;
+  const submit = e => { e.preventDefault(); if (ok) endLinkAsk(clean); };
+
+  return (
+    <div className="pm-overlay" role="dialog" aria-modal="true" aria-labelledby="lkTitle"
+      onMouseDown={e => { if (e.target === e.currentTarget) endLinkAsk(null); }}>
+      <form className="pm lk" onSubmit={submit} noValidate>
+        <h3 id="lkTitle">Your online menu link</h3>
+        <p className="lk-lead">Customers open this link when they scan your QR code. Add your area so it's unique, even if another restaurant has the same name.</p>
+        {ask?.error && <p className="pm-err" role="alert">{ask.error}</p>}
+
+        <label className="lk-lab" htmlFor="lkArea">Area or city <span>(optional)</span></label>
+        <input id="lkArea" className="ms-field" placeholder="e.g. Indiranagar, Bengaluru" value={area} onChange={e => setArea(e.target.value)} />
+
+        <label className="lk-lab" htmlFor="lkLink">Link</label>
+        <div className="lk-link">
+          <span aria-hidden="true">…/</span>
+          <input id="lkLink" ref={inputRef} value={link} spellCheck={false} autoCapitalize="none"
+            onChange={e => { setEdited(true); setLink(e.target.value.toLowerCase().replace(/\s+/g, "-")); }} />
+          <span aria-hidden="true">.html</span>
+        </div>
+        <p className={"lk-status " + check.state} aria-live="polite">
+          {check.state === "checking" && "Checking…"}
+          {check.state === "ok" && <>✓ Available: <b>{clean}.html</b></>}
+          {check.state === "taken" && <>✗ <b>{check.link}</b> is already used by another menu.</>}
+          {check.state === "error" && "Could not check the link. Is the server running?"}
+        </p>
+        {check.state === "taken" && check.suggestion && (
+          <button type="button" className="pm-alt lk-sug" onClick={() => { setEdited(true); setLink(check.suggestion); }}>Use {check.suggestion}</button>
+        )}
+
+        <button type="submit" className="btn-next pm-go" disabled={!ok}>Publish with this link</button>
+        <button type="button" className="pm-cancel" onClick={() => endLinkAsk(null)}>Cancel</button>
+      </form>
     </div>
   );
 }

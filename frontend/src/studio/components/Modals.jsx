@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { FileText, X, Edit3, Sparkles, Plus, QrCode } from "lucide-react";
 import { useStudio, cleanMenu } from "../store.js";
-import { publishMenu } from "./menuExport.js";
+import { publishWithPremium } from "./menuExport.js";
 import { AuthForm } from "./Account.jsx";
 import { parseRawTextLocally, qrDataUrl, downloadQrCard, fileBase } from "../../shared/files.js";
 
@@ -202,7 +202,7 @@ export function QrMenuModal() {
 
   const publish = () => {
     setNote("Preparing your phone menu…");
-    publishMenu(brand, menu)
+    publishWithPremium(brand, menu)
       .then(link => {
         setUrl(link);
         setNote(/localhost|^http:\/\/(\d+\.){3}\d+/.test(link)
@@ -211,6 +211,7 @@ export function QrMenuModal() {
       })
       .catch(err => {
         if (err.code === "AUTH_REQUIRED") { setNeedLogin(true); setNote(""); }
+        else if (err.code === "PREMIUM_CANCELLED" || err.code === "LINK_CANCELLED") setNote(err.message);
         else setNote("Could not publish the menu: " + err.message);
       });
   };

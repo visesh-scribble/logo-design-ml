@@ -11,7 +11,7 @@ import { PALETTES } from "../../shared/brand.js";
 import { Eyebrow } from "./WizardFooter.jsx";
 import MenuBoard, { useQr } from "./MenuBoard.jsx";
 import { handleMenuFile } from "./menuFiles.js";
-import { toggleFullScreenBoard, publishMenu } from "./menuExport.js";
+import { toggleFullScreenBoard, publishWithPremium } from "./menuExport.js";
 import { ensureLoggedIn } from "./Account.jsx";
 import { useMediaQuery, useFitZoom, BOARD_WIDTH } from "./ui.jsx";
 
@@ -71,12 +71,13 @@ function MenuQr() {
     if (!s.menu.categories.length) { setMsg("Load or add a menu first."); return; }
     setMsg("Preparing your phone menu…");
     ensureLoggedIn()
-      .then(() => publishMenu(s.brand, s.menu))
+      .then(() => publishWithPremium(s.brand, s.menu))
       .then(link => {
         setShop({ menuLink: link });
         setMsg("Demo link: works only for phones on the same Wi-Fi as this computer, while the app is running. For real customers, paste your public menu link instead.");
       })
       .catch(err => setMsg(err.message === "AUTH_CANCELLED" ? "Log in or create an account to publish your phone menu."
+        : err.code === "PREMIUM_CANCELLED" || err.code === "LINK_CANCELLED" ? err.message
         : "Could not publish the menu: " + err.message));
   };
 
@@ -249,6 +250,9 @@ function SettingsPanel({ sheet, open, onClose }) {
         <div className="ms-grp">
           <div className="ms-summary"><span id="menuItemCount" className="ms-num">{totalItems}</span><div><b>dishes on your menu</b>
             <small id="menuSectionCount">{cats.length + (cats.length === 1 ? " section" : " sections") + (cats.length ? " · " + cats.slice(0, 2).map(c => c.name).join(", ") + (cats.length > 2 ? "…" : "") : "")}</small></div></div>
+          {totalItems > 20 && !s.owner?.premium && (
+            <p className="ms-hint ms-premium-hint">Free plan: up to 20 dishes on the online menu. Premium (₹100/month) is needed to publish this one online. Print and PDF stay free.</p>
+          )}
         </div>
         <div className="ms-grp">
           <button type="button" className="ms-row ms-row-primary" onClick={() => s.openModal("editor")}><span className="ms-ico"><Pencil /></span><span><b>Edit dishes &amp; prices</b><small>Add, remove or change any dish and photo</small></span></button>

@@ -111,6 +111,12 @@ class JsonStore:
     def get_owner_by_phone(self, phone):
         return next((dict(o) for o in self.owners.values() if o.get("phone") == phone), None)
 
+    def set_owner_plan(self, owner_id, until_iso):
+        with self.lock:
+            if owner_id in self.owners:
+                self.owners[owner_id]["plan_until"] = until_iso
+                self._write()
+
     def get_owner(self, owner_id):
         o = self.owners.get(owner_id)
         return dict(o) if o else None
@@ -266,6 +272,9 @@ class MongoStore:
 
     def get_owner_by_phone(self, phone):
         return self._owner(self.owners.find_one({"phone": phone}))
+
+    def set_owner_plan(self, owner_id, until_iso):
+        self.owners.update_one({"_id": owner_id}, {"$set": {"plan_until": until_iso}})
 
     def get_owner(self, owner_id):
         return self._owner(self.owners.find_one({"_id": owner_id}))
