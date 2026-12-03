@@ -249,7 +249,7 @@ export const useStudio = create(immer((set, get) => ({
   resetMyLogo: () => set(d => { if (d.myLogo) Object.assign(d.myLogo, MY_LOGO_DEFAULTS, { dataUrl: d.myLogo.original }); }),
 
   // ---------- logo styles + variations ----------
-  // Style cards on "Choose your logo" just highlight; "Create my logos" moves on
+  // Style cards on "Choose your logo" open a pop-up; its "Use this style" picks the style and moves on
   pickStyle: (i) => set(d => { d.selectedStyles = [i]; d.styleManual = true; d.error = ""; }),
   // Clicking a logo picks it and moves straight on, no extra "Use this logo" click
   chooseVariant: (b, v) => set(d => {

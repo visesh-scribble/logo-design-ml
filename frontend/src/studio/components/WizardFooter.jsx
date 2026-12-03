@@ -6,6 +6,8 @@ export default function WizardFooter({ inline }) {
   const s = useStudio();
   const n = wizFlow(s).indexOf(s.step) + 1;
   const ref = useRef(null);
+  // No Next button: choice screens, the downloads page, and the logo style screen (styles are chosen in their pop-up)
+  const hideNext = CHOICE_STEPS.includes(s.step) || s.step === "download" || (s.step === "design" && s.goals.logo);
   // The sticky footer's real height (it changes with screen size and error messages);
   // the menu editor's tool dock sits right on top of it.
   useEffect(() => {
@@ -24,7 +26,7 @@ export default function WizardFooter({ inline }) {
         <p id="wizError" className="foot-msg" role="alert">{s.error}</p>
         <span id="wizStepLabel" style={{ display: "none" }} />
         <div className="foot-actions">
-          <button id="wizNext" onClick={s.nextStep} className={"btn-next" + (CHOICE_STEPS.includes(s.step) || s.step === "download" ? " hidden" : "")}>{nextLabel(s.step, s)}</button>
+          <button id="wizNext" onClick={s.nextStep} className={"btn-next" + (hideNext ? " hidden" : "")}>{nextLabel(s.step, s)}</button>
         </div>
       </div>
     </footer>

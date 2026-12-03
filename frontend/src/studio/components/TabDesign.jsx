@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Palette, Shapes, PenLine } from "lucide-react";
+import { createPortal } from "react-dom";
+import { Palette, Shapes, PenLine, X } from "lucide-react";
 import { useMediaQuery } from "./ui.jsx";
 import { useStudio } from "../store.js";
 import { STEP_DEFS } from "../steps.js";
@@ -8,11 +9,65 @@ import { PALETTES, presetSVG, stripNum, interpretStyleWords } from "../../shared
 import { Eyebrow } from "./WizardFooter.jsx";
 import { UnderstoodChips } from "./TabMyLogo.jsx";
 
+// One logo style shown big. Arrows, ← → keys or a swipe move between the 7; "Use this style" picks it.
+function StylePreview({ i, brand, selected, onClose, onMove, onUse }) {
+  const closeRef = useRef(null);
+  const touchX = useRef(null);
+  const handlers = useRef({ onClose, onMove });
+  handlers.current = { onClose, onMove };
+  useEffect(() => {
+    const onKey = e => {
+      if (e.key === "Escape") handlers.current.onClose();
+      if (e.key === "ArrowLeft") handlers.current.onMove(-1);
+      if (e.key === "ArrowRight") handlers.current.onMove(1);
+    };
+    document.addEventListener("keydown", onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const prevFocus = document.activeElement;
+    closeRef.current?.focus();
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prev;
+      prevFocus?.focus?.();
+    };
+  }, []);
+
+  const name = stripNum(BASE_LOGOS[i].title);
+  return createPortal(
+    <div className="mst-full" role="dialog" aria-modal="true" aria-label={name + " logo style"}>
+      <div className="mst-full-bar">
+        <div><b>{name}</b><small>{i + 1} of {BASE_LOGOS.length}{selected ? " · Chosen" : ""}</small></div>
+        <button ref={closeRef} type="button" className="scm-close" onClick={onClose} aria-label="Close"><X /></button>
+      </div>
+      <div className="mst-full-body"
+        onTouchStart={e => { touchX.current = e.touches[0].clientX; }}
+        onTouchEnd={e => {
+          if (touchX.current == null) return;
+          const dx = e.changedTouches[0].clientX - touchX.current;
+          touchX.current = null;
+          if (Math.abs(dx) > 40) onMove(dx < 0 ? 1 : -1);
+        }}>
+        <div className="v-full-art" dangerouslySetInnerHTML={{ __html: presetSVG(i, brand) }} />
+      </div>
+      <div className="mst-full-foot">
+        <button type="button" className="mst-nav" onClick={() => onMove(-1)} aria-label="Previous style">&#8249;</button>
+        <button type="button" className="btn-next" onClick={onUse}>Use this style →</button>
+        <button type="button" className="mst-nav" onClick={() => onMove(1)} aria-label="Next style">&#8250;</button>
+      </div>
+    </div>,
+    document.body
+  );
+}
+
 // The logo style cards (name only). On phones they are one row you swipe sideways, with dots under it.
-function StyleCards({ shownStyle, onPick, brand }) {
+// Clicking a card picks it and opens it big in a pop-up.
+function StyleCards({ shownStyle, onPick, onUse, brand }) {
   const phone = useMediaQuery("(max-width: 640px)");
   const rowRef = useRef(null);
   const [active, setActive] = useState(0);
+  const [open, setOpen] = useState(null);          // index of the style shown in the pop-up
+  const n = BASE_LOGOS.length;
 
   const cardAt = i => rowRef.current?.children[i];
   const centre = (i, smooth = true) => {
@@ -41,7 +96,7 @@ function StyleCards({ shownStyle, onPick, brand }) {
         {BASE_LOGOS.map((t, i) => {
           const on = shownStyle === i;
           return (
-            <button key={i} type="button" role="radio" aria-checked={on ? "true" : "false"} onClick={() => onPick(i)}
+            <button key={i} type="button" role="radio" aria-checked={on ? "true" : "false"} onClick={() => { onPick(i); setOpen(i); }}
               className={"style-card" + (on ? " selected" : "")}>
               <div className="style-card-art" dangerouslySetInnerHTML={{ __html: presetSVG(i, brand) }} />
               <div><span className="style-card-title">{stripNum(t.title)}</span></div>
@@ -54,6 +109,12 @@ function StyleCards({ shownStyle, onPick, brand }) {
         <div className="dz-dots" aria-hidden="true">
           {BASE_LOGOS.map((_, i) => <button key={i} type="button" tabIndex={-1} className={i === active ? "on" : ""} onClick={() => centre(i)} />)}
         </div>
+      )}
+      {open !== null && (
+        <StylePreview i={open} brand={brand} selected={shownStyle === open}
+          onClose={() => setOpen(null)}
+          onMove={d => setOpen(o => (o + d + n) % n)}
+          onUse={() => { const i = open; setOpen(null); onUse(i); }} />
       )}
     </>
   );
@@ -104,7 +165,8 @@ export default function TabDesign() {
         <section className="dz-sec" aria-labelledby="dzStyles">
           <div className="dz-head"><span className="dz-ico"><Shapes /></span><h2 id="dzStyles">Logo style</h2>
             <span className="dz-note">Pick one, or describe it below</span></div>
-          <StyleCards shownStyle={shownStyle} onPick={s.pickStyle} brand={b} />
+          {/* "Use this style" in the pop-up picks the style and moves on to the logos (no separate Next button here) */}
+          <StyleCards shownStyle={shownStyle} onPick={s.pickStyle} onUse={i => { s.pickStyle(i); s.nextStep(); }} brand={b} />
         </section>
       )}
 
