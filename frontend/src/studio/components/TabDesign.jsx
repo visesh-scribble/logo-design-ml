@@ -59,7 +59,7 @@ function StyleCards({ shownStyle, onPick, brand }) {
   );
 }
 
-// "CHOOSE YOUR LOOK": colour theme + sample logo styles + describe your own style, on one screen.
+// "CHOOSE YOUR LOGO": colour theme + sample logo styles + describe your own style, on one screen.
 // Without a logo goal it is only the colour theme (used on the menu).
 export default function TabDesign() {
   const s = useStudio();
@@ -95,7 +95,7 @@ export default function TabDesign() {
           {PALETTES.map(([p, bg, a, t]) => swatch(p, p, bg, a, t))}
           <label className="pal pal-custom" title="Pick your own main colour">
             <input type="color" value={b.primaryColor} onChange={e => s.setCustomColor(e.target.value)} aria-label="Your own main colour" />
-            <span className="pal-name">Your own colour</span>
+            <span className="pal-name">Custom color</span>
           </label>
         </div>
       </section>

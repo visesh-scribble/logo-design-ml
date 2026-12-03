@@ -79,6 +79,7 @@ const initialState = {
   menuZoomMode: "fit",           // "fit" = scale the board to the screen; "manual" = use menuZoom
   boardExporting: false,         // true while the PNG is being taken: board shown at 100%
   modal: null,                 // "rawText" | "editor" | "qr" | "auth" | null
+  dashboard: false,            // true: the dashboard screen (QR online menu + Orders) shows instead of the wizard step
   celebrate: false,            // "Your menu is ready!" popup, shown once the menu step is finished
   authChecked: false,          // true once we know whether someone is logged in (the Welcome page waits for it)
   editingSlug: "",             // editing an already published menu: republish keeps its link
@@ -136,6 +137,7 @@ function goTo(d, key, force) {
     d.error = "";
   }
   d.step = key;
+  d.dashboard = false;                       // moving to any step leaves the dashboard
   if (key === "menu" && d.brand.tagline) d.menu.headerSubtext = d.brand.tagline;
 }
 
@@ -143,7 +145,7 @@ function removeCustomLogo(d) {
   if (d.selectedLogo.kind === "custom") d.selectedLogo = DEFAULT_LOGO;
 }
 
-// Leaving "Choose your look": turn the reference notes + typed style into style, symbol, font and colours.
+// Leaving "Choose your logo": turn the reference notes + typed style into style, symbol, font and colours.
 // Anything the person picked by hand wins. Returns false when no style could be chosen.
 function applyDesignWords(d) {
   const text = (d.hasLogo === "reference" ? d.reference.notes + " " : "") + d.styleText;
@@ -247,7 +249,7 @@ export const useStudio = create(immer((set, get) => ({
   resetMyLogo: () => set(d => { if (d.myLogo) Object.assign(d.myLogo, MY_LOGO_DEFAULTS, { dataUrl: d.myLogo.original }); }),
 
   // ---------- logo styles + variations ----------
-  // Style cards on "Choose your look" just highlight; "Create my logos" moves on
+  // Style cards on "Choose your logo" just highlight; "Create my logos" moves on
   pickStyle: (i) => set(d => { d.selectedStyles = [i]; d.styleManual = true; d.error = ""; }),
   // Clicking a logo picks it and moves straight on, no extra "Use this logo" click
   chooseVariant: (b, v) => set(d => {
@@ -287,6 +289,8 @@ export const useStudio = create(immer((set, get) => ({
     d.menuZoom = Math.min(150, Math.max(20, Math.round(((from ?? d.menuZoom) + delta) / 10) * 10));
   }),
   openModal: (m) => set(d => { d.modal = m; }),
+  openDashboard: () => set(d => { d.dashboard = true; d.celebrate = false; }),
+  closeDashboard: () => set(d => { d.dashboard = false; }),
   openManage: (slug) => set(d => { d.manageSlug = slug; d.modal = "manage"; }),
   // Logged out: back to a clean studio (the Welcome page shows)
   resetAfterLogout: () => set({ ...JSON.parse(JSON.stringify(initialState)), authChecked: true, owner: null }),
@@ -298,6 +302,8 @@ export const useStudio = create(immer((set, get) => ({
     d.inputs = { name: brand.name || "", tagline: brand.tagline || "", estYear: brand.estYear || "" };
     d.brandTouched = true;
     Object.assign(d.menu, menu, { categories: withUids(menu.categories) });
+    // Board QR codes can no longer be switched on in the editor, so older menus must not bring them back
+    if (d.menu.shop) { d.menu.shop.menuQr = false; d.menu.shop.locQr = false; }
     if (data.selectedLogo) d.selectedLogo = data.selectedLogo;
     d.goals = { logo: false, menucard: true, onlinemenu: true, onlineorder: menu.ordering !== false };
     d.wantMenu = true; d.hasMenu = true; d.menuUploaded = true;

@@ -1,7 +1,7 @@
 // Restaurant owner account: log in / sign up form, the login pop-up, and the account button in the top bar.
 // Owners must be logged in to publish their phone menu and to see their kitchen orders.
 import { useEffect, useRef, useState } from "react";
-import { UserRound, LogIn, LogOut, ChefHat, ToggleRight, Pencil, ExternalLink, X, Crown, Check } from "lucide-react";
+import { UserRound, LogIn, LogOut, ChefHat, LayoutDashboard, ToggleRight, Pencil, ExternalLink, X, Crown, Check } from "lucide-react";
 import { useStudio } from "../store.js";
 import { getMe, login, signup, logout } from "../../shared/auth.js";
 
@@ -168,7 +168,8 @@ export function AccountButton() {
               ))}
             </div>
           )}
-          <a role="menuitem" href="/orders.html" target="_blank" rel="noopener"><ChefHat aria-hidden="true" />Kitchen orders</a>
+          <button type="button" role="menuitem" onClick={() => { setOpen(false); useStudio.getState().openDashboard(); }}><LayoutDashboard aria-hidden="true" />Dashboard</button>
+          <a role="menuitem" href="/orders.html" target="_blank" rel="noopener"><ChefHat aria-hidden="true" />Orders</a>
           <button role="menuitem" type="button" onClick={doLogout}><LogOut aria-hidden="true" />Log out</button>
         </div>
       )}
@@ -325,7 +326,7 @@ export function PremiumModal() {
         <ul className="pm-list">
           <li><Check aria-hidden="true" />Unlimited dishes on your online menu</li>
           <li><Check aria-hidden="true" />Customers order from the table</li>
-          <li><Check aria-hidden="true" />Kitchen Orders screen and daily reports</li>
+          <li><Check aria-hidden="true" />Orders screen and daily reports</li>
         </ul>
         {err && <p className="pm-err" role="alert">{err}</p>}
         <button ref={btnRef} type="button" className="btn-next pm-go" onClick={activate} disabled={busy}>

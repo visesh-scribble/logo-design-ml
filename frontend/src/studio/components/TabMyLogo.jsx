@@ -4,7 +4,7 @@ import { useStudio } from "../store.js";
 import { STEP_DEFS } from "../steps.js";
 import { MY_LOGO_DEFAULTS, buildCustomLogoSVG, whiteToTransparent, readImageFile, paletteFromImage, interpretStyleWords } from "../../shared/brand.js";
 import WizardFooter, { Eyebrow } from "./WizardFooter.jsx";
-import { Svg } from "./ui.jsx";
+import { Svg, useMediaQuery } from "./ui.jsx";
 
 // Live "what we understood" chips for reference notes / typed style
 export function UnderstoodChips({ text, palette }) {
@@ -144,11 +144,17 @@ function UploadLogo() {
   );
 }
 
+// Phones show one group of settings at a time, so the preview and the controls fit on one screen
+const MODIFY_TABS = [["size", "Size"], ["shape", "Shape"], ["colour", "Colour"], ["text", "Text"]];
+const press = (on) => ({ "aria-pressed": on ? "true" : "false", className: on ? "sel" : "" });
+
 function ModifyLogo() {
   const m = useStudio(s => s.myLogo);
   const brand = useStudio(s => s.brand);
   const update = useStudio(s => s.updateMyLogo);
   const reset = useStudio(s => s.resetMyLogo);
+  const phone = useMediaQuery("(max-width: 640px)");
+  const [tab, setTab] = useState("size");           // phones: one group of settings at a time
   if (!m) return null;
 
   const range = (id, key, min, max, label, out) => (
@@ -176,8 +182,15 @@ function ModifyLogo() {
         </div>
       </div>
 
-      <div className="lg:col-span-3 studio-card p-5 space-y-5">
-        <div>
+      <div className="lg:col-span-3 studio-card p-5 space-y-5 my-ctrls">
+        {phone && (
+          <div className="ms-seg my-tabs" role="tablist" aria-label="Logo settings">
+            {MODIFY_TABS.map(([k, label]) => (
+              <button key={k} type="button" role="tab" aria-selected={tab === k} {...press(tab === k)} onClick={() => setTab(k)}>{label}</button>
+            ))}
+          </div>
+        )}
+        <div hidden={phone && tab !== "size"}>
           <p className="my-group">Size and position</p>
           <div className="my-grid">
             {range("myZoom", "zoom", 30, 200, "Zoom", m.zoom + "%")}
@@ -187,7 +200,7 @@ function ModifyLogo() {
           </div>
         </div>
 
-        <div>
+        <div hidden={phone && tab !== "shape"}>
           <p className="my-group">Shape and border</p>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
@@ -209,7 +222,7 @@ function ModifyLogo() {
           </div>
         </div>
 
-        <div>
+        <div hidden={phone && tab !== "colour"}>
           <p className="my-group">Colour</p>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
@@ -234,7 +247,7 @@ function ModifyLogo() {
           </div>
         </div>
 
-        <div>
+        <div hidden={phone && tab !== "text"}>
           <p className="my-group">Text under the logo</p>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
             {check("myShowName", "showName", "Restaurant name")}

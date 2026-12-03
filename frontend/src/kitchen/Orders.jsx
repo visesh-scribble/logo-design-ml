@@ -1,4 +1,4 @@
-// Kitchen Orders screen: the logged-in owner's orders from the phone menu.
+// Orders screen: the logged-in owner's orders from the phone menu.
 // Three views share one login and one 3-second poll: Today (live), Archived (older days), Reports (money).
 // Not logged in -> a login / sign-up card instead of the orders.
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -114,7 +114,7 @@ export default function Orders() {
     <>
       <header>
         <div>
-          <h1>🍽️ Kitchen Orders</h1>
+          <h1>🍽️ Orders</h1>
           {me && <div className="who">{names || "No menu published yet"}</div>}
         </div>
         {me && (

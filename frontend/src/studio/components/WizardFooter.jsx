@@ -4,7 +4,6 @@ import { STEP_DEFS, wizFlow, CHOICE_STEPS, nextLabel } from "../steps.js";
 
 export default function WizardFooter({ inline }) {
   const s = useStudio();
-  const def = STEP_DEFS[s.step];
   const n = wizFlow(s).indexOf(s.step) + 1;
   const ref = useRef(null);
   // The sticky footer's real height (it changes with screen size and error messages);
@@ -25,7 +24,6 @@ export default function WizardFooter({ inline }) {
         <p id="wizError" className="foot-msg" role="alert">{s.error}</p>
         <span id="wizStepLabel" style={{ display: "none" }} />
         <div className="foot-actions">
-          <button id="wizSkip" onClick={s.skipStep} className={"btn-text" + (def.optional ? "" : " hidden")}>Skip</button>
           <button id="wizNext" onClick={s.nextStep} className={"btn-next" + (CHOICE_STEPS.includes(s.step) || s.step === "download" ? " hidden" : "")}>{nextLabel(s.step, s)}</button>
         </div>
       </div>

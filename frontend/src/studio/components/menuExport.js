@@ -1,27 +1,39 @@
 import { useStudio, cleanMenu } from "../store.js";
-import { fileBase, menuToCSV, saveBlobAs } from "../../shared/files.js";
+import { fileBase, menuToCSV, saveBlobAs, canvasToPdfBlob } from "../../shared/files.js";
 import { getMe } from "../../shared/auth.js";
 import { ensurePremium, ensureLink } from "./Account.jsx";
 
-// High-res PNG of the board (2x). html2canvas is only downloaded the first time someone exports.
-export async function exportMenuPNG() {
-  if (!document.getElementById("captureBoardTarget")) return;
+// High-res picture of the board (2x). html2canvas is only downloaded the first time someone exports.
+// bg: null keeps transparency (PNG); a colour fills it (JPG, PDF).
+async function captureMenuCanvas(bg = null) {
+  if (!document.getElementById("captureBoardTarget")) return null;
   // Show the board at its true size while the picture is taken (the on-screen fit/zoom stands down)
   useStudio.setState({ boardExporting: true });
   await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
   try {
     const target = document.getElementById("captureBoardTarget");
     const html2canvas = (await import("html2canvas")).default;
-    const canvas = await html2canvas(target, { scale: 2, useCORS: true, backgroundColor: null, logging: false, windowWidth: Math.max(window.innerWidth, 1280) });
-    const a = document.createElement("a");
-    a.download = `${fileBase(useStudio.getState().brand.name)}_menu_board.png`;
-    a.href = canvas.toDataURL("image/png");
-    a.click();
+    return await html2canvas(target, { scale: 2, useCORS: true, backgroundColor: bg, logging: false, windowWidth: Math.max(window.innerWidth, 1280) });
   } catch (err) {
     alert("Could not create the image: " + err.message);
+    return null;
   } finally {
     useStudio.setState({ boardExporting: false });
   }
+}
+const menuFile = ext => `${fileBase(useStudio.getState().brand.name)}_menu_board.${ext}`;
+
+export async function exportMenuPNG() {
+  const c = await captureMenuCanvas();
+  if (c) c.toBlob(bl => saveBlobAs(bl, menuFile("png")), "image/png");
+}
+export async function exportMenuJPG() {
+  const c = await captureMenuCanvas("#ffffff");
+  if (c) c.toBlob(bl => saveBlobAs(bl, menuFile("jpg")), "image/jpeg", 0.92);
+}
+export async function exportMenuPDF() {
+  const c = await captureMenuCanvas("#ffffff");
+  if (c) saveBlobAs(canvasToPdfBlob(c), menuFile("pdf"));
 }
 
 export function exportMenuCSV() {

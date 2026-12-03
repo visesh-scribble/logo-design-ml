@@ -1,18 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
-  LayoutGrid, List, Palette, SlidersHorizontal, Pencil, Upload, Clipboard, MapPin, LocateFixed,
-  ExternalLink, Download, Maximize2, QrCode, Link2
+  LayoutGrid, List, Palette, SlidersHorizontal, Pencil, Upload, Clipboard,
+  Maximize2, QrCode
 } from "lucide-react";
 import { useStudio } from "../store.js";
 import { STEP_DEFS } from "../steps.js";
-import { locationUrl, downloadQrCard, fileBase, qrDataUrl } from "../../shared/files.js";
 import { PALETTES } from "../../shared/brand.js";
 import { Eyebrow } from "./WizardFooter.jsx";
-import MenuBoard, { useQr } from "./MenuBoard.jsx";
+import MenuBoard from "./MenuBoard.jsx";
 import { handleMenuFile } from "./menuFiles.js";
-import { toggleFullScreenBoard, publishWithPremium } from "./menuExport.js";
-import { ensureLoggedIn } from "./Account.jsx";
+import { toggleFullScreenBoard } from "./menuExport.js";
 import { useMediaQuery, useFitZoom, BOARD_WIDTH } from "./ui.jsx";
 
 export const MENU_TEMPLATES = [
@@ -34,146 +32,12 @@ function TemplateThumb({ bg, fg }) {
 
 const press = (on) => ({ "aria-pressed": on ? "true" : "false", className: on ? "sel" : "" });
 
-export function downloadLocQrPNG() {
-  const s = useStudio.getState();
-  const url = locationUrl(s.menu.shop, s.brand.name);
-  if (!url) return;
-  qrDataUrl(url).then(qrUrl => {
-    const addr = s.menu.shop.address.trim().replace(/\s+/g, " ");
-    downloadQrCard({
-      qrUrl, brand: s.brand, title: "SCAN TO FIND US",
-      lines: [addr.length > 55 ? addr.slice(0, 54) + "…" : addr, s.menu.shop.phone.trim()],
-      filename: `${fileBase(s.brand.name) || "shop"}_location_qr.png`
-    });
-  });
-}
-
-export function downloadMenuQrPNG() {
-  const s = useStudio.getState();
-  const url = (s.menu.shop.menuLink || "").trim();
-  if (!url) return;
-  qrDataUrl(url).then(qrUrl => downloadQrCard({
-    qrUrl, brand: s.brand, title: "SCAN FOR MENU", lines: ["Point your phone camera at the code"],
-    filename: `${fileBase(s.brand.name) || "shop"}_menu_qr.png`
-  }));
-}
-
-// Online menu QR shown on the board: the owner's own link, or the app's phone menu.
-function MenuQr() {
-  const shop = useStudio(s => s.menu.shop);
-  const setShop = useStudio(s => s.setShop);
-  const [msg, setMsg] = useState("");
-  const url = shop.menuQr ? (shop.menuLink || "").trim() : "";
-  const qr = useQr(url);
-
-  const usePhoneMenu = () => {
-    const s = useStudio.getState();
-    if (!s.menu.categories.length) { setMsg("Load or add a menu first."); return; }
-    setMsg("Preparing your phone menu…");
-    ensureLoggedIn()
-      .then(() => publishWithPremium(s.brand, s.menu))
-      .then(link => {
-        setShop({ menuLink: link });
-        setMsg("Demo link: works only for phones on the same Wi-Fi as this computer, while the app is running. For real customers, paste your public menu link instead.");
-      })
-      .catch(err => setMsg(err.message === "AUTH_CANCELLED" ? "Log in or create an account to publish your phone menu."
-        : err.code === "PREMIUM_CANCELLED" || err.code === "LINK_CANCELLED" ? err.message
-        : "Could not publish the menu: " + err.message));
-  };
-
-  return (
-    <div className="ms-grp">
-      <span className="ms-lab">Add an online menu QR to the board?</span>
-      <div className="ms-seg">
-        <button type="button" id="btnMenuQrYes" {...press(shop.menuQr === true)} onClick={() => setShop({ menuQr: true })}><QrCode />Yes</button>
-        <button type="button" id="btnMenuQrNo" {...press(shop.menuQr !== true)} onClick={() => setShop({ menuQr: false })}>No</button>
-      </div>
-      {shop.menuQr && (
-        <div id="menuQrBox" style={{ marginTop: ".75rem" }}>
-          <div className="ms-stack">
-            <input type="url" id="shopMenuLink" className="ms-field" placeholder="Online menu link, e.g. https://yourshop.com/menu" aria-label="Online menu link"
-              value={shop.menuLink || ""} onChange={e => { setMsg(""); setShop({ menuLink: e.target.value }); }} />
-            <button type="button" className="ms-row" onClick={usePhoneMenu}><span className="ms-ico"><Link2 /></span><span><b>Use our phone menu link</b><small>Publishes this menu for phones</small></span></button>
-          </div>
-          <p id="menuQrMsg" className="ms-hint">{msg || (url ? "Customers scan this to open your menu." : "Paste your website, Zomato or Swiggy link.")}</p>
-          {qr && (
-            <>
-              <div className="loc-qr-card">
-                <div><img src={qr} alt="Online menu QR code" style={{ width: 160, height: 160, display: "block", margin: "0 auto" }} /></div>
-                <small>Scan for menu</small>
-              </div>
-              <div className="ms-stack" style={{ marginTop: ".6rem" }}>
-                <button type="button" className="ms-row" onClick={() => window.open(/^https?:\/\//i.test(url) ? url : "https://" + url, "_blank", "noopener")}><span className="ms-ico"><ExternalLink /></span><span><b>Test the link</b><small>Opens the link inside the QR</small></span></button>
-                <button type="button" className="ms-row ms-row-primary" onClick={downloadMenuQrPNG}><span className="ms-ico"><Download /></span><span><b>Download menu QR</b><small>PNG to print or share</small></span></button>
-              </div>
-            </>
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function LocationQr() {
-  const shop = useStudio(s => s.menu.shop);
-  const brandName = useStudio(s => s.brand.name);
-  const setShop = useStudio(s => s.setShop);
-  const [geoMsg, setGeoMsg] = useState("");
-  const url = shop.locQr ? locationUrl(shop, brandName) : "";
-  const qr = useQr(url);
-  const msg = geoMsg || (!url
-    ? "Type your shop address above, paste a Google Maps link, or use your current location."
-    : shop.mapLink.trim() ? "Using your Google Maps link."
-    : shop.coords ? "Using your current location (" + shop.coords + ")."
-    : "Using your shop address. For an exact pin, paste your Google Maps link.");
-
-  const useMyLocation = () => {
-    if (!navigator.geolocation) { setGeoMsg("This browser cannot share location. Paste a Google Maps link instead."); return; }
-    if (!window.isSecureContext) { setGeoMsg("Location only works on this computer (localhost) or over https. Paste a Google Maps link instead."); return; }
-    setGeoMsg("Finding your location…");
-    navigator.geolocation.getCurrentPosition(pos => {
-      setGeoMsg("");
-      setShop({ coords: pos.coords.latitude.toFixed(6) + "," + pos.coords.longitude.toFixed(6), mapLink: "" });
-    }, err => {
-      setGeoMsg(err.code === 1 ? "Location permission was blocked. Allow it in the browser, or paste a Google Maps link." : "Could not get your location. Paste a Google Maps link instead.");
-    }, { enableHighAccuracy: true, timeout: 15000 });
-  };
-
-  return (
-    <div className="ms-grp">
-      <span className="ms-lab">Do you want a location QR code?</span>
-      <div className="ms-seg">
-        <button type="button" id="btnLocQrYes" {...press(shop.locQr === true)} onClick={() => setShop({ locQr: true })}><MapPin />Yes</button>
-        <button type="button" id="btnLocQrNo" {...press(shop.locQr !== true)} onClick={() => setShop({ locQr: false })}>No</button>
-      </div>
-      {shop.locQr && (
-        <div id="locQrBox" style={{ marginTop: ".75rem" }}>
-          <div className="ms-stack">
-            <input type="url" id="shopMapLink" className="ms-field" placeholder="Google Maps link (optional)" aria-label="Google Maps link"
-              value={shop.mapLink} onChange={e => { setGeoMsg(""); setShop({ mapLink: e.target.value }); }} />
-            <button type="button" className="ms-row" onClick={useMyLocation}><span className="ms-ico"><LocateFixed /></span><span><b>Use my current location</b><small>Stand at your shop and tap this</small></span></button>
-          </div>
-          <p id="locQrMsg" className="ms-hint">{msg}</p>
-          <div className="loc-qr-card">
-            <div id="locQrCode">{qr && <img src={qr} alt="Location QR code" />}</div>
-            <small>Scan to find us</small>
-          </div>
-          <div className="ms-stack" style={{ marginTop: ".6rem" }}>
-            <button type="button" className="ms-row" onClick={() => url && window.open(url, "_blank", "noopener")}><span className="ms-ico"><ExternalLink /></span><span><b>Test the location</b><small>Opens the link inside the QR</small></span></button>
-            <button type="button" className="ms-row ms-row-primary" onClick={downloadLocQrPNG}><span className="ms-ico"><Download /></span><span><b>Download location QR</b><small>PNG to print or share</small></span></button>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
 const TOOL_TABS = [
   ["style", Palette, "Style", "Pick a design and colours for your menu"],
   ["layout", LayoutGrid, "Layout", "Columns and prices"],
   ["dishes", List, "Dishes", "Edit, upload or paste your dishes"],
   ["details", SlidersHorizontal, "Details", "Choose what shows on the board"],
-  ["qr", QrCode, "QR & Info", "Shop details, links and your QR codes"]
+  ["qr", QrCode, "Business details", "Shop details and links"]
 ];
 
 // "Menu colours": the design's own colours, the logo's colours, a ready palette or any colour
@@ -316,7 +180,7 @@ function SettingsPanel({ sheet, open, onClose }) {
         </div>
       </div>
 
-      {/* QR & INFO: shop details, QR page links, menu QR and location QR */}
+      {/* BUSINESS DETAILS: shop details and links (the online menu QR lives in the dashboard) */}
       <div className={pane("qr")} id="ms-p-qr" role="tabpanel">
         {/* SHOP ADDRESS & DETAILS */}
         <div className="ms-grp">
@@ -330,20 +194,17 @@ function SettingsPanel({ sheet, open, onClose }) {
           <p className="ms-hint">Shown at the bottom of your menu board.</p>
         </div>
 
-        {/* LINK PAGE (opens when customers scan the menu QR) */}
+        {/* LINKS (on the page customers open when they scan the online menu QR) */}
         <div className="ms-grp">
-          <span className="ms-lab">Links on your QR page</span>
+          <span className="ms-lab">Your links</span>
           <div className="ms-stack">
             {shopField("input", "shopInstagram", "instagram", "Instagram, e.g. @yourshop", "Instagram", { type: "text" })}
             {shopField("input", "shopFacebook", "facebook", "Facebook page link or name", "Facebook", { type: "text" })}
             {shopField("input", "shopWhatsapp", "whatsapp", "WhatsApp number, e.g. +91 98765 43210", "WhatsApp number", { type: "tel" })}
             {shopField("input", "shopWebsite", "website", "Website, e.g. yourshop.com", "Website", { type: "url" })}
           </div>
-          <p className="ms-hint">Scanning your menu QR opens a page with these buttons, plus View Menu, Call and Maps. Leave any blank to hide it.</p>
+          <p className="ms-hint">Customers who scan your online menu QR (from your dashboard) see these buttons, plus View Menu, Call and Maps. Leave any blank to hide it.</p>
         </div>
-
-        <MenuQr />
-        <LocationQr />
       </div>
 
       {/* DETAILS */}
@@ -354,7 +215,7 @@ function SettingsPanel({ sheet, open, onClose }) {
           {toggle("toggleVegBadges", "showVegBadges", "Veg / non-veg marks", "Green and red dots")}
           {toggle("toggleShowDesc", "showDesc", "Dish descriptions", "Ingredients under each dish")}
           {toggle("toggleShowDietary", "showDietary", "Recipe tips", "How each dish is made")}
-          {toggle("toggleShowFooter", "showFooter", "Shop address & QR", "Strip at the bottom (fill it in under QR &amp; Info)")}
+          {toggle("toggleShowFooter", "showFooter", "Shop address & details", "Strip at the bottom (fill it in under Business details)")}
         </div>
         <div className="ms-grp">
           <label className="ms-lab" htmlFor="menuHeaderSubtext">Announcement line</label>

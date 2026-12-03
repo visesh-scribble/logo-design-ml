@@ -15,6 +15,7 @@ import TabMenuStyle from "./components/TabMenuStyle.jsx";
 import { RawTextModal, ItemEditorModal, QrMenuModal, CelebrateModal } from "./components/Modals.jsx";
 import { AuthModal, AccountButton, ManageMenuModal, PremiumModal, LinkModal } from "./components/Account.jsx";
 import Welcome from "./components/Welcome.jsx";
+import Dashboard from "./components/Dashboard.jsx";
 import { getMe } from "../shared/auth.js";
 import { useMenuFileDrop } from "./components/menuFiles.js";
 
@@ -87,16 +88,18 @@ function Studio() {
   const celebrate = useStudio(s => s.celebrate);
   const premiumAsk = useStudio(s => s.premiumAsk);
   const linkAsk = useStudio(s => s.linkAsk);
+  const dashboard = useStudio(s => s.dashboard);
   const def = STEP_DEFS[step];
-  const inlineFooter = def.panel === "q" || def.panel === "goals" || (def.panel === "mylogo" && (def.sub2 === "upload" || def.sub2 === "reference")) || (def.panel === "menuask" && def.sub2 === "upload");
+  const inlineFooter = dashboard || def.panel === "q" || def.panel === "goals" || (def.panel === "mylogo" && (def.sub2 === "upload" || def.sub2 === "reference")) || (def.panel === "menuask" && def.sub2 === "upload");
 
   useMenuFileDrop();                                  // drop a menu file anywhere on the page
-  useEffect(() => { window.scrollTo({ top: 0, behavior: "smooth" }); }, [step]);
+  useEffect(() => { window.scrollTo({ top: 0, behavior: "smooth" }); }, [step, dashboard]);
 
   return (
     <>
       <AppBar />
       <main className="app-main">
+        {dashboard ? <Dashboard /> : <>
         {(def.panel === "q" || def.panel === "logos") && <TabLogos />}
         {def.panel === "goals" && <TabGoals />}
         {def.panel === "design" && <TabDesign />}
@@ -105,6 +108,7 @@ function Studio() {
         {def.panel === "menustyle" && <TabMenuStyle />}
         {def.panel === "menu" && <TabMenu />}
         {def.panel === "download" && <TabDownload />}
+        </>}
       </main>
       {/* On short question screens the Back / Next buttons sit right under the input (rendered by the tab);
           on the big work screens they stay in the sticky bottom bar. */}

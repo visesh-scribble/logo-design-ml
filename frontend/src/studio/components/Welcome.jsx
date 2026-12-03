@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import { MessageCircle, ArrowLeft } from "lucide-react";
 import { useStudio } from "../store.js";
 import { sendOtp, verifyOtp } from "../../shared/auth.js";
-import { AuthForm } from "./Account.jsx";
 
 const Brandmark = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -61,7 +60,6 @@ function WhatsAppLogin() {
       <button type="submit" className="btn-next wl-btn" disabled={busy}>
         <MessageCircle aria-hidden="true" />{busy ? "Sending…" : "Send OTP on WhatsApp"}
       </button>
-      <p className="wl-note">New here? Your account is created when you verify the code.</p>
     </form>
   );
 
@@ -82,7 +80,6 @@ function WhatsAppLogin() {
 // Two pages: 1) the project title page with "Get started", 2) the login page on its own
 export default function Welcome() {
   const [page, setPage] = useState("intro");        // "intro" | "login"
-  const [useEmail, setUseEmail] = useState(false);
 
   if (page === "intro") return (
     <div className="wl">
@@ -90,9 +87,9 @@ export default function Welcome() {
       <main className="wl-main wl-intro">
         <section className="wl-hero">
           <p className="eyebrow">For restaurants &amp; cafes</p>
-          <h1 className="display wl-title">Logo &amp; Menu Designer</h1>
-          <p className="wl-lead">Create your restaurant logo, menu card, QR online menu and online ordering in minutes.</p>
-          <button type="button" className="btn-next wl-start" onClick={() => setPage("login")}>Get started →</button>
+          <h1 className="display wl-title">Create Free Logo, Menu Card &amp; Online Menu</h1>
+          <p className="wl-lead">Design your restaurant logo, menu card and launch your online menu — completely free, without any payment</p>
+          <button type="button" className="btn-next wl-start" onClick={() => setPage("login")}>Get Started →</button>
         </section>
       </main>
     </div>
@@ -106,13 +103,8 @@ export default function Welcome() {
       <main className="wl-main wl-login">
         <section className="studio-card wl-card" aria-labelledby="wlCardTitle">
           <p className="wl-mini"><Brandmark />Logo &amp; Menu Designer</p>
-          <h1 id="wlCardTitle" className="wl-card-title">{useEmail ? "Log in with email" : "Log in or create your account"}</h1>
-          {useEmail
-            ? <AuthForm onDone={me => useStudio.setState({ owner: me })} intro="Use the email and password of your existing account." />
-            : <WhatsAppLogin />}
-          <button type="button" className="wl-link wl-switch" onClick={() => setUseEmail(v => !v)}>
-            {useEmail ? "Log in with WhatsApp instead" : "Log in with email instead"}
-          </button>
+          <h1 id="wlCardTitle" className="wl-card-title">Start with your WhatsApp Number</h1>
+          <WhatsAppLogin />
         </section>
       </main>
     </div>

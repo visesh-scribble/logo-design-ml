@@ -1050,7 +1050,8 @@ textarea.ms-field{resize:vertical;font-family:var(--font-ui)}
   #tab-menu{padding-bottom:84px}
   .ms-dock{position:fixed;left:0;right:0;bottom:var(--foot-h);z-index:45;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.25rem;background:var(--surface);border-top:1px solid var(--line);padding:.35rem max(10px,env(safe-area-inset-right)) .35rem max(10px,env(safe-area-inset-left));box-shadow:0 -8px 20px -14px rgba(0,0,0,.35)}
   .ms-dock-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.2rem;min-height:52px;border:0;background:none;border-radius:10px;font-family:var(--font-ui);font-size:.72rem;font-weight:600;color:var(--muted);cursor:pointer}
-  .ms-dock-btn svg{width:20px;height:20px}
+  .ms-dock-btn svg{width:20px;height:20px;flex:none}
+  .ms-dock-btn{text-align:center;line-height:1.1;padding:0 2px}
   .ms-dock-btn[aria-selected=true]{color:var(--accent);background:var(--accent-soft)}
   .ms-dock-btn:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
   .ms-panel.is-sheet{display:none}
@@ -1068,11 +1069,9 @@ textarea.ms-field{resize:vertical;font-family:var(--font-ui)}
 .dlp.dlp-single{grid-template-columns:minmax(0,720px)}
 .dlp-previews{position:sticky;top:84px;display:grid;gap:1rem}
 .dlp-prev{margin:0;background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
-.dlp-prev figcaption{padding:.65rem .95rem;font-size:.78rem;color:var(--muted);border-top:1px solid var(--line)}
 .dlp-prev-logo{background:var(--surface-2)}
 .dlp-logo{width:min(200px,60%);aspect-ratio:1;margin:1.25rem auto;border-radius:14px;overflow:hidden;box-shadow:var(--shadow-2)}
 .dlp-logo svg{display:block;width:100%;height:100%}
-.dlp-prev-logo figcaption{background:var(--surface)}
 .dlp-stage{padding:14px;background:var(--surface-2);max-height:620px;overflow:auto}
 .dlp-groups{display:grid;gap:1rem;min-width:0}
 .dlp-group{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:1rem 1rem 1.05rem}
@@ -1083,7 +1082,6 @@ textarea.ms-field{resize:vertical;font-family:var(--font-ui)}
 .dlp-list .dl-item{min-height:58px;background:var(--surface-2);border:1px solid transparent;border-radius:10px}
 .dlp-list .dl-item:hover{border-color:var(--accent);transform:none;box-shadow:none}
 .dlp-list .dl-item:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-#tab-download .online-ready{margin:0}
 .made{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:1rem 1.1rem}
 .made h2{font-size:.98rem;font-weight:600;margin:0 0 .6rem}
 .made ul{list-style:none;margin:0;padding:0;display:grid;gap:.5rem}
@@ -1106,7 +1104,7 @@ textarea.ms-field{resize:vertical;font-family:var(--font-ui)}
   .dlp-group{padding:.9rem}
 }
 @media print{
-  #tab-download .page-head,.dlp-groups,.dlp-prev-logo,.dlp-prev figcaption{display:none!important}
+  #tab-download .page-head,.dlp-groups,.dlp-prev-logo,.dlp-fmt,.dlp-menu-more{display:none!important}
   .dlp{display:block}
   .dlp-prev{border:0;background:none}
   .dlp-stage{padding:0;max-height:none;overflow:visible;background:none}
@@ -1186,7 +1184,7 @@ html{background:var(--paper)}
 @media (min-width:1024px){.ms-work{align-items:stretch;grid-template-rows:minmax(0,1fr)}.ms-panel{min-height:0}}
 
 /* =========================================================
-   NEW FLOW SCREENS: goals, 3-way logo question, reference, "Choose your look", tagline preview
+   NEW FLOW SCREENS: goals, 3-way logo question, reference, "Choose your logo", tagline preview
    ========================================================= */
 /* first screen: same frosted card as the questions, a little wider */
 #tab-goals.wiz-single{display:block;max-width:52rem;padding-top:clamp(.5rem,4vh,2.5rem)}
@@ -1232,7 +1230,7 @@ html{background:var(--paper)}
 .chip-swatches i{width:12px;height:12px;border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.15)}
 .chip-swatches i + i{margin-left:-.55rem}
 
-/* "Choose your look" */
+/* "Choose your logo" */
 #tab-design .dz-sec{background:var(--glass);border:1px solid var(--line);border-radius:16px;padding:clamp(1rem,2.5vw,1.4rem);margin-top:1rem;
   -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 .dz-head{display:flex;align-items:center;gap:.6rem;margin-bottom:.9rem;flex-wrap:wrap}
@@ -1347,10 +1345,19 @@ html{background:var(--paper)}
 .dz-dots button{width:7px;height:7px;border-radius:50%;border:0;padding:0;background:var(--line-2);cursor:pointer;transition:width .2s,background .2s}
 .dz-dots button.on{width:20px;border-radius:4px;background:var(--accent)}
 
-/* Logo variations: plain list on phones */
-.v-list{display:flex;flex-direction:column;gap:1rem}
-.v-list .v-card{width:100%}
-.v-list .v-art{max-width:320px;margin:0 auto}
+/* Logo variations on phones: all 5 as thumbnails on one screen, tap one to see it big */
+.v-thumbs{display:flex;flex-wrap:wrap;justify-content:center;gap:.6rem}
+.v-thumb{flex:0 0 calc((100% - 1.2rem)/3);display:flex;flex-direction:column;gap:.35rem;padding:.4rem;background:var(--surface);border:1px solid var(--line);border-radius:12px;cursor:pointer;font-family:var(--font-ui);text-align:center;color:var(--ink)}
+.v-thumb.selected{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.v-thumb:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.v-thumb-art{display:block;aspect-ratio:1/1;border-radius:8px;overflow:hidden;background:var(--surface-2)}
+.v-thumb-art svg{display:block;width:100%;height:100%}
+.v-thumb-name{font-size:.68rem;font-weight:700;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.v-thumb.selected .v-thumb-name{color:var(--accent)}
+.v-full-art{width:100%;max-width:min(86vw,420px);aspect-ratio:1/1;margin:0 auto;border-radius:16px;overflow:hidden;background:#fff;flex:none}
+.v-full-art svg{display:block;width:100%;height:100%}
+.v-full-dl{display:flex;justify-content:center;gap:.6rem;margin-top:1rem}
+.v-full-dl button{padding:.5rem .9rem;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;font:600 .78rem var(--font-ui);cursor:pointer}
 
 /* Dish prices: pill style */
 .price-pill{display:inline-block;padding:.05em .6em;border-radius:999px;background:rgba(127,127,127,.15);background:color-mix(in srgb,currentColor 16%,transparent);border:1px solid color-mix(in srgb,currentColor 45%,transparent);line-height:1.5}
@@ -1544,3 +1551,236 @@ html{background:var(--paper)}
 .lk .lk-sug{margin:.2rem 0 .6rem}
 .lk .pm-go{margin-top:.8rem}
 .lk .pm-go:disabled{opacity:.5;cursor:not-allowed}
+
+/* ==========================================================
+   PHONES: the logo screens ("Do you already have a logo?", "Choose your logo", the 5 logos)
+   fit on one screen between the top bar and the footer, with no scrolling
+   ========================================================== */
+@media (max-width:640px){
+  .app-main:has(#tab-mylogo #my-ask,#tab-design,#tab-logos:not(.wiz-single)){padding-top:12px;padding-bottom:12px}
+  /* compact page title card */
+  :is(#tab-mylogo,#tab-design) .page-head,#tab-logos:not(.wiz-single) .q-head{padding:.75rem .9rem;margin-bottom:.75rem}
+  :is(#tab-mylogo,#tab-design) .page-title,#tab-logos:not(.wiz-single) .q-title{font-size:1.45rem;line-height:1.15}
+  :is(#tab-mylogo,#tab-design) .q-sub,#tab-logos:not(.wiz-single) .q-sub{font-size:.82rem;line-height:1.4;margin-top:.3rem}
+  #tab-logos:not(.wiz-single) .q-head{display:block}
+  #tab-logos:not(.wiz-single) #wizHeaderBtns{margin-top:.6rem}
+  #tab-logos:not(.wiz-single) #wizHeaderBtns .ui-btn{padding:.45rem .8rem;font-size:.74rem}
+  #tab-logos:not(.wiz-single) > *{margin-top:0!important;margin-bottom:0!important}   /* drop the space-y gap; the title card's margin spaces it */
+
+  /* "Do you already have a logo?": icon beside the text, short cards */
+  .ask3{gap:.6rem}
+  .ask3 .my-choice{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;column-gap:.8rem;row-gap:.15rem;align-items:center;padding:.8rem .9rem}
+  .ask3 .my-choice-icon{grid-row:1/3;width:38px;height:38px;margin:0}
+  .ask3 .my-choice-title{font-size:.98rem}
+  .ask3 .my-choice-sub{font-size:.78rem;line-height:1.35}
+
+  /* "Choose your logo": tighter sections, 3-column colours, smaller style cards, 2-line text box */
+  #tab-design .dz-sec{padding:.7rem;margin-top:.6rem}
+  #tab-design .dz-head{margin-bottom:.5rem;gap:.5rem}
+  #tab-design .dz-head h2{font-size:1.05rem}
+  #tab-design .dz-ico{width:26px;height:26px;border-radius:7px}
+  #tab-design .dz-ico svg{width:14px;height:14px}
+  #tab-design .dz-note{font-size:.7rem}
+  #tab-design .pal-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:.4rem}
+  #tab-design .pal{padding:.35rem .4rem;gap:.35rem;border-radius:10px}
+  #tab-design .pal-sw,#tab-design .pal-custom input{width:22px;height:22px}
+  #tab-design .pal-name{font-size:.68rem;line-height:1.2}
+  #tab-design .dz-styles.dz-swipe{padding:.15rem 29% .3rem;gap:.5rem}
+  #tab-design .dz-styles.dz-swipe .style-card{flex:0 0 42%;min-width:0;padding:.45rem;gap:.4rem;border-radius:12px}
+  #tab-design .dz-styles.dz-swipe .style-card > div{min-width:0}
+  #tab-design .style-card-art{border-radius:8px}
+  #tab-design .style-card-title{font-size:.72rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #tab-design .style-card-check{top:.7rem;right:.7rem;width:1.25rem;height:1.25rem;font-size:.7rem}
+  #tab-design .dz-dots{margin-top:.35rem}
+  #tab-design #styleText{min-height:3.2rem;height:3.2rem;resize:none;font-size:.82rem;padding:.5rem .6rem}
+
+  /* the 5 logos */
+  #tab-logos .v-section{margin-bottom:0}
+  #tab-logos .v-head{margin-bottom:.6rem;padding-bottom:.4rem}
+  #tab-logos .v-head h3{font-size:1.15rem}
+}
+/* short phones (iPhone SE and smaller) */
+@media (max-width:640px) and (max-height:700px){
+  :is(#tab-mylogo,#tab-design) .page-title,#tab-logos:not(.wiz-single) .q-title{font-size:1.25rem}
+  :is(#tab-mylogo,#tab-design) .q-sub,#tab-logos:not(.wiz-single) .q-sub{font-size:.76rem}
+  :is(#tab-mylogo,#tab-design) .page-head,#tab-logos:not(.wiz-single) .q-head{padding:.6rem .8rem;margin-bottom:.5rem}
+  .ask3 .my-choice{padding:.6rem .8rem}
+  .ask3 .my-choice-icon{width:32px;height:32px}
+  #tab-design .dz-sec{padding:.55rem;margin-top:.45rem}
+  #tab-design .page-head .q-sub{display:none}          /* the section headings already say what to do */
+  #tab-design .dz-head{margin-bottom:.35rem}
+  #tab-design .dz-styles.dz-swipe .style-card{flex-basis:34%}
+  #tab-design #styleText{min-height:2.6rem;height:2.6rem}
+}
+
+/* ==========================================================
+   FILES PAGE: download formats under each preview, then "Go to your dashboard"
+   ========================================================== */
+.dlp-fmt{display:flex;align-items:center;flex-wrap:wrap;gap:.45rem;padding:.7rem .9rem;background:var(--surface);border-top:1px solid var(--line)}
+.dlp-fmt-lab{display:inline-flex;align-items:center;gap:.35rem;margin-right:auto;font-size:.78rem;font-weight:700;color:var(--ink)}
+.dlp-fmt-lab svg{width:15px;height:15px;color:var(--accent)}
+.dlp-fmt button{min-width:52px;padding:.45rem .8rem;border-radius:999px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--ink);font:700 .76rem var(--font-ui);letter-spacing:.03em;cursor:pointer;transition:border-color .15s,background .15s,color .15s}
+.dlp-fmt button:hover{border-color:var(--accent);color:var(--accent)}
+.dlp-fmt button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.dlp-menu-more{padding:0 .9rem .9rem;background:var(--surface)}
+.dash-go{width:100%;justify-content:center}
+
+/* ==========================================================
+   DASHBOARD: QR online menu + Orders
+   ========================================================== */
+.dash-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+.dash-card{display:flex;flex-direction:column;align-items:flex-start;gap:.6rem;background:var(--glass);border:1px solid var(--line);border-radius:16px;padding:1.25rem;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.dash-card h2{margin:.2rem 0 0;font-family:var(--font-display);font-weight:500;font-size:1.35rem;color:var(--ink)}
+.dash-card p{margin:0;flex:1;font-size:.86rem;line-height:1.5;color:var(--muted)}
+.dash-card .online-btn{margin-top:.4rem}
+.dash-card .online-btn:disabled{opacity:.5;cursor:not-allowed}
+.dash-back{margin-top:1.25rem}
+@media (max-width:640px){
+  .dash-grid{grid-template-columns:minmax(0,1fr)}
+  .dash-card .online-btn{width:100%}
+}
+
+/* print / TV / CSV: its own card under the previews */
+.dlp-menu-more{padding:.9rem;background:var(--surface);border:1px solid var(--line);border-radius:14px}
+/* chosen menu design: a small tick on its preview (the Use button is hidden on phones) */
+.mst-tile.on .mst-art-btn::before{content:"✓";position:absolute;left:.4rem;top:.4rem;z-index:1;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--accent);color:var(--on-accent);font:800 .75rem var(--font-ui)}
+
+/* ==========================================================
+   PHONES, ROUND 2: the menu pages, the editor and the files page fit on one screen too
+   ========================================================== */
+@media (max-width:640px){
+  .app-main:has(#tab-menuask,#tab-menustyle,#tab-menu,#tab-download,#tab-dashboard,#tab-logos.wiz-single){padding-top:12px;padding-bottom:12px}
+  :is(#tab-menuask,#tab-menustyle,#tab-download,#tab-dashboard) .page-head,#tab-menu .ms-head{padding:.75rem .9rem;margin-bottom:.75rem}
+  :is(#tab-menuask,#tab-menustyle,#tab-download,#tab-dashboard) .page-title,#tab-menu .page-title{font-size:1.45rem;line-height:1.15}
+  :is(#tab-menuask,#tab-menustyle,#tab-download,#tab-dashboard) .q-sub{font-size:.82rem;line-height:1.4;margin-top:.3rem}
+
+  /* Add a tagline: smaller logo preview */
+  #tab-logos.wiz-single .q-preview-logo{width:120px;height:120px}
+  #tab-logos.wiz-single .q-head{margin-bottom:1.25rem}
+
+  /* Pick a starting menu: 2 x 2 photo cards */
+  #ma-sample{grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem}
+  #ma-sample .my-choice{padding:.8rem .7rem;gap:.2rem}
+  #ma-sample .my-choice-img{width:calc(100% + 1.4rem);margin:-.8rem -.7rem .45rem;height:80px}
+  #ma-sample .my-choice-title{font-size:.9rem;line-height:1.2}
+  #ma-sample .my-choice-sub{display:none}
+
+  /* Pick your menu style: 3 columns, name only; tap a design to see it big and use it */
+  #tab-menustyle .mst-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem}
+  #tab-menustyle .mst-tile{border-radius:12px}
+  #tab-menustyle .mst-art{padding:.3rem}
+  #tab-menustyle .mst-zoom{width:22px;height:22px;right:.3rem;top:.3rem}
+  #tab-menustyle .mst-zoom svg{width:11px;height:11px}
+  #tab-menustyle .mst-tile figcaption{padding:.35rem .4rem;flex-direction:row}
+  #tab-menustyle .mst-tile figcaption b{font-size:.7rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #tab-menustyle .mst-tile figcaption > span{min-width:0}
+  #tab-menustyle .mst-tile figcaption small,#tab-menustyle .mst-use{display:none}
+
+  /* Design your menu board: compact head, tools on one row, the board scrolls inside its frame */
+  #tab-menu .ms-head .q-sub{display:none}
+  #tab-menu .ms-head-tools{flex-wrap:nowrap;gap:.5rem;margin-top:.5rem}
+  #tab-menu .ms-zoom button{min-width:34px;height:34px}
+  #tab-menu .ms-head-tools .ms-btn{padding:.5rem .7rem;font-size:.8rem;white-space:nowrap}
+  #tab-menu{padding-bottom:0}
+  #tab-menu .ms-canvas .ms-stage{height:var(--ms-stage-h,calc(100dvh - 380px));overflow:auto}
+
+  /* Your files are ready: logo + menu side by side, small format chips, one row of extras */
+  #tab-download .dlp{gap:.6rem}
+  #tab-download .dlp-previews{grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem}
+  #tab-download .dlp-prev{display:flex;flex-direction:column}
+  #tab-download .dlp-logo{width:auto;height:110px;aspect-ratio:1;margin:.6rem auto;border-radius:10px}
+  #tab-download .dlp-stage{height:122px;max-height:none;overflow:hidden;padding:6px;flex:none}
+  #tab-download .dlp-prev-menu{background:var(--surface-2)}
+  #tab-download .dlp-fmt{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.3rem;padding:.45rem;margin-top:auto}
+  #tab-download .dlp-fmt-lab{display:none}
+  #tab-download .dlp-fmt button{min-width:0;padding:.38rem 0;font-size:.7rem}
+  #tab-download .dlp-menu-more{grid-column:1/-1;grid-template-columns:repeat(3,minmax(0,1fr));gap:.4rem;padding:.45rem}
+  #tab-download .dlp-menu-more .dl-item{min-height:0;flex-direction:column;justify-content:center;text-align:center;gap:.3rem;padding:.5rem .25rem}
+  #tab-download .dlp-menu-more .dl-item small{display:none}
+  #tab-download .dlp-menu-more .dl-item b{font-size:.72rem;line-height:1.2}
+  #tab-download .dlp-menu-more .ms-ico{margin:0 auto}
+  #tab-download .made{display:none}
+  #tab-download .dlp-groups{gap:.6rem}
+  #tab-download .dlp-group{padding:.6rem}
+  #tab-download .dlp-group-head{margin-bottom:.4rem}
+  #tab-download .dlp-group-head h2{font-size:1rem}
+  #tab-download .dlp-group-head span{display:none}
+}
+@media (max-width:640px) and (max-height:700px){
+  :is(#tab-menuask,#tab-menustyle,#tab-download,#tab-dashboard) .page-head{padding:.6rem .8rem;margin-bottom:.5rem}
+  :is(#tab-menuask,#tab-menustyle,#tab-download,#tab-dashboard) .page-title,#tab-menu .page-title{font-size:1.25rem}
+  :is(#tab-menuask,#tab-menustyle,#tab-download,#tab-dashboard) .q-sub{font-size:.76rem}
+  #tab-logos.wiz-single .q-preview-logo{width:96px;height:96px}
+  #ma-sample .my-choice-img{height:64px}
+  #tab-download .dlp-logo{height:90px}
+  #tab-download .dlp-stage{height:100px}
+}
+
+/* phones: question screens (name, tagline), menu question cards, dashboard */
+@media (max-width:640px){
+  .wiz-hint{display:none}                                   /* "Press Enter" means nothing on a phone keyboard */
+  #tab-logos.wiz-single .studio-card.q-shell{padding:1.1rem 1rem}
+  #tab-logos.wiz-single .q-title{font-size:1.6rem}
+  #tab-logos.wiz-single .q-sub{font-size:.85rem;margin-top:.4rem}
+  #tab-logos.wiz-single .q-preview figcaption{margin-top:.3rem}
+  #tab-logos.wiz-single .q-split{gap:.9rem}
+  /* "Do you have a menu?": icon beside the text, like "Do you already have a logo?" */
+  #ma-has{gap:.6rem}
+  #ma-has .my-choice{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;column-gap:.8rem;row-gap:.15rem;align-items:center;padding:.8rem .9rem}
+  #ma-has .my-choice-icon{grid-row:1/3;width:38px;height:38px;margin:0}
+  #ma-has .my-choice-title{font-size:.98rem}
+  #ma-has .my-choice-sub{font-size:.78rem;line-height:1.35}
+  /* dashboard: icon beside the title, shorter cards */
+  .dash-grid{gap:.6rem}
+  .dash-card{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:.75rem;row-gap:.4rem;align-items:center;padding:.9rem}
+  .dash-card .online-ico{width:38px;height:38px}
+  .dash-card h2{margin:0;font-size:1.15rem}
+  .dash-card p,.dash-card .online-btn{grid-column:1/-1}
+  .dash-card p{font-size:.8rem;line-height:1.4}
+  .dash-card .online-btn{margin-top:.1rem;padding:.6rem 1rem}
+  .dash-back{margin-top:.75rem}
+}
+@media (max-width:640px) and (max-height:700px){
+  #tab-logos.wiz-single .studio-card.q-shell{padding:.9rem .85rem}
+  #tab-logos.wiz-single .q-title{font-size:1.4rem}
+  #tab-logos.wiz-single .q-head{margin-bottom:.8rem}
+  #tab-menustyle .mst-art{aspect-ratio:1/1}
+}
+
+/* phones: logo reference, upload and "Adjust your logo" fit on one screen */
+@media (max-width:640px){
+  .app-main:has(#tab-mylogo){padding-top:12px;padding-bottom:12px}
+  #my-reference{gap:.6rem}
+  #my-reference .ref-drop{min-height:110px}
+  #my-reference .ref-drop-empty small{font-size:.72rem}
+  #my-reference .ref-drop img{max-height:90px}
+  #my-reference .ref-notes{padding:.75rem}
+  #my-reference #refNotes{height:4.2rem;min-height:4.2rem;resize:none}
+  #my-reference .ref-notes .ms-hint{font-size:.72rem;margin-top:.35rem}
+  #my-upload #myDrop{padding:1.25rem}
+  #my-upload #myThumb{width:110px;height:110px}
+  /* Adjust your logo: smaller preview, settings in tabs */
+  #my-modify{gap:.6rem}
+  #my-modify .studio-card.p-4{padding:.6rem;display:flex;align-items:center;gap:.75rem}
+  #my-modify #myPreview{width:120px;flex:none}
+  #my-modify .studio-card.p-4 > button{margin-top:0;flex:1}
+  #my-modify .my-ctrls{padding:.8rem;row-gap:.75rem}
+  #my-modify .my-ctrls > * + *{margin-top:.75rem!important}
+  .my-tabs{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))}
+  .my-tabs button{padding:.45rem 0;font-size:.78rem}
+  #my-modify .my-ctrls .grid{gap:.6rem}
+}
+@media (max-width:640px) and (max-height:700px){
+  #my-modify #myPreview{width:96px}
+  #my-reference .ref-drop{min-height:90px}
+}
+@media (max-width:640px){
+  #my-modify .my-ctrls .my-group{display:none}                    /* the tab already names the group */
+  #my-modify .my-grid{grid-template-columns:minmax(0,8.5rem) minmax(0,1fr);gap:.8rem .9rem}   /* label beside its slider */
+  #my-reference .form-err:empty{display:none}
+}
+@media (max-width:640px) and (max-height:700px){
+  #tab-mylogo .q-sub{display:none}
+  #my-reference .ref-notes .ms-hint{display:none}
+  #my-reference .ref-drop-empty small{display:none}
+}

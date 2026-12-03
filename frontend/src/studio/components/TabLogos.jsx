@@ -1,5 +1,6 @@
-import { useEffect, useRef } from "react";
-import { RefreshCw } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { RefreshCw, X } from "lucide-react";
 import { useStudio } from "../store.js";
 import { STEP_DEFS } from "../steps.js";
 import { BASE_LOGOS } from "../../shared/logos.js";
@@ -40,11 +41,66 @@ function BrandQuestion({ q }) {
   );
 }
 
-// "Choose your logo": 5 variations of the picked style in a 3D coverflow
+// Phones: one logo shown big. Arrows or a swipe move between the 5; "Choose this logo" picks it and moves on.
+function LogoFullScreen({ v, svg, selected, onClose, onMove, onChoose, onSVG, onPNG }) {
+  const closeRef = useRef(null);
+  const touchX = useRef(null);
+  const handlers = useRef({ onClose, onMove });
+  handlers.current = { onClose, onMove };
+  useEffect(() => {
+    const onKey = e => {
+      if (e.key === "Escape") handlers.current.onClose();
+      if (e.key === "ArrowLeft") handlers.current.onMove(-1);
+      if (e.key === "ArrowRight") handlers.current.onMove(1);
+    };
+    document.addEventListener("keydown", onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const prevFocus = document.activeElement;
+    closeRef.current?.focus();
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prev;
+      prevFocus?.focus?.();
+    };
+  }, []);
+
+  return createPortal(
+    <div className="mst-full" role="dialog" aria-modal="true" aria-label={VARIANT_NAMES[v] + " logo"}>
+      <div className="mst-full-bar">
+        <div><b>{VARIANT_NAMES[v]}</b><small>{v + 1} of {VARIANTS_PER_STYLE}{selected ? " · Chosen" : ""}</small></div>
+        <button ref={closeRef} type="button" className="scm-close" onClick={onClose} aria-label="Close"><X /></button>
+      </div>
+      <div className="mst-full-body"
+        onTouchStart={e => { touchX.current = e.touches[0].clientX; }}
+        onTouchEnd={e => {
+          if (touchX.current == null) return;
+          const dx = e.changedTouches[0].clientX - touchX.current;
+          touchX.current = null;
+          if (Math.abs(dx) > 40) onMove(dx < 0 ? 1 : -1);
+        }}>
+        <div className="v-full-art" dangerouslySetInnerHTML={{ __html: svg }} />
+        <div className="v-full-dl">
+          <button type="button" onClick={onSVG}>Download SVG</button>
+          <button type="button" onClick={onPNG}>Download PNG</button>
+        </div>
+      </div>
+      <div className="mst-full-foot">
+        <button type="button" className="mst-nav" onClick={() => onMove(-1)} aria-label="Previous logo">&#8249;</button>
+        <button type="button" className="btn-next" onClick={onChoose}>Choose this logo →</button>
+        <button type="button" className="mst-nav" onClick={() => onMove(1)} aria-label="Next logo">&#8250;</button>
+      </div>
+    </div>,
+    document.body
+  );
+}
+
+// "Choose your logo": 5 variations of the picked style. Larger screens: 3D coverflow. Phones: 5 thumbnails, tap to see big.
 function LogoVariations() {
   const s = useStudio();
   const ch = s.selectedLogo.kind === "variant" ? s.selectedLogo : null;
   const phone = useMediaQuery("(max-width: 640px)");
+  const [open, setOpen] = useState(null);           // phones: { b, v } of the logo shown big
   return (
     <div id="wiz-step-7" className="wiz-panel space-y-6">
       <div id="logosContainer">
@@ -57,28 +113,28 @@ function LogoVariations() {
           return (
             <section key={b} className="v-section">
               <div className="v-head"><h3>{stripNum(base.title)}</h3></div>
-              {/* Phones: a plain list to scroll through. Larger screens: coverflow, opened on the chosen logo. */}
+              {/* Phones: all 5 as thumbnails on one screen. Larger screens: coverflow, opened on the chosen logo. */}
               {phone ? (
-                <div className="v-list">
-                  {Array.from({ length: VARIANTS_PER_STYLE }, (_, v) => {
-                    const sel = isSel(v);
-                    return (
-                      <div key={v} className={"v-card" + (sel ? " selected" : "")}>
-                        <button type="button" className="v-art" onClick={() => s.chooseVariant(b, v)} aria-label={`Choose ${base.title} variation ${v + 1}`}
-                          dangerouslySetInnerHTML={{ __html: svgOf(v) }} />
-                        <div className="v-row"><b>{VARIANT_NAMES[v]}</b></div>
-                        <div className="v-row">
-                          <button type="button" className="v-pick" onClick={() => s.chooseVariant(b, v)}>{sel ? "Chosen" : "Choose"}</button>
-                          <div className="v-dl" style={{ flex: 1 }}>
-                            <button type="button" onClick={() => downloadSVG(svgOf(v), name(v) + ".svg")} title="Download SVG">SVG</button>
-                            <button type="button" onClick={() => downloadSVGasPNG(svgOf(v), name(v) + ".png")} title="Download PNG">PNG</button>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              ) : <Coverflow key={s.variantSeed} count={VARIANTS_PER_STYLE} start={selIdx ?? 0} className="v-grid"
+                <>
+                  <div className="v-thumbs">
+                    {Array.from({ length: VARIANTS_PER_STYLE }, (_, v) => (
+                      <button key={v} type="button" className={"v-thumb" + (isSel(v) ? " selected" : "")}
+                        onClick={() => setOpen({ b, v })} aria-label={`See ${VARIANT_NAMES[v]} big`}>
+                        <span className="v-thumb-art" dangerouslySetInnerHTML={{ __html: svgOf(v) }} />
+                        <span className="v-thumb-name">{VARIANT_NAMES[v]}</span>
+                      </button>
+                    ))}
+                  </div>
+                  {open && open.b === b && (
+                    <LogoFullScreen v={open.v} svg={svgOf(open.v)} selected={isSel(open.v)}
+                      onClose={() => setOpen(null)}
+                      onMove={d => setOpen(o => ({ b, v: (o.v + d + VARIANTS_PER_STYLE) % VARIANTS_PER_STYLE }))}
+                      onChoose={() => { setOpen(null); s.chooseVariant(b, open.v); }}
+                      onSVG={() => downloadSVG(svgOf(open.v), name(open.v) + ".svg")}
+                      onPNG={() => downloadSVGasPNG(svgOf(open.v), name(open.v) + ".png")} />
+                  )}
+                </>
+              ) :<Coverflow key={s.variantSeed} count={VARIANTS_PER_STYLE} start={selIdx ?? 0} className="v-grid"
                 renderCard={(v, { style, front, onClickCapture }) => {
                   const sel = isSel(v);
                   return (
