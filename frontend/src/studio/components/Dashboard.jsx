@@ -1,20 +1,14 @@
-import { QrCode, ChefHat } from "lucide-react";
+import { ChefHat, Upload } from "lucide-react";
 import { useStudio } from "../store.js";
+import { hasMenuGoal } from "../steps.js";
 
 // DASHBOARD: opened from "Go to your dashboard" on the files page (or the account menu).
-// The things owners come back to every day: the QR code for their online menu, and their orders.
+// Publish / QR for the menu just made, and the orders screen. The editor menu starts as a sample, so it is
+// only offered for publishing when the owner has just made it in the wizard or is editing a live menu.
+// (Live menus are listed in the account menu: "My online menus".)
 export default function Dashboard() {
   const s = useStudio();
-  const g = s.goals;
-  const hasMenu = s.menu.categories.length > 0;
-  const card = (Icon, title, text, btn, onClick, disabled) => (
-    <section className="dash-card">
-      <span className="online-ico"><Icon aria-hidden="true" /></span>
-      <h2>{title}</h2>
-      <p>{text}</p>
-      <button type="button" className="online-btn" onClick={onClick} disabled={disabled}>{btn}</button>
-    </section>
-  );
+  const madeMenu = s.menu.categories.length > 0 && ((s.step === "download" && hasMenuGoal(s.goals)) || !!s.editingSlug);
 
   return (
     <div id="tab-dashboard" className="animate-fade-in">
@@ -25,14 +19,23 @@ export default function Dashboard() {
       </div>
 
       <div className="dash-grid">
-        {card(QrCode, "QR online menu",
-          !hasMenu ? "Add a menu first. Then customers can scan a QR code and see it on their phone."
-            : g.onlineorder ? "Customers scan the QR code, browse your dishes and order from their table."
-            : "Customers scan the QR code and see your full menu with photos and prices on their phone.",
-          "Get QR code", () => s.openModal("qr"), !hasMenu)}
-        {card(ChefHat, "Orders",
-          "See and manage the orders from your tables. Open it on a tablet at the counter.",
-          "Open orders", () => window.open("/orders.html", "_blank", "noopener"))}
+        {madeMenu && (
+          <section className="dash-card">
+            <span className="online-ico"><Upload aria-hidden="true" /></span>
+            <h2>{s.editingSlug ? "Update your online menu" : "Publish the menu you just made"}</h2>
+            <p>{s.editingSlug ? "Save your changes to the live menu and get its QR code."
+              : s.goals.onlineorder ? "Put it online: customers scan the QR code, browse your dishes and order from their table."
+              : "Put it online: customers scan the QR code and see your full menu on their phone."}</p>
+            <button type="button" className="online-btn" onClick={() => s.openModal("qr")}>{s.editingSlug ? "Update & get QR code" : "Publish & get QR code"}</button>
+          </section>
+        )}
+
+        <section className="dash-card">
+          <span className="online-ico"><ChefHat aria-hidden="true" /></span>
+          <h2>Orders</h2>
+          <p>See and manage the orders from your tables. Open it on a tablet at the counter.</p>
+          <button type="button" className="online-btn" onClick={() => window.open("/orders.html", "_blank", "noopener")}>Open orders</button>
+        </section>
       </div>
 
       <button type="button" className="btn-text dash-back" onClick={s.closeDashboard}>{s.step === "download" ? "← Back to my files" : "← Back"}</button>

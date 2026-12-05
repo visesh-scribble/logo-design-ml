@@ -12,7 +12,7 @@ import TabMenuAsk from "./components/TabMenuAsk.jsx";
 import TabMenu from "./components/TabMenu.jsx";
 import TabDownload from "./components/TabDownload.jsx";
 import TabMenuStyle from "./components/TabMenuStyle.jsx";
-import { RawTextModal, ItemEditorModal, QrMenuModal, CelebrateModal } from "./components/Modals.jsx";
+import { RawTextModal, ItemEditorModal, QrMenuModal, CelebrateModal, UpsellModal, MyMenusModal } from "./components/Modals.jsx";
 import { AuthModal, AccountButton, ManageMenuModal, PremiumModal, LinkModal } from "./components/Account.jsx";
 import Welcome from "./components/Welcome.jsx";
 import Dashboard from "./components/Dashboard.jsx";
@@ -87,6 +87,7 @@ function Studio() {
   const modal = useStudio(s => s.modal);
   const celebrate = useStudio(s => s.celebrate);
   const premiumAsk = useStudio(s => s.premiumAsk);
+  const upsellAsk = useStudio(s => s.upsellAsk);
   const linkAsk = useStudio(s => s.linkAsk);
   const dashboard = useStudio(s => s.dashboard);
   const def = STEP_DEFS[step];
@@ -119,9 +120,11 @@ function Studio() {
       {modal === "qr" && <QrMenuModal />}
       {modal === "auth" && <AuthModal />}
       {modal === "manage" && <ManageMenuModal />}
+      {modal === "menus" && <MyMenusModal />}
       {/* Shown on top of whatever is open (e.g. the QR pop-up that is publishing) */}
       {premiumAsk && <PremiumModal />}
       {linkAsk && <LinkModal />}
+      {upsellAsk && <UpsellModal />}
       {celebrate && step === "download" && <CelebrateModal />}
     </>
   );

@@ -1,11 +1,19 @@
 // Restaurant owner account: log in / sign up form, the login pop-up, and the account button in the top bar.
 // Owners must be logged in to publish their phone menu and to see their kitchen orders.
 import { useEffect, useRef, useState } from "react";
-import { UserRound, LogIn, LogOut, ChefHat, LayoutDashboard, ToggleRight, Pencil, ExternalLink, X, Crown, Check } from "lucide-react";
+import { UserRound, LogIn, LogOut, ChefHat, LayoutDashboard, ExternalLink, X, Crown, Check, List } from "lucide-react";
 import { useStudio } from "../store.js";
 import { getMe, login, signup, logout } from "../../shared/auth.js";
 
 // A published menu ({ brand, menu, ... }) by its link name
+// Load a live online menu into the editor (account menu + dashboard "Edit menu")
+export async function editPublishedMenu(slug) {
+  try {
+    const data = await fetchPublished(slug);
+    useStudio.getState().loadPublishedMenu(slug, data);
+  } catch (ex) { alert(ex.message); }
+}
+
 async function fetchPublished(slug) {
   const r = await fetch("/api/published-menu?slug=" + encodeURIComponent(slug), { credentials: "same-origin" });
   const res = await r.json().catch(() => ({}));
@@ -134,13 +142,6 @@ export function AccountButton() {
     useStudio.getState().resetAfterLogout();          // back to the Welcome page with a clean studio
   };
   const label = owner.label || owner.email || owner.phone;
-  const editMenu = async (slug) => {
-    setOpen(false);
-    try {
-      const data = await fetchPublished(slug);
-      useStudio.getState().loadPublishedMenu(slug, data);
-    } catch (ex) { alert(ex.message); }
-  };
   return (
     <div className="acct" ref={ref}>
       <button type="button" className="theme-toggle acct-btn is-in" onClick={() => setOpen(o => !o)} aria-haspopup="menu" aria-expanded={open}
@@ -155,18 +156,8 @@ export function AccountButton() {
             : <button type="button" role="menuitem" className="acct-plan" onClick={() => { setOpen(false); ensurePremium().catch(() => {}); }}>
                 <Crown aria-hidden="true" />Free plan · <b>Upgrade</b></button>}
           {owner.restaurants?.length > 0 && (
-            <div className="acct-rests">
-              <span className="acct-h">My online menus</span>
-              {owner.restaurants.map(r => (
-                <div key={r.slug} className="acct-rest">
-                  <a className="acct-rest-name" href={r.url} target="_blank" rel="noopener" title="Open the online menu">{r.name}</a>
-                  <div className="acct-rest-btns">
-                    <button type="button" role="menuitem" onClick={() => { setOpen(false); useStudio.getState().openManage(r.slug); }}><ToggleRight aria-hidden="true" />Dishes on/off</button>
-                    <button type="button" role="menuitem" onClick={() => editMenu(r.slug)}><Pencil aria-hidden="true" />Edit menu</button>
-                  </div>
-                </div>
-              ))}
-            </div>
+            <button type="button" role="menuitem" onClick={() => { setOpen(false); useStudio.getState().openModal("menus"); }}>
+              <List aria-hidden="true" />Your online menus<span className="acct-count">{owner.restaurants.length}</span></button>
           )}
           <button type="button" role="menuitem" onClick={() => { setOpen(false); useStudio.getState().openDashboard(); }}><LayoutDashboard aria-hidden="true" />Dashboard</button>
           <a role="menuitem" href="/orders.html" target="_blank" rel="noopener"><ChefHat aria-hidden="true" />Orders</a>

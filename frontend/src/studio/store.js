@@ -23,6 +23,8 @@ const SAMPLE = REFERENCE_SAMPLES.veg_starters;
 // Columns each menu design starts with (the Layout tab can change it afterwards)
 export const DEFAULT_COLUMNS = { infographic: 4, photorow: 1, chinese: 3, editorial: 1, luxe: 2, chalkboard: 2, tv: 3 };
 const setTemplate = (d, t) => { d.menu.template = t; d.menu.columns = DEFAULT_COLUMNS[t] || 2; };
+// A colour theme picked by hand is used on the menu too, unless the owner already chose other menu colours
+const useThemeOnMenu = (d) => { if (d.menu.colorMode === "template") d.menu.colorMode = "logo"; };
 
 const initialState = {
   // wizard
@@ -85,6 +87,12 @@ const initialState = {
   editingSlug: "",             // editing an already published menu: republish keeps its link
   manageSlug: "",              // published menu open in the "Manage dishes" pop-up
   linkAsk: null,               // "Your online menu link" pop-up is open: { error, suggestion }
+  photoRead: null,             // reading menu photos: { page, total, pct } (null = not reading)
+  photoNote: "",               // after reading photos: "We read 24 dishes… please check them"
+  qrLink: "",                  // QR pop-up for an already published menu (shows its link, never publishes)
+  qrName: "",                  // ...and that menu's restaurant name, shown on the QR card
+  upsellAsk: null,             // "Do you also want…?" pop-up: "menu" (after the logo) | "online" | "order" (after the menu)
+  upsellDone: {},              // upsell questions already answered this design run (each is asked once)
   premiumAsk: null,           // why the Premium pop-up is open: { reasons: ["dishes","ordering"], dishes } (empty = just upgrading)
   owner: null                  // logged-in restaurant owner { email, restaurants } (see components/Account.jsx)
 };
@@ -173,6 +181,7 @@ function nextStep(d) {
     d.editingSlug = "";                                // a new design run = a new online menu (never overwrites the last one)
     d.wantMenu = hasMenuGoal(d.goals);
     d.menu.ordering = !!d.goals.onlineorder;
+    d.upsellDone = {};
   }
   if (k === "upload" && !d.myLogo) return fail("Upload your logo to continue, or go back and choose No.");
   if (k === "reference" && !d.reference.image && !d.reference.notes.trim()) return fail("Upload a logo you like, or type what you want in your logo.");
@@ -180,7 +189,15 @@ function nextStep(d) {
   if (k === "logos" && d.selectedLogo.kind !== "variant") return fail("Click a logo to choose it.");
   if (k === "menuupload" && !d.menuUploaded) return fail("Upload your menu to continue, or go back and choose No.");
   if (k === "modify" && d.myLogo) d.selectedLogo = { kind: "custom" };
-  if (k === "menu") d.celebrate = true;
+  // Logo finished but no menu picked: offer a menu (the step still moves on, the pop-up shows over the tagline)
+  if ((k === "logos" || (k === "modify" && d.myLogo)) && d.goals.logo && !hasMenuGoal(d.goals) && !d.upsellDone.menu) d.upsellAsk = "menu";
+  if (k === "menu") {
+    // Menu finished: offer the next step up first (online menu, then online ordering); answerUpsell moves on
+    const g = d.goals;
+    if (g.menucard && !g.onlinemenu && !d.upsellDone.online) { d.upsellAsk = "online"; return true; }
+    if (g.onlinemenu && !g.onlineorder && !d.upsellDone.order) { d.upsellAsk = "order"; return true; }
+    d.celebrate = true;
+  }
   const f = wizFlow(d), i = f.indexOf(k);
   if (i === f.length - 1) { goTo(d, "goals", true); return true; }
   goTo(d, f[i + 1]);
@@ -230,9 +247,9 @@ export const useStudio = create(immer((set, get) => ({
   // manual = false when the app sets colours itself (from a picture), so a later hand-pick still wins
   setPalette: (primary, bg, accent, manual = true) => set(d => {
     d.brand.primaryColor = primary; d.brand.bgColor = bg; d.brand.accentColor = accent;
-    if (manual) d.paletteManual = true;
+    if (manual) { d.paletteManual = true; useThemeOnMenu(d); }
   }),
-  setCustomColor: (hex) => set(d => { d.brand.primaryColor = hex; d.paletteManual = true; }),
+  setCustomColor: (hex) => set(d => { d.brand.primaryColor = hex; d.paletteManual = true; useThemeOnMenu(d); }),
   setReference: (patch) => set(d => { Object.assign(d.reference, patch); d.error = ""; }),
   setStyleText: (v) => set(d => { d.styleText = v; d.error = ""; }),
   setIcon: (icon) => set(d => { d.brand.icon = icon; }),
@@ -265,6 +282,18 @@ export const useStudio = create(immer((set, get) => ({
   chooseSampleMenu: (key) => set(d => { loadSample(d, key); goTo(d, "menustyle", true); }),
   chooseMenuStyle: (template) => set(d => { setTemplate(d, template); goTo(d, "menu", true); }),
   setMenuTemplate: (template) => set(d => { setTemplate(d, template); }),
+  // Answer to the "Do you also want…?" pop-up. choice: "yes" | "both" | "menu" (online menu only) | "no"
+  answerUpsell: (choice) => set(d => {
+    const kind = d.upsellAsk;
+    if (!kind) return;
+    const g = d.goals;
+    if (kind === "menu" && choice === "yes") { g.menucard = true; d.wantMenu = true; }
+    if (kind === "online" && (choice === "both" || choice === "menu")) g.onlinemenu = true;
+    if ((kind === "online" && choice === "both") || (kind === "order" && choice === "yes")) { g.onlineorder = true; d.menu.ordering = true; }
+    d.upsellDone[kind] = true;
+    d.upsellAsk = null;
+    if (kind !== "menu" && d.step === "menu") nextStep(d);   // carry on to "Your menu is ready!" + downloads
+  }),
   dismissCelebrate: () => set(d => { d.celebrate = false; }),
   loadSampleMenu: (key) => set(d => { loadSample(d, key); }),
   // Called whenever a menu file or pasted text has been parsed
@@ -308,10 +337,12 @@ export const useStudio = create(immer((set, get) => ({
     d.goals = { logo: false, menucard: true, onlinemenu: true, onlineorder: menu.ordering !== false };
     d.wantMenu = true; d.hasMenu = true; d.menuUploaded = true;
     d.editingSlug = slug;
+    d.upsellAsk = null; d.upsellDone = { menu: true, online: true, order: true };   // editing a live menu: no upsell
     d.modal = null; d.error = ""; d.celebrate = false;
     d.step = "menu";
   }),
-  closeModal: () => set(d => { d.modal = null; }),
+  closeModal: () => set(d => { d.modal = null; d.qrLink = ""; d.qrName = ""; }),
+  openQrFor: (url, name) => set(d => { d.qrLink = url; d.qrName = name || ""; d.modal = "qr"; }),
 
   // ---------- dish editor ----------
   updateCatName: (c, val) => set(d => { d.menu.categories[c].name = val; }),

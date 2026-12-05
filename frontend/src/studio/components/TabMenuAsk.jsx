@@ -1,8 +1,8 @@
-import { LayoutList, SkipForward, Upload, BookOpen } from "lucide-react";
+import { LayoutList, SkipForward, Upload, BookOpen, Camera } from "lucide-react";
 import { useStudio } from "../store.js";
 import { STEP_DEFS } from "../steps.js";
 import WizardFooter, { Eyebrow } from "./WizardFooter.jsx";
-import { handleMenuFile } from "./menuFiles.js";
+import { handleMenuFiles } from "./menuFiles.js";
 
 const img = (id) => ({ backgroundImage: `url(https://images.unsplash.com/${id}?w=600&q=70&auto=format&fit=crop)` });
 
@@ -18,16 +18,23 @@ function UploadMenu() {
   const uploaded = useStudio(s => s.menuUploaded);
   const cats = useStudio(s => s.menu.categories);
   const openModal = useStudio(s => s.openModal);
+  const reading = useStudio(s => s.photoRead);
   const items = cats.reduce((n, c) => n + (c.items || []).length, 0);
   return (
     <div id="ma-upload" className="max-w-xl mx-auto">
       <label htmlFor="maMenuFile" className="studio-card block p-10 text-center cursor-pointer border-2 border-dashed border-[#d6d3cb] hover:border-[#c2410c] transition">
-        <input id="maMenuFile" type="file" accept=".csv,.xlsx,.xls,.json,.txt" className="hidden"
-          onChange={e => { handleMenuFile(e.target.files[0]); e.target.value = ""; }} />
-        {!uploaded ? (
+        <input id="maMenuFile" type="file" accept=".csv,.xlsx,.xls,.json,.txt,image/*" multiple className="hidden" disabled={!!reading}
+          onChange={e => { handleMenuFiles(e.target.files); e.target.value = ""; }} />
+        {reading ? (
+          <div role="status" aria-live="polite">
+            <p className="text-base font-bold text-[#1c1917]">Reading your menu photo{reading.total > 1 ? ` ${reading.page} of ${reading.total}` : ""}…</p>
+            <div className="mt-3 h-2 rounded-full bg-[#e7e5e0] overflow-hidden"><div className="h-full bg-[#c2410c] transition-all" style={{ width: `${reading.pct}%` }} /></div>
+            <p className="text-xs text-[#78716c] mt-2">This takes a few seconds per page. The first time also downloads the reader.</p>
+          </div>
+        ) : !uploaded ? (
           <div id="maDropEmpty">
             <p className="text-base font-bold text-[#1c1917]">Click to choose your menu file</p>
-            <p className="text-xs text-[#78716c] mt-1">or drag and drop it here. Excel (.xlsx), CSV, JSON or text.</p>
+            <p className="text-xs text-[#78716c] mt-1">or drag and drop it here. Excel (.xlsx), CSV, JSON, text, or photos of your printed menu.</p>
           </div>
         ) : (
           <div id="maDropLoaded">
@@ -36,6 +43,13 @@ function UploadMenu() {
             <p className="text-xs text-[#78716c]">Click to choose a different file.</p>
           </div>
         )}
+      </label>
+      <label htmlFor="maMenuPhotos" className={"studio-card mt-3 flex items-center gap-3 p-4 cursor-pointer border border-[#d6d3cb] hover:border-[#c2410c] transition" + (reading ? " opacity-50 pointer-events-none" : "")}>
+        <input id="maMenuPhotos" type="file" accept="image/*" multiple className="hidden" disabled={!!reading}
+          onChange={e => { handleMenuFiles(e.target.files); e.target.value = ""; }} />
+        <Camera aria-hidden="true" className="w-6 h-6 text-[#c2410c] flex-none" />
+        <span className="text-left"><b className="block text-sm text-[#1c1917]">Have a printed menu? Upload photos</b>
+          <small className="text-xs text-[#78716c]">Up to 5 photos, one per page. We read the dishes and prices for you.</small></span>
       </label>
       <p className="text-center text-xs text-[#78716c] mt-4">No file? <button type="button" onClick={() => openModal("rawText")} className="font-bold text-[#c2410c] underline">Paste your menu as text</button></p>
       <WizardFooter inline />
@@ -77,7 +91,7 @@ export default function TabMenuAsk() {
           <button id="hasMenuYes" onClick={() => s.chooseHasMenu(true)} className={"my-choice" + (s.hasMenu === true ? " selected" : "")}>
             <span className="my-choice-icon"><Upload className="w-5 h-5" /></span>
             <span className="my-choice-title">Yes, I have a menu</span>
-            <span className="my-choice-sub">Upload a spreadsheet (Excel, CSV, JSON) or paste your menu text.</span>
+            <span className="my-choice-sub">Upload photos of your printed menu, a spreadsheet (Excel, CSV, JSON), or paste your menu text.</span>
           </button>
           <button id="hasMenuNo" onClick={() => s.chooseHasMenu(false)} className={"my-choice" + (s.hasMenu === false ? " selected" : "")}>
             <span className="my-choice-icon"><BookOpen className="w-5 h-5" /></span>

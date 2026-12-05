@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { FileText, X, Edit3, Sparkles, Plus, QrCode } from "lucide-react";
+import { FileText, X, Edit3, Sparkles, Plus, QrCode, List, ToggleRight, Pencil, ExternalLink } from "lucide-react";
 import { useStudio, cleanMenu } from "../store.js";
 import { publishWithPremium } from "./menuExport.js";
-import { AuthForm } from "./Account.jsx";
+import { AuthForm, editPublishedMenu } from "./Account.jsx";
 import { parseRawTextLocally, qrDataUrl, downloadQrCard, fileBase } from "../../shared/files.js";
 
 function ModalShell({ id, maxW, extra = "", children }) {
@@ -192,9 +192,43 @@ function TagsInput({ value, onCommit, className }) {
 
 // QR CODE ONLINE MENU
 // Publishes the current menu to the server, then shows a QR code that opens the phone menu.
+// MODAL: "Your online menus" (from the account menu): every live menu with QR code / Dishes on/off / Edit menu
+export function MyMenusModal() {
+  const menus = useStudio(s => s.owner?.restaurants) || [];
+  const { openQrFor, openManage, closeModal } = useStudio.getState();
+  return (
+    <ModalShell id="myMenusModal" maxW="max-w-lg" extra="space-y-4 max-h-[90vh] overflow-y-auto">
+      <ModalHead Icon={List} title="Your online menus" />
+      {!menus.length ? <p className="text-sm text-[#78716c]">You don't have an online menu yet.</p> : (
+        <ul className="space-y-3">
+          {menus.map(r => (
+            <li key={r.slug} className="rounded-xl border border-[#e7e5e0] p-3">
+              <a href={r.url} target="_blank" rel="noopener" className="inline-flex items-center gap-1 font-bold text-[#1c1917] hover:text-[#c2410c]" title="Open the online menu">
+                {r.name}<ExternalLink className="w-3.5 h-3.5" aria-hidden="true" /></a>
+              <p className="text-xs text-[#78716c] truncate">{r.url.replace(/^https?:\/\//, "")}</p>
+              <div className="flex flex-wrap gap-2 mt-2">
+                {[[QrCode, "QR code", () => openQrFor(r.url, r.name)],
+                  [ToggleRight, "Dishes on/off", () => openManage(r.slug)],
+                  [Pencil, "Edit menu", () => { closeModal(); editPublishedMenu(r.slug); }]].map(([Icon, label, onClick]) => (
+                  <button key={label} type="button" onClick={onClick}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#d6d3cb] bg-white hover:border-[#c2410c] text-xs font-semibold text-[#1c1917]">
+                    <Icon className="w-3.5 h-3.5" aria-hidden="true" />{label}</button>
+                ))}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </ModalShell>
+  );
+}
+
 export function QrMenuModal() {
-  const brand = useStudio(s => s.brand);
+  const editorBrand = useStudio(s => s.brand);
+  const qrName = useStudio(s => s.qrName);
+  const brand = qrName ? { ...editorBrand, name: qrName } : editorBrand;   // QR of a live menu: use its own name
   const menu = useStudio(s => s.menu);
+  const qrLink = useStudio(s => s.qrLink);
   const [url, setUrl] = useState("");
   const [note, setNote] = useState("");
   const [qr, setQr] = useState("");
@@ -217,6 +251,7 @@ export function QrMenuModal() {
   };
 
   useEffect(() => {
+    if (qrLink) { setUrl(qrLink); setNote("This is the QR code for your live online menu. Print it for your tables."); return; }
     if (!menu.categories.length) { setNote("Load or add a menu first, then open this again."); return; }
     const saved = menu.shop.menuQr && (menu.shop.menuLink || "").trim();
     if (saved) { setUrl(saved); setNote("Using the online menu link from your menu board settings."); return; }
@@ -301,6 +336,58 @@ export function CelebrateModal() {
         <h2 id="celTitle" className="cel-title">Your menu is ready!</h2>
         <p className="cel-sub">{name}'s menu looks great. Download it, print it or share it on the next screen.</p>
         <button ref={btnRef} type="button" className="btn-next" onClick={dismiss}>See my files →</button>
+      </div>
+    </div>
+  );
+}
+
+// ---- "Do you also want…?" pop-up: after the logo offer a menu, after the menu offer online menu / ordering ----
+const UPSELL = {
+  menu: {
+    title: "Create a menu too?",
+    body: "Turn your new logo into a matching menu card.",
+    main: ["yes", "Yes, create a menu"]
+  },
+  online: {
+    title: "Take your menu online?",
+    body: "Customers scan a QR code to see your menu, and can order from the table.",
+    main: ["both", "Online menu + online ordering"],
+    alt: ["menu", "Online menu only"],
+    note: "Online ordering is paid · ₹100/month. The online menu is free."
+  },
+  order: {
+    title: "Add online ordering?",
+    body: "Let customers order from the table, straight from your online menu.",
+    main: ["yes", "Yes, add ordering"],
+    note: "Online ordering is paid · ₹100/month."
+  }
+};
+
+export function UpsellModal() {
+  const kind = useStudio(s => s.upsellAsk);
+  const answer = useStudio(s => s.answerUpsell);
+  const btnRef = useRef(null);
+  const c = UPSELL[kind];
+
+  useEffect(() => {
+    btnRef.current?.focus();
+    const onKey = e => { if (e.key === "Escape") answer("no"); };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [kind, answer]);
+
+  if (!c) return null;
+  return (
+    <div className="pm-overlay" role="dialog" aria-modal="true" aria-labelledby="upTitle"
+      onMouseDown={e => { if (e.target === e.currentTarget) answer("no"); }}>
+      <div className="pm">
+        <span className="pm-badge"><Sparkles aria-hidden="true" />One more thing</span>
+        <h3 id="upTitle">{c.title}</h3>
+        <p>{c.body}</p>
+        <button ref={btnRef} type="button" className="btn-next pm-go" onClick={() => answer(c.main[0])}>{c.main[1]}</button>
+        {c.alt && <button type="button" className="pm-alt" onClick={() => answer(c.alt[0])}>{c.alt[1]}</button>}
+        <button type="button" className="pm-cancel" onClick={() => answer("no")}>No thanks</button>
+        {c.note && <p className="pm-note">{c.note}</p>}
       </div>
     </div>
   );

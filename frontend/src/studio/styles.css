@@ -1464,14 +1464,7 @@ html{background:var(--paper)}
 .wl-switch{margin-top:1.2rem;padding-top:1rem;border-top:1px solid var(--line);width:100%;text-decoration:none}
 
 /* Account menu: my online menus */
-.acct-rests{padding:.4rem 0;border-bottom:1px solid var(--line);margin-bottom:.3rem}
-.acct-h{display:block;padding:.2rem .75rem;font-size:.66rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-.acct-rest{padding:.35rem .75rem}
-.acct-rest-name{display:block;font-weight:700;font-size:.85rem;color:var(--ink);text-decoration:none;padding:0!important}
-.acct-rest-name:hover{color:var(--accent)}
-.acct-rest-btns{display:flex;gap:.35rem;margin-top:.3rem}
-.acct-menu .acct-rest-btns button{flex:1;display:flex;align-items:center;justify-content:center;gap:.3rem;padding:.35rem .4rem!important;border:1px solid var(--line-2);border-radius:8px;font-size:.72rem!important;width:auto!important}
-.acct-rest-btns svg{width:13px!important;height:13px!important}
+.acct-count{margin-left:auto;min-width:1.4rem;padding:0 .4rem;border-radius:999px;background:var(--line);font-size:.72rem;font-weight:700;text-align:center}
 
 /* Dishes on / off pop-up */
 .mm{display:flex;flex-direction:column;width:100%;max-width:460px;max-height:min(86vh,720px);background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:18px;box-shadow:0 30px 60px -20px rgba(0,0,0,.45);overflow:hidden}

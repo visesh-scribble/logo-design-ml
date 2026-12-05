@@ -2,14 +2,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   LayoutGrid, List, Palette, SlidersHorizontal, Pencil, Upload, Clipboard,
-  Maximize2, QrCode
+  Maximize2, QrCode, Camera, X
 } from "lucide-react";
 import { useStudio } from "../store.js";
 import { STEP_DEFS } from "../steps.js";
 import { PALETTES } from "../../shared/brand.js";
 import { Eyebrow } from "./WizardFooter.jsx";
 import MenuBoard from "./MenuBoard.jsx";
-import { handleMenuFile } from "./menuFiles.js";
+import { handleMenuFiles } from "./menuFiles.js";
 import { toggleFullScreenBoard } from "./menuExport.js";
 import { useMediaQuery, useFitZoom, BOARD_WIDTH } from "./ui.jsx";
 
@@ -45,6 +45,7 @@ function MenuColours() {
   const m = useStudio(s => s.menu);
   const brand = useStudio(s => s.brand);
   const setMenu = useStudio(s => s.setMenu);
+  const logoGoal = useStudio(s => !!s.goals?.logo);
   const custom = (m.customColor || "").toLowerCase();
   const chip = (key, on, onClick, sw, label) => (
     <button key={key} type="button" className={"pal" + (on ? " on" : "")} aria-pressed={on} onClick={onClick} title={label}>
@@ -58,7 +59,7 @@ function MenuColours() {
         {chip("tpl", m.colorMode === "template", () => setMenu({ colorMode: "template" }),
           { background: "conic-gradient(#c2410c 0 25%, #166534 0 50%, #d4af37 0 75%, #111827 0)" }, "Design default")}
         {chip("logo", m.colorMode === "logo", () => setMenu({ colorMode: "logo" }),
-          { background: `linear-gradient(135deg, ${brand.primaryColor} 50%, ${brand.bgColor} 50%)` }, "Match my logo")}
+          { background: `linear-gradient(135deg, ${brand.primaryColor} 50%, ${brand.bgColor} 50%)` }, logoGoal ? "Match my logo" : "My colour theme")}
         {PALETTES.map(([p, , , t]) => chip(p, m.colorMode === "custom" && custom === p.toLowerCase(),
           () => setMenu({ colorMode: "custom", customColor: p }), { background: p }, t))}
         <label className={"pal pal-custom" + (m.colorMode === "custom" && !PALETTES.some(([p]) => p.toLowerCase() === custom) ? " on" : "")} title="Pick any colour">
@@ -114,6 +115,10 @@ function SettingsPanel({ sheet, open, onClose }) {
         <div className="ms-grp">
           <div className="ms-summary"><span id="menuItemCount" className="ms-num">{totalItems}</span><div><b>dishes on your menu</b>
             <small id="menuSectionCount">{cats.length + (cats.length === 1 ? " section" : " sections") + (cats.length ? " · " + cats.slice(0, 2).map(c => c.name).join(", ") + (cats.length > 2 ? "…" : "") : "")}</small></div></div>
+          {s.photoNote && (
+            <p className="ms-hint" role="status">{s.photoNote}
+              <button type="button" className="ml-1 align-middle" aria-label="Hide this note" onClick={() => useStudio.setState({ photoNote: "" })}><X className="inline w-3.5 h-3.5" /></button></p>
+          )}
           {totalItems > 20 && !s.owner?.premium && (
             <p className="ms-hint ms-premium-hint">Free plan: up to 20 dishes on the online menu. Premium (₹100/month) is needed to publish this one online. Print and PDF stay free.</p>
           )}
@@ -125,8 +130,12 @@ function SettingsPanel({ sheet, open, onClose }) {
           <span className="ms-lab">Replace the dishes</span>
           <div className="ms-stack">
             <label className="ms-row" htmlFor="menuFileInput">
-              <input type="file" id="menuFileInput" accept=".csv,.xlsx,.xls,.json,.txt" className="hidden" onChange={e => { handleMenuFile(e.target.files[0]); e.target.value = ""; }} />
+              <input type="file" id="menuFileInput" accept=".csv,.xlsx,.xls,.json,.txt" className="hidden" onChange={e => { handleMenuFiles(e.target.files); e.target.value = ""; }} />
               <span className="ms-ico"><Upload /></span><span><b>Upload a file</b><small>Excel, CSV or JSON</small></span>
+            </label>
+            <label className={"ms-row" + (s.photoRead ? " opacity-60 pointer-events-none" : "")} htmlFor="menuPhotoInput">
+              <input type="file" id="menuPhotoInput" accept="image/*" multiple className="hidden" disabled={!!s.photoRead} onChange={e => { handleMenuFiles(e.target.files); e.target.value = ""; }} />
+              <span className="ms-ico"><Camera /></span><span><b>{s.photoRead ? `Reading photo ${s.photoRead.page} of ${s.photoRead.total}… ${s.photoRead.pct}%` : "Upload menu photos"}</b><small>Up to 5 photos of your printed menu</small></span>
             </label>
             <button type="button" className="ms-row" onClick={() => s.openModal("rawText")}><span className="ms-ico"><Clipboard /></span><span><b>Paste menu text</b><small>We sort it into dishes and prices</small></span></button>
             <select id="sampleSelect" className="ms-field" value="" onChange={e => s.loadSampleMenu(e.target.value)} aria-label="Start from a sample menu">

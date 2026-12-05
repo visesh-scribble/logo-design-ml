@@ -101,7 +101,9 @@ export default function PhoneMenu() {
         if (!res.success) throw new Error(res.error);
         const { brand = {}, menu = {} } = res.data;
         const root = document.documentElement.style;
-        if (brand.primaryColor) root.setProperty("--brand", brand.primaryColor);
+        // The menu's own colour choice (Menu colours in the studio) wins over the brand colour
+        const menuColour = menu.colorMode === "custom" && menu.customColor ? menu.customColor : brand.primaryColor;
+        if (menuColour) root.setProperty("--brand", menuColour);
         if (brand.bgColor) { root.setProperty("--bg", brand.bgColor); document.querySelector("meta[name=theme-color]")?.setAttribute("content", brand.bgColor); }
         document.title = (brand.name || "Our") + " Menu";
         if (!(menu.categories || []).length) throw new Error("This menu has no items yet.");
