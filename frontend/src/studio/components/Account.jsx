@@ -254,19 +254,81 @@ let premiumPending = null;
 
 // Opens the Premium pop-up. Resolves "active" (premium is on) or "noorder" (publish without ordering);
 // rejects with code PREMIUM_CANCELLED when the owner closes it.
-export function ensurePremium(reasons = [], dishes = 0, limit = 20) {
+export function ensurePremium(reasons = [], dishes = 0, limit = 20, used = []) {
   if (useStudio.getState().owner?.premium) return Promise.resolve("active");
   if (premiumPending) premiumPending.reject(cancelled());
   return new Promise((resolve, reject) => {
     premiumPending = { resolve, reject };
-    useStudio.setState({ premiumAsk: { reasons, dishes, limit } });
+    useStudio.setState({ premiumAsk: { reasons, dishes, limit, used } });
   });
 }
 function cancelled() {
-  const e = new Error("Not published. The free plan allows up to 20 dishes and a view-only menu. Activate premium to publish this menu.");
+  const e = new Error("Not done. This needs the premium plan.");
   e.code = "PREMIUM_CANCELLED";
   return e;
 }
+
+// Free plan: 1 logo, 1 menu card (per restaurant name) and 3 menu photo readings.
+// Asks the server before a download / photo reading; when the free plan is used up it opens the Premium pop-up.
+// Resolves when allowed (or premium was activated); rejects with PREMIUM_CANCELLED otherwise.
+export async function requireFree(kind, name = "", undo = false) {
+  const st = useStudio.getState();
+  if (st.owner?.premium) return;
+  let r, res;
+  try {
+    r = await fetch("/api/usage/claim", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ kind, name: name || st.brand.name, id: st.runId, undo }) });
+    res = await r.json().catch(() => null);
+  } catch { return; }                       // server not reachable: don't block the person
+  if (!res) return;
+  if (r.status === 402 && res.premium_required) {
+    await ensurePremium(res.reasons || [kind], 0, res.limit, res.used || []);   // throws PREMIUM_CANCELLED on cancel
+    return;
+  }
+  if (r.status === 401) { useStudio.setState({ owner: null }); throw Object.assign(new Error("Please log in again."), { code: "AUTH_REQUIRED" }); }
+  getMe().then(me => { if (me) useStudio.setState({ owner: me }); });   // fresh counts for the hints
+}
+
+// "Your files are ready": the logo / menu card of this trip now counts as made (no pop-up here;
+// step 1 already checked, and the download buttons ask again if needed).
+export async function noteMade(kinds) {
+  const st = useStudio.getState();
+  if (!st.owner || st.owner.premium || !kinds.length) return;
+  await Promise.all(kinds.map(kind => fetch("/api/usage/claim", { method: "POST", credentials: "same-origin",
+    headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind, name: st.brand.name, id: st.runId }) }).catch(() => {})));
+  getMe().then(me => { if (me) useStudio.setState({ owner: me }); });
+}
+
+// Free plan: one logo, one menu card and one online menu per account (WhatsApp number).
+// Which of the picked goals are already used up? -> [{ kind, names }]
+const CREATE_KINDS = ["logo", "menucard", "onlinemenu"];
+export function usedUp(goals) {
+  const { owner } = useStudio.getState();
+  if (!owner || owner.premium) return [];
+  const usage = owner.usage || {}, limits = owner.limits || {};
+  return CREATE_KINDS.filter(k => goals[k] || (k === "onlinemenu" && goals.onlineorder))
+    .filter(k => (usage[k] || []).length >= (limits[k] ?? 1))
+    .map(k => ({ kind: k, names: (usage[k] || []).map(e => e.name).filter(Boolean) }));
+}
+export const KIND_LABEL = { logo: "logo", menucard: "menu card", onlinemenu: "online menu" };
+
+// Before a new logo / menu card / online menu is started: when the free one is used up, ask for premium.
+// Resolves true to go on, false when the Premium pop-up was closed.
+export async function checkCreate(goals) {
+  const used = usedUp(goals);
+  if (!used.length) return true;
+  try {
+    await ensurePremium(used.map(u => u.kind), 0, 0, Object.fromEntries(used.map(u => [u.kind, u.names])));
+    return true;
+  } catch { return false; }
+}
+
+// Runs fn only when the free plan allows it (or premium is on). Closing the Premium pop-up just does nothing.
+export const withFree = (kind, getName, fn) => async (...args) => {
+  try { await requireFree(kind, typeof getName === "function" ? getName() : getName); }
+  catch (e) { if (e.code === "PREMIUM_CANCELLED") return; alert(e.message); return; }
+  return fn(...args);
+};
 function endPremiumAsk(result) {
   useStudio.setState({ premiumAsk: null });
   if (!premiumPending) return;
@@ -283,6 +345,8 @@ export function PremiumModal() {
   const btnRef = useRef(null);
   const reasons = ask?.reasons || [];
   const onlyOrdering = reasons.length === 1 && reasons[0] === "ordering";
+  // used: names for every reason ([...]) or per reason ({ logo: [...], menucard: [...] })
+  const usedFor = k => (Array.isArray(ask?.used) ? ask.used : (ask?.used || {})[k] || []).join(", ");
 
   useEffect(() => {
     btnRef.current?.focus();
@@ -312,9 +376,15 @@ export function PremiumModal() {
           <ul className="pm-why">
             {reasons.includes("dishes") && <li>Your menu has <b>{ask.dishes} dishes</b>. The free plan allows up to {ask.limit || 20} on the online menu.</li>}
             {reasons.includes("ordering") && <li><b>Online ordering</b> is a premium feature.</li>}
+            {reasons.includes("onlinemenu") && <li>The free plan includes <b>1 online menu</b>{usedFor("onlinemenu") ? <> and you already have <b>{usedFor("onlinemenu")}</b></> : ""}. Updating it stays free.</li>}
+            {reasons.includes("logo") && <li>The free plan includes <b>1 logo</b>{usedFor("logo") ? <> and you already made one for <b>{usedFor("logo")}</b></> : ""}.</li>}
+            {reasons.includes("menucard") && <li>The free plan includes <b>1 menu card</b>{usedFor("menucard") ? <> and you already made one for <b>{usedFor("menucard")}</b></> : ""}.</li>}
+            {reasons.includes("ocr") && <li>You've used your <b>{ask.limit || 3} free menu photo readings</b>.</li>}
           </ul>
         )}
         <ul className="pm-list">
+          <li><Check aria-hidden="true" />Unlimited logos, menu cards &amp; online menus</li>
+          <li><Check aria-hidden="true" />Unlimited menu photo reading</li>
           <li><Check aria-hidden="true" />Unlimited dishes on your online menu</li>
           <li><Check aria-hidden="true" />Customers order from the table</li>
           <li><Check aria-hidden="true" />Orders screen and daily reports</li>

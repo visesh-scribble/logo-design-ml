@@ -144,6 +144,16 @@ def suggest_slug(base):
 # Premium plan (₹100/month): needed for more than FREE_DISH_LIMIT dishes online, and for online ordering
 FREE_DISH_LIMIT = 20
 PLAN_DAYS = 30
+# Free plan: one logo, one menu card (each tied to a restaurant name), one online menu, 3 menu photo readings
+FREE_LIMITS = {"logo": 1, "menucard": 1, "onlinemenu": 1, "ocr": 3}
+
+
+def owner_usage(owner):
+    """Free-plan counters per account. logo / menucard: [{id, name}] — id is the studio trip that made it.
+    Older entries were plain restaurant names: they still count as used."""
+    u = dict((owner or {}).get("usage") or {})
+    made = lambda lst: [e if isinstance(e, dict) else {"id": "", "name": str(e)} for e in (lst or [])]
+    return {"logo": made(u.get("logo")), "menucard": made(u.get("menucard")), "ocr": int(u.get("ocr") or 0)}
 
 
 def owner_premium(owner):
@@ -162,7 +172,8 @@ def owner_info(handler, owner):
     phone = owner.get("phone") or ""
     email = owner.get("email") or ""
     return {"email": email, "phone": phone, "label": auth.pretty_phone(phone) if phone else email, "restaurants": rests,
-            "premium": owner_premium(owner), "plan_until": owner.get("plan_until") or ""}
+            "premium": owner_premium(owner), "plan_until": owner.get("plan_until") or "",
+            "usage": {**owner_usage(owner), "onlinemenu": [{"id": r["slug"], "name": r["name"]} for r in rests]}, "limits": FREE_LIMITS}
 
 
 def public_base_url(handler):
@@ -325,6 +336,58 @@ class RestaurantStudioHandler(SimpleHTTPRequestHandler):
             self.send_json_response({"success": True, **owner_info(self, STORE.get_owner(owner["id"]))})
             return
 
+        # Free-plan counter: called before a logo / menu card download and before a menu photo is read.
+        # { kind: "logo"|"menucard"|"ocr", name?, undo? } -> success, or 402 when the free plan is used up.
+        if path == "/api/usage/claim":
+            content_length = int(self.headers.get("Content-Length", 0))
+            try:
+                body = json.loads(self.rfile.read(content_length).decode("utf-8", errors="replace") or "{}")
+            except Exception:
+                self.send_json_response({"success": False, "error": "Bad request"}, status=400)
+                return
+            owner = self.require_owner()
+            if not owner:
+                return
+            kind = str(body.get("kind", ""))
+            if kind not in ("logo", "menucard", "ocr"):
+                self.send_json_response({"success": False, "error": "Unknown kind"}, status=400)
+                return
+            if owner_premium(owner):
+                self.send_json_response({"success": True, "premium": True})
+                return
+            with PUBLISH_LOCK:
+                owner = STORE.get_owner(owner["id"])
+                usage = owner_usage(owner)
+                limit = FREE_LIMITS[kind]
+                if kind == "ocr":
+                    if body.get("undo"):
+                        usage["ocr"] = max(0, usage["ocr"] - 1)
+                    elif usage["ocr"] >= limit:
+                        self.send_json_response({"success": False, "premium_required": True, "reasons": ["ocr"], "limit": limit,
+                                                 "error": f"The free plan includes {limit} menu photo readings."}, status=402)
+                        return
+                    else:
+                        usage["ocr"] += 1
+                    STORE.set_owner_usage(owner["id"], usage)
+                    self.send_json_response({"success": True, "left": max(0, limit - usage["ocr"])})
+                    return
+                # One logo / one menu card per account. The same studio trip (id) may download and edit it again.
+                name = str(body.get("name", "")).strip()[:120] or "Restaurant"
+                run = str(body.get("id", "")).strip()[:64]
+                if kind == "menucard" and run.startswith("edit-") and run[5:] in owner_slugs(owner["id"]):
+                    self.send_json_response({"success": True})      # their own published menu: not a new menu card
+                    return
+                if not run or not any(e["id"] == run for e in usage[kind]):
+                    if len(usage[kind]) >= limit:
+                        self.send_json_response({"success": False, "premium_required": True, "reasons": [kind],
+                                                 "used": [e["name"] for e in usage[kind]],
+                                                 "error": "The free plan includes one " + ("logo." if kind == "logo" else "menu card.")}, status=402)
+                        return
+                    usage[kind].append({"id": run, "name": name})
+                    STORE.set_owner_usage(owner["id"], usage)
+            self.send_json_response({"success": True})
+            return
+
         # Owner switches one dish of their live online menu on or off (e.g. sold out today)
         if path == "/api/menu/availability":
             content_length = int(self.headers.get("Content-Length", 0))
@@ -376,8 +439,14 @@ class RestaurantStudioHandler(SimpleHTTPRequestHandler):
                     reasons.append("dishes")
                 if ((data.get("menu") or {}).get("ordering")) is not False:   # the phone menu treats a missing flag as ordering on
                     reasons.append("ordering")
+                # One online menu is free: updating it is fine, a second new link needs premium
+                mine = owner_slugs(owner["id"])
+                keep_slug = str(data.get("slug", "") or "")
+                if keep_slug not in mine and len(mine) >= FREE_LIMITS["onlinemenu"]:
+                    reasons.append("onlinemenu")
                 if reasons:
-                    self.send_json_response({"success": False, "premium_required": True, "reasons": reasons, "dishes": n,
+                    used = [((PUBLISHED_BY_SLUG.get(s) or {}).get("brand") or {}).get("name", s) for s in sorted(mine)]
+                    self.send_json_response({"success": False, "premium_required": True, "reasons": reasons, "dishes": n, "used": used,
                                              "limit": FREE_DISH_LIMIT, "error": "Premium plan needed to publish this menu."}, status=402)
                     return
             try:

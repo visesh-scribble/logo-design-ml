@@ -19,6 +19,9 @@ function UploadMenu() {
   const cats = useStudio(s => s.menu.categories);
   const openModal = useStudio(s => s.openModal);
   const reading = useStudio(s => s.photoRead);
+  const owner = useStudio(s => s.owner);
+  const ocrLimit = owner?.limits?.ocr ?? 3;
+  const ocrLeft = Math.max(0, ocrLimit - (owner?.usage?.ocr || 0));
   const items = cats.reduce((n, c) => n + (c.items || []).length, 0);
   return (
     <div id="ma-upload" className="max-w-xl mx-auto">
@@ -49,7 +52,12 @@ function UploadMenu() {
           onChange={e => { handleMenuFiles(e.target.files); e.target.value = ""; }} />
         <Camera aria-hidden="true" className="w-6 h-6 text-[#c2410c] flex-none" />
         <span className="text-left"><b className="block text-sm text-[#1c1917]">Have a printed menu? Upload photos</b>
-          <small className="text-xs text-[#78716c]">Up to 5 photos, one per page. We read the dishes and prices for you.</small></span>
+          <small className="text-xs text-[#78716c]">Up to 5 photos, one per page. We read the dishes and prices for you.</small>
+          <small className={"ocr-left" + (owner?.premium ? " on" : ocrLeft ? "" : " out")}>
+            {owner?.premium ? "Premium · unlimited photo reading"
+              : ocrLeft ? `${ocrLeft} of ${ocrLimit} free photo readings left`
+              : "Free photo readings used up · Premium needed"}
+          </small></span>
       </label>
       <p className="text-center text-xs text-[#78716c] mt-4">No file? <button type="button" onClick={() => openModal("rawText")} className="font-bold text-[#c2410c] underline">Paste your menu as text</button></p>
       <WizardFooter inline />

@@ -8,6 +8,7 @@ import { VARIANTS_PER_STYLE, VARIANT_NAMES, variantSVG, stripNum, selectedLogoIn
 import { downloadSVG, downloadSVGasPNG, fileBase } from "../../shared/files.js";
 import WizardFooter, { Eyebrow } from "./WizardFooter.jsx";
 import { Coverflow, Svg, useMediaQuery } from "./ui.jsx";
+import { withFree } from "./Account.jsx";
 
 const INPUT = "w-full bg-[#fbfaf7] border border-[#d6d3cb] focus:border-[#c2410c] focus:bg-white focus:ring-1 focus:ring-[#c2410c] text-[#1c1917] rounded-xl px-3.5 py-2 text-sm transition";
 
@@ -110,6 +111,8 @@ function LogoVariations() {
           const selIdx = Array.from({ length: VARIANTS_PER_STYLE }, (_, v) => v).find(isSel);
           const svgOf = v => variantSVG(b, v, s.variantSeed, s.brand);
           const name = v => `${fileBase(s.brand.name)}_${base.type}_v${v + 1}`;
+          // Logo downloads count toward the free plan's one logo (per restaurant name)
+          const dl = (fn, v, ext) => withFree("logo", s.brand.name, () => fn(svgOf(v), name(v) + ext))();
           return (
             <section key={b} className="v-section">
               <div className="v-head"><h3>{stripNum(base.title)}</h3></div>
@@ -130,8 +133,8 @@ function LogoVariations() {
                       onClose={() => setOpen(null)}
                       onMove={d => setOpen(o => ({ b, v: (o.v + d + VARIANTS_PER_STYLE) % VARIANTS_PER_STYLE }))}
                       onChoose={() => { setOpen(null); s.chooseVariant(b, open.v); }}
-                      onSVG={() => downloadSVG(svgOf(open.v), name(open.v) + ".svg")}
-                      onPNG={() => downloadSVGasPNG(svgOf(open.v), name(open.v) + ".png")} />
+                      onSVG={() => dl(downloadSVG, open.v, ".svg")}
+                      onPNG={() => dl(downloadSVGasPNG, open.v, ".png")} />
                   )}
                 </>
               ) :<Coverflow key={s.variantSeed} count={VARIANTS_PER_STYLE} start={selIdx ?? 0} className="v-grid"
@@ -146,8 +149,8 @@ function LogoVariations() {
                       <div className="v-row">
                         <button type="button" className="v-pick" onClick={() => s.chooseVariant(b, v)}>{sel ? "Chosen" : "Choose"}</button>
                         <div className="v-dl" style={{ flex: 1 }}>
-                          <button type="button" onClick={() => downloadSVG(svgOf(v), name(v) + ".svg")} title="Download SVG">SVG</button>
-                          <button type="button" onClick={() => downloadSVGasPNG(svgOf(v), name(v) + ".png")} title="Download PNG">PNG</button>
+                          <button type="button" onClick={() => dl(downloadSVG, v, ".svg")} title="Download SVG">SVG</button>
+                          <button type="button" onClick={() => dl(downloadSVGasPNG, v, ".png")} title="Download PNG">PNG</button>
                         </div>
                       </div>
                     </div>

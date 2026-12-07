@@ -1,7 +1,7 @@
 import { useStudio, cleanMenu } from "../store.js";
 import { fileBase, menuToCSV, saveBlobAs, canvasToPdfBlob } from "../../shared/files.js";
 import { getMe } from "../../shared/auth.js";
-import { ensurePremium, ensureLink } from "./Account.jsx";
+import { ensurePremium, ensureLink, withFree } from "./Account.jsx";
 
 // High-res picture of the board (2x). html2canvas is only downloaded the first time someone exports.
 // bg: null keeps transparency (PNG); a colour fills it (JPG, PDF).
@@ -23,18 +23,21 @@ async function captureMenuCanvas(bg = null) {
 }
 const menuFile = ext => `${fileBase(useStudio.getState().brand.name)}_menu_board.${ext}`;
 
-export async function exportMenuPNG() {
+// Menu card downloads and printing count toward the free plan's one menu card (per restaurant name)
+const brandName = () => useStudio.getState().brand.name;
+
+export const exportMenuPNG = withFree("menucard", brandName, async () => {
   const c = await captureMenuCanvas();
   if (c) c.toBlob(bl => saveBlobAs(bl, menuFile("png")), "image/png");
-}
-export async function exportMenuJPG() {
+});
+export const exportMenuJPG = withFree("menucard", brandName, async () => {
   const c = await captureMenuCanvas("#ffffff");
   if (c) c.toBlob(bl => saveBlobAs(bl, menuFile("jpg")), "image/jpeg", 0.92);
-}
-export async function exportMenuPDF() {
+});
+export const exportMenuPDF = withFree("menucard", brandName, async () => {
   const c = await captureMenuCanvas("#ffffff");
   if (c) saveBlobAs(canvasToPdfBlob(c), menuFile("pdf"));
-}
+});
 
 export function exportMenuCSV() {
   const s = useStudio.getState();
@@ -59,7 +62,7 @@ export async function publishMenu(brand, menu, link) {
   if (!res) throw new Error(r.status >= 500 ? down : "Publish failed (" + r.status + ")");
   if (r.status === 402 && res.premium_required) {
     const e = new Error(res.error || "Premium plan needed.");
-    Object.assign(e, { code: "PREMIUM_REQUIRED", reasons: res.reasons || [], dishes: res.dishes, limit: res.limit });
+    Object.assign(e, { code: "PREMIUM_REQUIRED", reasons: res.reasons || [], dishes: res.dishes, limit: res.limit, used: res.used || [] });
     throw e;
   }
   if (r.status === 409 && res.link_taken) {
@@ -91,7 +94,12 @@ export async function publishWithPremium(brand, menu) {
       if (e.code === "LINK_TAKEN" && isNew) {
         link = await ensureLink({ error: "Someone just took that link. Please pick another.", suggestion: e.suggestion });
       } else if (e.code === "PREMIUM_REQUIRED") {
-        const choice = await ensurePremium(e.reasons, e.dishes, e.limit);
+        let choice;
+        try { choice = await ensurePremium(e.reasons, e.dishes, e.limit, e.used); }
+        catch (c) {
+          c.message = "Not published. The free plan includes 1 online menu with up to 20 dishes and a view-only menu. Activate premium to publish this menu.";
+          throw c;
+        }
         if (choice === "noorder") {
           useStudio.getState().setMenu({ ordering: false });
           current = { ...current, ordering: false };
@@ -102,7 +110,7 @@ export async function publishWithPremium(brand, menu) {
   throw new Error("Could not publish. Please try again.");
 }
 
-export function printMenu() { window.print(); }
+export const printMenu = withFree("menucard", brandName, () => window.print());
 
 export function toggleFullScreenBoard() {
   const target = document.getElementById("captureBoardTarget");

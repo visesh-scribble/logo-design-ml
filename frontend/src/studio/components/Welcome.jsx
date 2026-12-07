@@ -1,7 +1,7 @@
 // FIRST PAGE: "Logo & Menu Designer" + log in with a WhatsApp number and OTP.
 // Nobody reaches the studio without logging in. After login the studio opens on "Select everything you want to create".
 import { useEffect, useRef, useState } from "react";
-import { MessageCircle, ArrowLeft } from "lucide-react";
+import { MessageCircle, ArrowLeft, CheckCircle2 } from "lucide-react";
 import { useStudio } from "../store.js";
 import { sendOtp, verifyOtp } from "../../shared/auth.js";
 
@@ -77,23 +77,82 @@ function WhatsAppLogin() {
   );
 }
 
+const STEPS = ["Design your logo", "Add your menu", "Share your QR & take orders"];
+
+// Phone mockup: a live online menu with a "New order" toast
+function PhoneMock() {
+  return (
+    <div className="wl-mock" aria-hidden="true">
+      <div className="wl-mock-phone">
+        <span className="wl-mock-notch" />
+        <div className="wl-mock-toast">
+          <CheckCircle2 />
+          <span><b>New order · Table 4</b><small>Paid via UPI · ₹1,240</small></span>
+        </div>
+        <div className="wl-mock-bar"><b>Today's specials</b><i /></div>
+        <div className="wl-mock-tiles">
+          <span className="t1" /><span className="t2" /><span className="t3" /><span className="t4" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Page 1. On phones the three parts are slides you swipe through (the page itself never scrolls);
+// on larger screens they sit together: title on top, the 3 steps and the phone side by side.
+function Intro({ onStart }) {
+  const slidesRef = useRef(null);
+  const [active, setActive] = useState(0);
+  const onScroll = e => {
+    const el = e.currentTarget;
+    if (el.clientWidth) setActive(Math.round(el.scrollLeft / el.clientWidth));
+  };
+  const goTo = i => {
+    const el = slidesRef.current;
+    if (!el) return;
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    el.scrollTo({ left: i * el.clientWidth, behavior: reduce ? "auto" : "smooth" });
+  };
+
+  return (
+    <div className="wl wl-home">
+      <header className="wl-bar"><div className="brandmark"><Brandmark />Gourmet Studio</div></header>
+      <main className="wl-main wl-intro">
+        <div className="wl-slides" ref={slidesRef} onScroll={onScroll}>
+          <section className="wl-slide wl-hero" aria-label="Welcome">
+            <p className="eyebrow">For restaurants &amp; cafes</p>
+            <h1 className="display wl-title">Create Free Logo, Menu Card &amp; Online Menu</h1>
+            <p className="wl-lead">Design your restaurant logo, menu card and launch your online menu — completely free, without any payment</p>
+          </section>
+          <section className="wl-slide wl-how" aria-labelledby="wlHowTitle">
+            <h2 id="wlHowTitle" className="wl-how-title">Online in minutes.<br /><mark className="wl-hl">Just 3 steps.</mark></h2>
+            <p className="wl-how-lead">Your logo, menu card and online menu — ready to take orders.</p>
+            <ol className="wl-steps">
+              {STEPS.map((t, i) => <li key={t}><span className="wl-num">{i + 1}</span>{t}</li>)}
+            </ol>
+          </section>
+          <section className="wl-slide wl-mockslide" aria-label="Orders arrive on your phone">
+            <PhoneMock />
+            <p className="wl-mock-cap">Orders reach you the moment customers place them.</p>
+          </section>
+        </div>
+        <div className="wl-dots">
+          {[0, 1, 2].map(i => (
+            <button key={i} type="button" className={i === active ? "on" : ""} aria-label={`Slide ${i + 1}`}
+              aria-current={i === active ? "true" : undefined} onClick={() => goTo(i)} />
+          ))}
+        </div>
+        <button type="button" className="btn-next wl-start" onClick={onStart}>Get Started →</button>
+      </main>
+    </div>
+  );
+}
+
 // Two pages: 1) the project title page with "Get started", 2) the login page on its own
 export default function Welcome() {
   const [page, setPage] = useState("intro");        // "intro" | "login"
 
-  if (page === "intro") return (
-    <div className="wl">
-      <header className="wl-bar"><div className="brandmark"><Brandmark />Gourmet Studio</div></header>
-      <main className="wl-main wl-intro">
-        <section className="wl-hero">
-          <p className="eyebrow">For restaurants &amp; cafes</p>
-          <h1 className="display wl-title">Create Free Logo, Menu Card &amp; Online Menu</h1>
-          <p className="wl-lead">Design your restaurant logo, menu card and launch your online menu — completely free, without any payment</p>
-          <button type="button" className="btn-next wl-start" onClick={() => setPage("login")}>Get Started →</button>
-        </section>
-      </main>
-    </div>
-  );
+  if (page === "intro") return <Intro onStart={() => setPage("login")} />;
 
   return (
     <div className="wl">

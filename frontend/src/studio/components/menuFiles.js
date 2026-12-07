@@ -2,11 +2,15 @@ import { useEffect } from "react";
 import { useStudio } from "../store.js";
 import { readMenuFile } from "../../shared/files.js";
 import { readMenuPhotos, isImageFile, MAX_MENU_PHOTOS } from "../../shared/menuPhoto.js";
+import { requireFree } from "./Account.jsx";
 
 // Photos of a printed menu (up to 5 pages): read in the browser, then shown on the menu board
 export async function handleMenuPhotos(files) {
   const photos = [...(files || [])].filter(isImageFile);
   if (!photos.length || useStudio.getState().photoRead) return;
+  // Free plan: 3 photo readings (one upload of 1-5 pages counts once); after that premium
+  try { await requireFree("ocr"); }
+  catch (e) { if (e.code !== "PREMIUM_CANCELLED") alert(e.message); return; }
   if (photos.length > MAX_MENU_PHOTOS) alert(`Up to ${MAX_MENU_PHOTOS} photos at a time. We'll read the first ${MAX_MENU_PHOTOS}.`);
   const set = patch => useStudio.setState(patch);
   set({ photoRead: { page: 1, total: Math.min(photos.length, MAX_MENU_PHOTOS), pct: 0 }, photoNote: "" });
@@ -18,6 +22,7 @@ export async function handleMenuPhotos(files) {
     useStudio.getState().menuLoaded(categories);
   } catch (err) {
     set({ photoRead: null });
+    requireFree("ocr", "", true).catch(() => {});      // a failed reading doesn't use up a free one
     alert(err.message);
   }
 }

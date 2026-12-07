@@ -1423,11 +1423,71 @@ html{background:var(--paper)}
 .wl-main{flex:1;width:100%;max-width:1120px;margin:0 auto;padding:1rem 1.25rem 3rem;display:grid;grid-template-columns:1.1fr .9fr;gap:3rem;align-items:center}
 @media (max-width:860px){.wl-main{grid-template-columns:minmax(0,1fr);gap:1.5rem;padding-top:.25rem}}
 /* page 1: title only, centred */
-.wl-main.wl-intro{grid-template-columns:minmax(0,1fr);max-width:720px;text-align:center}
+/* page 1, large screens: title + button on top, then the "3 steps" panel (steps | phone) */
+.wl-main.wl-intro{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"hero hero" "cta cta" "how mock";max-width:1040px;gap:0;align-items:stretch}
+.wl-intro .wl-slides{display:contents}
+.wl-intro .wl-hero{grid-area:hero;text-align:center;max-width:720px;margin:0 auto}
 .wl-intro .wl-lead{margin-left:auto;margin-right:auto}
-.wl-intro .wl-feats li{text-align:left}
-.wl-start{display:flex;align-items:center;justify-content:center;margin:2rem auto 0;min-width:240px;font-size:1rem;padding:.95rem 2rem}
-@media (max-width:640px){.wl-start{width:100%}}
+.wl-start{grid-area:cta;display:flex;align-items:center;justify-content:center;margin:.4rem auto 3rem;min-width:240px;font-size:1rem;padding:.95rem 2rem}
+.wl-dots{display:none}
+.wl-how{grid-area:how;background:var(--accent);color:var(--on-accent,#fff);border-radius:24px 0 0 24px;padding:2.4rem 2.2rem;display:flex;flex-direction:column;justify-content:center}
+.wl-mockslide{grid-area:mock;position:relative;background:var(--accent);border-radius:0 24px 24px 0;padding:2rem;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;isolation:isolate}
+.wl-mockslide::before{content:"";position:absolute;z-index:-1;width:340px;height:340px;border-radius:50%;background:var(--gold,#A8834A);opacity:.35;top:-90px;right:-90px}
+.wl-how-title{font-family:var(--font-display);font-weight:500;font-size:clamp(1.9rem,3.6vw,2.6rem);line-height:1.08;margin:0 0 .8rem;color:inherit}
+.wl-hl{background:none;color:inherit;padding:0;box-shadow:inset 0 -.28em 0 var(--gold,#A8834A)}
+.wl-how-lead{margin:0 0 1.6rem;font-size:1rem;line-height:1.5;opacity:.85}
+.wl-steps{list-style:none;margin:0;padding:0;display:grid;gap:.85rem}
+.wl-steps li{display:flex;align-items:center;gap:.8rem;font-weight:600;font-size:1.02rem}
+.wl-num{width:30px;height:30px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--gold,#A8834A);color:#16201B;font-weight:700;font-size:.9rem}
+.wl-mock-cap{margin:1.2rem 0 0;font-size:.85rem;text-align:center;color:var(--on-accent,#fff);opacity:.85}
+/* phone mockup */
+.wl-mock{width:220px;max-width:70%}
+.wl-mock-phone{position:relative;aspect-ratio:9/17;border-radius:30px;background:var(--paper);border:7px solid #111;box-shadow:0 24px 50px -18px rgba(0,0,0,.55);padding:2rem .7rem .7rem;display:flex;flex-direction:column;gap:.6rem;overflow:hidden}
+.wl-mock-notch{position:absolute;top:6px;left:50%;transform:translateX(-50%);width:70px;height:16px;border-radius:999px;background:#111}
+.wl-mock-toast{display:flex;align-items:center;gap:.45rem;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:.5rem .55rem;box-shadow:0 8px 18px -10px rgba(0,0,0,.35);animation:wlToast 3.2s ease-in-out infinite}
+.wl-mock-toast svg{width:20px;height:20px;flex:none;color:#fff;fill:#2F7A55}
+.wl-mock-toast b{display:block;font-size:.72rem;color:var(--ink)}
+.wl-mock-toast small{display:block;font-size:.62rem;color:var(--muted)}
+.wl-mock-bar{background:var(--gold,#A8834A);border-radius:10px;padding:.55rem .6rem;display:flex;flex-direction:column;gap:.3rem}
+.wl-mock-bar b{font-size:.72rem;color:#16201B}
+.wl-mock-bar i{display:block;width:55%;height:5px;border-radius:3px;background:rgba(22,32,27,.25)}
+.wl-mock-tiles{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:.45rem}
+.wl-mock-tiles span{border-radius:10px;background:var(--accent-soft);border:1px solid var(--line)}
+.wl-mock-tiles .t1{background:linear-gradient(135deg,#b4533a,#7a2e1e)}
+.wl-mock-tiles .t4{background:linear-gradient(135deg,#d9b36b,#a8834a)}
+@keyframes wlToast{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@media (prefers-reduced-motion:reduce){.wl-mock-toast{animation:none}.wl-slides{scroll-behavior:auto}}
+@media (max-width:860px) and (min-width:641px){
+  .wl-how{padding:1.8rem 1.4rem}.wl-mockslide{padding:1.4rem}
+}
+/* page 1, phones: the page never scrolls; title / steps / phone are slides you swipe sideways */
+@media (max-width:640px){
+  .wl-home{height:100vh;height:100dvh;min-height:0;overflow:hidden}
+  .wl-home .wl-bar{padding:.8rem 1.25rem}
+  .wl-main.wl-intro{display:flex;flex-direction:column;flex:1;min-height:0;padding:0 0 calc(1rem + env(safe-area-inset-bottom));gap:.8rem}
+  .wl-intro .wl-slides{display:flex;flex:1;min-height:0;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scroll-behavior:smooth;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .wl-intro .wl-slides::-webkit-scrollbar{display:none}
+  .wl-slide{flex:0 0 100%;min-width:0;box-sizing:border-box;scroll-snap-align:center;scroll-snap-stop:always;overflow:hidden}
+  .wl-intro .wl-hero{display:flex;flex-direction:column;justify-content:center;padding:0 1.5rem;max-width:none}
+  .wl-how,.wl-mockslide{margin:0 1.25rem;flex-basis:calc(100% - 2.5rem);border-radius:22px;padding:1.6rem 1.4rem}
+  .wl-intro .wl-slides{scroll-padding:0 1.25rem}
+  .wl-how-title{font-size:2rem}
+  .wl-mock{width:200px;max-width:75%}
+  .wl-mockslide{justify-content:center}
+  .wl-dots{display:flex;justify-content:center;gap:.5rem}
+  .wl-dots button{width:8px;height:8px;padding:0;border:0;border-radius:999px;background:var(--line-2,#d6d3cb);cursor:pointer;transition:width .2s,background .2s}
+  .wl-dots button.on{width:22px;background:var(--accent)}
+  .wl-dots button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  .wl-start{width:calc(100% - 2.5rem);margin:0 auto;min-width:0}
+}
+@media (max-width:640px) and (max-height:680px){
+  .wl-mock{width:160px}.wl-mock-cap{margin-top:.8rem}
+  .wl-how-title{font-size:1.7rem}.wl-how-lead{margin-bottom:1rem}.wl-steps{gap:.6rem}
+}
+[data-theme="dark"] .wl-how,[data-theme="dark"] .wl-mockslide{background:#1F4D3A;color:#EEF0EA}
+[data-theme="dark"] .wl-mock-cap{color:#EEF0EA}
+.wl-mock-toast b,.wl-mock-toast small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wl-mock-toast span{min-width:0}
 /* page 2: login card on its own */
 .wl-main.wl-login{grid-template-columns:minmax(0,1fr);max-width:440px;align-content:center}
 .wl-mini{display:flex;align-items:center;gap:.4rem;margin:0 0 .6rem;font-size:.75rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
@@ -1777,3 +1837,10 @@ html{background:var(--paper)}
   #my-reference .ref-notes .ms-hint{display:none}
   #my-reference .ref-drop-empty small{display:none}
 }
+
+/* Free photo readings left (menu upload) */
+.ocr-left{display:inline-block;margin-top:.35rem;padding:.15rem .5rem;border-radius:999px;font-size:.7rem;font-weight:700;color:var(--accent);background:var(--accent-soft)}
+.ocr-left.out{color:#92400e;background:#fef3c7}
+.ocr-left.on{color:#7a5a1e;background:#f6ecd8}
+[data-theme="dark"] .ocr-left.out{color:#fde68a;background:rgba(245,158,11,.14)}
+[data-theme="dark"] .ocr-left.on{color:#e8cf9f;background:rgba(201,166,107,.16)}

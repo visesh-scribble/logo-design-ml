@@ -5,6 +5,8 @@ import { selectedLogoInfo, interpretStyleWords } from "../../shared/brand.js";
 import { downloadSVG, downloadSVGasPNG, downloadSVGasJPG, downloadSVGasPDF, fileBase, downloadBriefPNG } from "../../shared/files.js";
 import { Eyebrow } from "./WizardFooter.jsx";
 import { Svg } from "./ui.jsx";
+import { withFree, noteMade } from "./Account.jsx";
+import { useEffect } from "react";
 import { BoardStage, DownloadItem } from "./TabMenu.jsx";
 import { exportMenuPNG, exportMenuJPG, exportMenuPDF, exportMenuCSV, printMenu, toggleFullScreenBoard } from "./menuExport.js";
 
@@ -29,6 +31,8 @@ export default function TabDownload() {
   const svg = logo.generate(s.brand);
   const base = fileBase(s.brand.name);
   const logoFile = ext => `${base}_${logo.type}.${ext}`;
+  // Logo downloads count toward the free plan's one logo (per restaurant name)
+  const dlLogo = (fn, ext) => withFree("logo", s.brand.name, () => fn(svg, logoFile(ext)));
 
   const hasMenu = (g.menucard || g.onlinemenu || g.onlineorder) && s.menu.categories.length > 0;
   const hasRef = g.logo && s.hasLogo === "reference" && (s.reference.image || s.reference.notes.trim());
@@ -37,6 +41,11 @@ export default function TabDownload() {
     chips: interpretStyleWords(s.reference.notes + " " + s.styleText).chips,
     filename: `${base}_design_brief.png`
   });
+
+  // Reaching this page = the free plan's one logo / menu card is made (per account, for this trip)
+  useEffect(() => {
+    noteMade([g.logo && "logo", g.menucard && hasMenu && "menucard"].filter(Boolean));
+  }, []);   // eslint-disable-line react-hooks/exhaustive-deps
 
   // "You have created:" one line per thing the person made
   const dishes = s.menu.categories.reduce((n, c) => n + c.items.length, 0);
@@ -72,10 +81,10 @@ export default function TabDownload() {
               <figure className="dlp-prev dlp-prev-logo">
                 <Svg className="dlp-logo" markup={svg} />
                 <Formats label="logo" items={[
-                  ["PNG", () => downloadSVGasPNG(svg, logoFile("png"))],
-                  ["JPG", () => downloadSVGasJPG(svg, logoFile("jpg"))],
-                  ["PDF", () => downloadSVGasPDF(svg, logoFile("pdf"))],
-                  ["SVG", () => downloadSVG(svg, logoFile("svg"))]
+                  ["PNG", dlLogo(downloadSVGasPNG, "png")],
+                  ["JPG", dlLogo(downloadSVGasJPG, "jpg")],
+                  ["PDF", dlLogo(downloadSVGasPDF, "pdf")],
+                  ["SVG", dlLogo(downloadSVG, "svg")]
                 ]} />
               </figure>
             )}

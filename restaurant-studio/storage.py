@@ -117,6 +117,13 @@ class JsonStore:
                 self.owners[owner_id]["plan_until"] = until_iso
                 self._write()
 
+    # Free-plan counters: {"logo": [names], "menucard": [names], "ocr": int}
+    def set_owner_usage(self, owner_id, usage):
+        with self.lock:
+            if owner_id in self.owners:
+                self.owners[owner_id]["usage"] = usage
+                self._write()
+
     def get_owner(self, owner_id):
         o = self.owners.get(owner_id)
         return dict(o) if o else None
@@ -275,6 +282,10 @@ class MongoStore:
 
     def set_owner_plan(self, owner_id, until_iso):
         self.owners.update_one({"_id": owner_id}, {"$set": {"plan_until": until_iso}})
+
+    # Free-plan counters: {"logo": [names], "menucard": [names], "ocr": int}
+    def set_owner_usage(self, owner_id, usage):
+        self.owners.update_one({"_id": owner_id}, {"$set": {"usage": usage}})
 
     def get_owner(self, owner_id):
         return self._owner(self.owners.find_one({"_id": owner_id}))

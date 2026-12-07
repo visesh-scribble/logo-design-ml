@@ -92,6 +92,7 @@ const initialState = {
   qrLink: "",                  // QR pop-up for an already published menu (shows its link, never publishes)
   qrName: "",                  // ...and that menu's restaurant name, shown on the QR card
   upsellAsk: null,             // "Do you also want…?" pop-up: "menu" (after the logo) | "online" | "order" (after the menu)
+  runId: "",                   // this trip through the studio: the free plan's one logo / menu card belongs to one trip
   upsellDone: {},              // upsell questions already answered this design run (each is asked once)
   premiumAsk: null,           // why the Premium pop-up is open: { reasons: ["dishes","ordering"], dishes } (empty = just upgrading)
   owner: null                  // logged-in restaurant owner { email, restaurants } (see components/Account.jsx)
@@ -172,6 +173,13 @@ function applyDesignWords(d) {
   return true;
 }
 
+// Free plan: is this account's one logo / menu card / online menu already used? (premium: never)
+function freeUsed(d, kind) {
+  const o = d.owner;
+  if (!o || o.premium) return false;
+  return ((o.usage || {})[kind] || []).length >= ((o.limits || {})[kind] ?? 1);
+}
+
 function nextStep(d) {
   const k = d.step;
   const fail = (msg) => { d.error = msg; return false; };
@@ -179,6 +187,7 @@ function nextStep(d) {
   if (k === "name" && !d.inputs.name.trim()) return fail("Please enter your restaurant name first.");
   if (k === "goals") {                                 // the goals answer the old "want a menu?" question
     d.editingSlug = "";                                // a new design run = a new online menu (never overwrites the last one)
+    d.runId = "r" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);   // a new trip = a new logo / menu card
     d.wantMenu = hasMenuGoal(d.goals);
     d.menu.ordering = !!d.goals.onlineorder;
     d.upsellDone = {};
@@ -190,11 +199,12 @@ function nextStep(d) {
   if (k === "menuupload" && !d.menuUploaded) return fail("Upload your menu to continue, or go back and choose No.");
   if (k === "modify" && d.myLogo) d.selectedLogo = { kind: "custom" };
   // Logo finished but no menu picked: offer a menu (the step still moves on, the pop-up shows over the tagline)
-  if ((k === "logos" || (k === "modify" && d.myLogo)) && d.goals.logo && !hasMenuGoal(d.goals) && !d.upsellDone.menu) d.upsellAsk = "menu";
+  if ((k === "logos" || (k === "modify" && d.myLogo)) && d.goals.logo && !hasMenuGoal(d.goals) && !d.upsellDone.menu && !freeUsed(d, "menucard")) d.upsellAsk = "menu";
   if (k === "menu") {
     // Menu finished: offer the next step up first (online menu, then online ordering); answerUpsell moves on
     const g = d.goals;
-    if (g.menucard && !g.onlinemenu && !d.upsellDone.online) { d.upsellAsk = "online"; return true; }
+    // (no offer for something the free plan has already used up)
+    if (g.menucard && !g.onlinemenu && !d.upsellDone.online && !freeUsed(d, "onlinemenu")) { d.upsellAsk = "online"; return true; }
     if (g.onlinemenu && !g.onlineorder && !d.upsellDone.order) { d.upsellAsk = "order"; return true; }
     d.celebrate = true;
   }
@@ -337,6 +347,7 @@ export const useStudio = create(immer((set, get) => ({
     d.goals = { logo: false, menucard: true, onlinemenu: true, onlineorder: menu.ordering !== false };
     d.wantMenu = true; d.hasMenu = true; d.menuUploaded = true;
     d.editingSlug = slug;
+    d.runId = "edit-" + slug;                                // editing a live menu isn't a new menu card
     d.upsellAsk = null; d.upsellDone = { menu: true, online: true, order: true };   // editing a live menu: no upsell
     d.modal = null; d.error = ""; d.celebrate = false;
     d.step = "menu";
