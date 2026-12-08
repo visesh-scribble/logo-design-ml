@@ -1030,7 +1030,11 @@ class RestaurantStudioHandler(SimpleHTTPRequestHandler):
         ok, why = whatsapp.send_template(phone, f"{base}/wa-media/{file_name}",
                                          {"name": name, "kind": label, "brand": "Gourmet Studio", "link": link or base})
         if not ok:
-            print(f" WhatsApp send failed for {kind}: {why}")
+            print(f" WhatsApp send failed for {kind} to +{phone}: {why}")
+            print(f"   picture link sent: {base}/wa-media/{file_name}")
+            if not base.startswith("https://"):
+                print("   Note: WhatsApp can only fetch pictures from a public https address. On this computer, set "
+                      "PUBLIC_URL to the live site or test on https://restaurant-studio.onrender.com")
             self.send_json_response({"success": False, "error": "WhatsApp didn't accept the message. Please try again later."}, status=502)
             return
         self.send_json_response({"success": True, "phone": auth.pretty_phone(phone)})
