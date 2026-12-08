@@ -56,8 +56,9 @@ export default function WhatsAppButton({ kind, makeImage, link, label = "Send to
 }
 
 // End of the flow: type a WhatsApp number (the owner's login number is filled in), tick what to send, Send.
-// items: [{ kind, label, makeImage, link? }]
-export function WhatsAppSendPanel({ items }) {
+// items: [{ kind, label, makeImage(link), needsLink? }]. menuLink: { url, publish() } — publish() puts the menu
+// online (link + premium pop-ups) and resolves with its link; it runs when an item needs the link and there is none.
+export function WhatsAppSendPanel({ items, menuLink }) {
   const owner = useStudio(s => s.owner);
   const brandName = useStudio(s => s.brand.name);
   const [to, setTo] = useState(owner?.phone ? owner.label || "+" + owner.phone : "");
@@ -76,11 +77,25 @@ export function WhatsAppSendPanel({ items }) {
     const chosen = items.filter(i => picked[i.kind]);
     if (!chosen.length) { setError("Tick at least one thing to send."); return; }
     setBusy(true); setStatus({});
+    // The QR code needs the menu online: publish it first, so every message gets the live link too
+    let link = menuLink?.url || "";
+    let todo = chosen;
+    if (!link && chosen.some(i => i.needsLink) && menuLink?.publish) {
+      const waiting = chosen.filter(i => i.needsLink);
+      setStatus(Object.fromEntries(waiting.map(i => [i.kind, { busy: true, text: "Putting your menu online…" }])));
+      try { link = (await menuLink.publish()) || ""; }
+      catch (err) {
+        const cancelled = err.code === "LINK_CANCELLED" || err.code === "PREMIUM_CANCELLED";
+        const text = "Not sent: menu isn't online" + (cancelled ? "" : " (" + err.message + ")");
+        setStatus(Object.fromEntries(waiting.map(i => [i.kind, { ok: false, text }])));
+      }
+      if (!link) todo = chosen.filter(i => !i.needsLink);
+    }
     // One after another: the menu card picture needs the page to itself while it is taken
-    for (const it of chosen) {
+    for (const it of todo) {
       setStatus(s => ({ ...s, [it.kind]: "busy" }));
       let r;
-      try { r = await sendToWhatsApp(it.kind, it.makeImage, { link: it.link || "", to, toName: toName.trim() }); }
+      try { r = await sendToWhatsApp(it.kind, () => it.makeImage(link), { link, to, toName: toName.trim() }); }
       catch (err) { r = { ok: false, text: err.message || "Could not send." }; }
       // Problems that stop every send (not set up, bad number, ...) show once, under the list
       const stopAll = !r.ok && /set up|log in|valid WhatsApp|wait an hour/i.test(r.text);
@@ -109,7 +124,8 @@ export function WhatsAppSendPanel({ items }) {
               <input type="checkbox" checked={!!picked[it.kind]} onChange={e => setPicked(p => ({ ...p, [it.kind]: e.target.checked }))} />
               <span className="wa-item-txt">{it.label}</span>
               {st === "busy" && <span className="wa-item-st">Sending…</span>}
-              {st && st !== "busy" && <span className={"wa-item-st " + (st.ok ? "ok" : "bad")}>{st.ok && <Check aria-hidden="true" />}{st.ok ? "Sent" : st.text}</span>}
+              {st?.busy && <span className="wa-item-st">{st.text}</span>}
+              {st && st !== "busy" && !st.busy && <span className={"wa-item-st " + (st.ok ? "ok" : "bad")}>{st.ok && <Check aria-hidden="true" />}{st.ok ? "Sent" : st.text}</span>}
             </label>
           );
         })}

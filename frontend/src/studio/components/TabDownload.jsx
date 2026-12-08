@@ -9,7 +9,7 @@ import { Svg } from "./ui.jsx";
 import { withFree, noteMade } from "./Account.jsx";
 import { useEffect } from "react";
 import { BoardStage, DownloadItem } from "./TabMenu.jsx";
-import { exportMenuPNG, exportMenuJPG, exportMenuPDF, exportMenuCSV, printMenu, toggleFullScreenBoard, menuCardDataUrl } from "./menuExport.js";
+import { exportMenuPNG, exportMenuJPG, exportMenuPDF, exportMenuCSV, printMenu, toggleFullScreenBoard, menuCardDataUrl, publishWithPremium } from "./menuExport.js";
 
 // One row of format buttons under a preview: PNG · JPG · PDF (· SVG)
 function Formats({ label, items }) {
@@ -48,16 +48,19 @@ export default function TabDownload() {
     noteMade([g.logo && "logo", g.menucard && hasMenu && "menucard"].filter(Boolean));
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
 
-  // "Send to WhatsApp" at the end: the logo, the menu card, and the QR code once the menu is online
+  // "Send to WhatsApp" at the end: the logo, the menu card, and the QR code + online menu link.
+  // The QR code needs the menu online: the send box publishes it first when it isn't yet.
   const live = s.editingSlug && (s.owner?.restaurants || []).find(r => r.slug === s.editingSlug);
+  const wantsOnline = live || ((g.onlinemenu || g.onlineorder) && hasMenu);
   const waItems = [
-    // Every message includes the online menu link once the menu is live
-    g.logo && { kind: "logo", label: "Logo", link: live?.url, makeImage: () => svgToJpegDataUrl(svg) },
-    g.menucard && hasMenu && { kind: "menucard", label: "Menu card", link: live?.url, makeImage: menuCardDataUrl },
-    live && { kind: "qr", label: "QR code for your online menu", link: live.url, makeImage: async () => canvasToJpegDataUrl(
-      await qrCardCanvas({ qrUrl: await qrDataUrl(live.url, { width: 400, dark: "#1c1917" }), brand: s.brand,
+    g.logo && { kind: "logo", label: "Logo", makeImage: () => svgToJpegDataUrl(svg) },
+    g.menucard && hasMenu && { kind: "menucard", label: "Menu card", makeImage: menuCardDataUrl },
+    wantsOnline && { kind: "qr", label: "QR code + online menu link", needsLink: true, makeImage: async link => canvasToJpegDataUrl(
+      await qrCardCanvas({ qrUrl: await qrDataUrl(link, { width: 400, dark: "#1c1917" }), brand: s.brand,
         title: "SCAN FOR MENU", lines: ["Point your phone camera at the code"] })) }
   ].filter(Boolean);
+  // Every message carries the online menu link ({{3}}) once the menu is live
+  const menuLink = { url: live?.url || "", publish: () => publishWithPremium(s.brand, s.menu) };
 
   // "You have created:" one line per thing the person made
   const dishes = s.menu.categories.reduce((n, c) => n + c.items.length, 0);
@@ -139,7 +142,7 @@ export default function TabDownload() {
 
           {!g.logo && !hasMenu && <p className="q-sub">Nothing to download yet. Go back and add your menu.</p>}
 
-          <WhatsAppSendPanel items={waItems} />
+          <WhatsAppSendPanel items={waItems} menuLink={menuLink} />
 
           <button type="button" className="btn-next dash-go" onClick={s.openDashboard}>Go to your dashboard →</button>
         </div>
