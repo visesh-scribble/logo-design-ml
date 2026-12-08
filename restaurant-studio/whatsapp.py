@@ -21,9 +21,10 @@ import urllib.request
 
 API_URL = "https://premiumcrmback.scribbleandconnect.com/api/v1/chatbot/message"
 
-# Until our own template is approved: WhatsApp's sample template (Portuguese, image + 4 text blanks)
-DEFAULT_TEMPLATE = "sample_movie_ticket_confirmation"
-DEFAULT_LANG = "pt_BR"
+# Our approved template: image header + 4 text blanks
+#   {{1}} restaurant name, {{2}} what it is (logo / menu card / QR code), {{3}} "Gourmet Studio", {{4}} online menu link
+DEFAULT_TEMPLATE = "restaurant_menu_test"
+DEFAULT_LANG = "en"
 DEFAULT_FIELDS = "name,kind,brand,link"
 
 
