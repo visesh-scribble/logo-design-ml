@@ -70,8 +70,14 @@ def send_template(phone, image_url, values):
         with urllib.request.urlopen(req, timeout=20) as r:
             text = r.read(4000).decode("utf-8", errors="replace")
     except urllib.error.HTTPError as e:
-        hint = " (the token is wrong or has expired: get a new one from the CRM)" if e.code in (401, 403) else ""
-        return False, f"HTTP {e.code}{hint}: {e.read(500).decode('utf-8', errors='replace')}"
+        text = e.read(500).decode("utf-8", errors="replace")
+        if "1010" in text or "cloudflare" in text.lower():
+            hint = " (Cloudflare in front of the CRM blocked this server: ask the CRM team to allow it)"
+        elif e.code in (401, 403):
+            hint = " (the token is wrong or has expired: get a new one from the CRM)"
+        else:
+            hint = ""
+        return False, f"HTTP {e.code}{hint}: {text}"
     except (urllib.error.URLError, OSError) as e:
         return False, f"Could not reach the WhatsApp service: {e}"
     # Some gateways answer 200 with an error inside the JSON
