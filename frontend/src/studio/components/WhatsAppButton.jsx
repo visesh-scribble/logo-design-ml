@@ -14,11 +14,11 @@ async function post(body) {
 
 // kind: "logo" | "menucard" | "qr". makeImage() -> JPEG data URL. to: phone number ("" = login number).
 // Resolves { ok, text }.
-export async function sendToWhatsApp(kind, makeImage, { link = "", to = "" } = {}) {
+export async function sendToWhatsApp(kind, makeImage, { link = "", to = "", toName = "" } = {}) {
   const st = useStudio.getState();
   const image = await makeImage();
   if (!image) return { ok: false, text: "Could not make the picture. Please try again." };
-  const body = { kind, image, link, to, name: st.brand.name, id: st.runId };
+  const body = { kind, image, link, to, to_name: toName, name: st.brand.name, id: st.runId };
   let { status, res } = await post(body);
   if (status === 402 && res.premium_required) {
     // The free logo / menu card is used up: offer premium, then try once more
@@ -59,7 +59,9 @@ export default function WhatsAppButton({ kind, makeImage, link, label = "Send to
 // items: [{ kind, label, makeImage, link? }]
 export function WhatsAppSendPanel({ items }) {
   const owner = useStudio(s => s.owner);
+  const brandName = useStudio(s => s.brand.name);
   const [to, setTo] = useState(owner?.phone ? owner.label || "+" + owner.phone : "");
+  const [toName, setToName] = useState(brandName || "");          // "Hello <name>," in the message
   const [picked, setPicked] = useState(() => Object.fromEntries(items.map(i => [i.kind, true])));
   const [status, setStatus] = useState({});       // kind -> { ok, text } | "busy"
   const [busy, setBusy] = useState(false);
@@ -78,7 +80,7 @@ export function WhatsAppSendPanel({ items }) {
     for (const it of chosen) {
       setStatus(s => ({ ...s, [it.kind]: "busy" }));
       let r;
-      try { r = await sendToWhatsApp(it.kind, it.makeImage, { link: it.link || "", to }); }
+      try { r = await sendToWhatsApp(it.kind, it.makeImage, { link: it.link || "", to, toName: toName.trim() }); }
       catch (err) { r = { ok: false, text: err.message || "Could not send." }; }
       // Problems that stop every send (not set up, bad number, ...) show once, under the list
       const stopAll = !r.ok && /set up|log in|valid WhatsApp|wait an hour/i.test(r.text);
@@ -92,6 +94,9 @@ export function WhatsAppSendPanel({ items }) {
     <form className="wa-panel" onSubmit={send} aria-labelledby="waPanelHead">
       <h2 id="waPanelHead"><MessageCircle aria-hidden="true" />Send to WhatsApp</h2>
       <p className="wa-panel-sub">Send your files straight to a WhatsApp number: yours or your client's.</p>
+      <label className="wa-label" htmlFor="waName">Name <span className="wa-hint">(the message starts "Hello …")</span></label>
+      <input id="waName" className="wa-input" type="text" autoComplete="name" placeholder="e.g. Rahul" maxLength={60}
+        value={toName} onChange={e => setToName(e.target.value)} disabled={busy} />
       <label className="wa-label" htmlFor="waTo">WhatsApp number</label>
       <input id="waTo" className="wa-input" type="tel" inputMode="tel" autoComplete="tel" placeholder="+91 98765 43210"
         value={to} onChange={e => setTo(e.target.value)} disabled={busy} />

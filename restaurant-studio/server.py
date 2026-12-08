@@ -452,7 +452,7 @@ class RestaurantStudioHandler(SimpleHTTPRequestHandler):
                     return
 
         # Send the logo / menu card / QR card on WhatsApp: to the number typed on the downloads page, else the login number.
-        # { kind: "logo"|"menucard"|"qr", image: "data:image/jpeg;base64,...", name?, id?, link?, to? }
+        # { kind: "logo"|"menucard"|"qr", image: "data:image/jpeg;base64,...", name?, id?, link?, to?, to_name? }
         if path == "/api/whatsapp/send":
             self.handle_whatsapp_send()
             return
@@ -1026,9 +1026,11 @@ class RestaurantStudioHandler(SimpleHTTPRequestHandler):
             f.write(image)
         base = public_base_url(self)
         link = str(body.get("link", "")).strip()[:300]
-        label = {"logo": "logo", "menucard": "menu card", "qr": "QR code"}[kind]
+        label = {"logo": "Logo", "menucard": "Menu card", "qr": "QR code"}[kind]
+        greet = str(body.get("to_name", "")).strip()[:60] or name      # "Hello {{1}}": the person's name, else the restaurant
         ok, why = whatsapp.send_template(phone, f"{base}/wa-media/{file_name}",
-                                         {"name": name, "kind": label, "brand": "Gourmet Studio", "link": link or base})
+                                         {"name": greet, "kind": label, "brand": "Gourmet Studio",
+                                          "link": link or "Not published yet"})
         if not ok:
             # stderr + flush: on Render, print() to stdout is held back and never shows in the logs
             note = "" if base.startswith("https://") else (

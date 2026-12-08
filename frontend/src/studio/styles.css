@@ -1877,3 +1877,4 @@ html{background:var(--paper)}
 .wa-panel .wa-msg{text-align:left}
 .wa-item{flex-wrap:wrap}
 .wa-item-st.bad{flex-basis:100%;padding-left:calc(18px + .6rem);text-align:left;overflow-wrap:anywhere}
+.wa-hint{font-weight:400;color:var(--muted,#78716c)}

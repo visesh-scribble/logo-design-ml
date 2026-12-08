@@ -51,8 +51,9 @@ export default function TabDownload() {
   // "Send to WhatsApp" at the end: the logo, the menu card, and the QR code once the menu is online
   const live = s.editingSlug && (s.owner?.restaurants || []).find(r => r.slug === s.editingSlug);
   const waItems = [
-    g.logo && { kind: "logo", label: "Logo", makeImage: () => svgToJpegDataUrl(svg) },
-    g.menucard && hasMenu && { kind: "menucard", label: "Menu card", makeImage: menuCardDataUrl },
+    // Every message includes the online menu link once the menu is live
+    g.logo && { kind: "logo", label: "Logo", link: live?.url, makeImage: () => svgToJpegDataUrl(svg) },
+    g.menucard && hasMenu && { kind: "menucard", label: "Menu card", link: live?.url, makeImage: menuCardDataUrl },
     live && { kind: "qr", label: "QR code for your online menu", link: live.url, makeImage: async () => canvasToJpegDataUrl(
       await qrCardCanvas({ qrUrl: await qrDataUrl(live.url, { width: 400, dark: "#1c1917" }), brand: s.brand,
         title: "SCAN FOR MENU", lines: ["Point your phone camera at the code"] })) }

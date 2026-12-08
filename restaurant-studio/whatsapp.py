@@ -22,10 +22,12 @@ import urllib.request
 API_URL = "https://premiumcrmback.scribbleandconnect.com/api/v1/chatbot/message"
 
 # Our approved template: image header + 4 text blanks
-#   {{1}} restaurant name, {{2}} what it is (logo / menu card / QR code), {{3}} "Gourmet Studio", {{4}} online menu link
+#   "Hello {{1}}, Your restaurant designs for {{2}} are ready. ... Online menu link: {{3}} ... Thank you, {{4}}"
+#   {{1}} name (typed on the downloads page, else the restaurant name), {{2}} Logo / Menu card / QR code,
+#   {{3}} online menu link, {{4}} Gourmet Studio
 DEFAULT_TEMPLATE = "restaurant_menu_test"
 DEFAULT_LANG = "en"
-DEFAULT_FIELDS = "name,kind,brand,link"
+DEFAULT_FIELDS = "name,kind,link,brand"
 
 
 def api_token():

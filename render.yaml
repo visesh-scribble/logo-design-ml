@@ -19,5 +19,5 @@ services:
         sync: false
       - key: WHATSAPP_TEMPLATE_LANG   # language code (default: en)
         sync: false
-      - key: WHATSAPP_TEMPLATE_FIELDS # what fills {{1}},{{2}}..: name,kind,brand,link (e.g. kind,name)
+      - key: WHATSAPP_TEMPLATE_FIELDS # what fills {{1}},{{2}}..: name,kind,link,brand (default)
         sync: false
