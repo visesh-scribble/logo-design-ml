@@ -13,6 +13,9 @@ Settings (restaurant-studio/.env locally, Render > Environment when hosted):
 """
 import json
 import os
+import shutil
+import subprocess
+import tempfile
 import urllib.error
 import urllib.request
 
@@ -57,6 +60,46 @@ def build_message(phone, image_url, values):
     }
 
 
+def _post_curl(body, headers):
+    """POST with the curl program. Returns (status, text), an error string, or None when curl isn't installed.
+    The token goes to curl through its stdin config, so it never shows in the server's process list."""
+    curl = shutil.which("curl")
+    if not curl:
+        return None
+    quote = lambda v: '"' + v.replace("\\", "\\\\").replace('"', '\\"') + '"'
+    config = "".join(f"header = {quote(k + ': ' + v)}\n" for k, v in headers.items())
+    fd, path = tempfile.mkstemp(suffix=".json")
+    try:
+        with os.fdopen(fd, "wb") as f:
+            f.write(body)
+        p = subprocess.run([curl, "-sS", "--max-time", "20", "-X", "POST", API_URL, "-K", "-",
+                            "--data-binary", "@" + path, "-w", "\n%{http_code}"],
+                           input=config.encode("utf-8"), capture_output=True, timeout=30)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        return str(e)
+    finally:
+        try:
+            os.remove(path)
+        except OSError:
+            pass
+    if p.returncode != 0:
+        return p.stderr.decode("utf-8", errors="replace").strip() or f"curl exit {p.returncode}"
+    text, _, code = p.stdout.decode("utf-8", errors="replace").rpartition("\n")
+    return (int(code) if code.strip().isdigit() else 0), text
+
+
+def _post_urllib(body, headers):
+    """POST with Python's built-in sender. Returns (status, text) or an error string."""
+    req = urllib.request.Request(API_URL, data=body, method="POST", headers=headers)
+    try:
+        with urllib.request.urlopen(req, timeout=20) as r:
+            return r.status, r.read(4000).decode("utf-8", errors="replace")
+    except urllib.error.HTTPError as e:
+        return e.code, e.read(500).decode("utf-8", errors="replace")
+    except (urllib.error.URLError, OSError) as e:
+        return str(e)
+
+
 def send_template(phone, image_url, values):
     """Sends the message. Returns (True, "") or (False, a short reason for the server log)."""
     key = api_token()
@@ -64,22 +107,22 @@ def send_template(phone, image_url, values):
         return False, "WHATSAPP_API_KEY is not set"
     body = json.dumps(build_message(phone, image_url, values)).encode("utf-8")
     # The CRM token (a JWT) goes in both usual places: x-api-key (as in the API's example) and Authorization: Bearer
-    req = urllib.request.Request(API_URL, data=body, method="POST",
-                                 headers={"x-api-key": key, "Authorization": "Bearer " + key, "Content-Type": "application/json"})
-    try:
-        with urllib.request.urlopen(req, timeout=20) as r:
-            text = r.read(4000).decode("utf-8", errors="replace")
-    except urllib.error.HTTPError as e:
-        text = e.read(500).decode("utf-8", errors="replace")
+    headers = {"x-api-key": key, "Authorization": "Bearer " + key, "Content-Type": "application/json"}
+    # curl first (like the API's own example); Python's built-in sender only when curl isn't installed
+    result, via = _post_curl(body, headers), "curl"
+    if result is None:
+        result, via = _post_urllib(body, headers), "python"
+    if isinstance(result, str):
+        return False, f"Could not reach the WhatsApp service ({via}): {result}"
+    status, text = result
+    if status >= 400:
         if "1010" in text or "cloudflare" in text.lower():
             hint = " (Cloudflare in front of the CRM blocked this server: ask the CRM team to allow it)"
-        elif e.code in (401, 403):
+        elif status in (401, 403):
             hint = " (the token is wrong or has expired: get a new one from the CRM)"
         else:
             hint = ""
-        return False, f"HTTP {e.code}{hint}: {text}"
-    except (urllib.error.URLError, OSError) as e:
-        return False, f"Could not reach the WhatsApp service: {e}"
+        return False, f"HTTP {status}{hint} [sent with {via}]: {text[:500]}"
     # Some gateways answer 200 with an error inside the JSON
     try:
         data = json.loads(text)
