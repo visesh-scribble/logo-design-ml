@@ -400,7 +400,6 @@ export const REFERENCE_SAMPLES = {
           { name: "DAL TADKA", photo: "https://images.unsplash.com/photo-1546833999-b9f581a1996d?w=300&auto=format&fit=crop&q=80", price: "59", dietary: ["Veg"] },
           { name: "DAL FRY", photo: "https://images.unsplash.com/photo-1546833999-b9f581a1996d?w=300&auto=format&fit=crop&q=80", price: "59", dietary: ["Veg"] },
           { name: "DAL MAKHAN", photo: "https://images.unsplash.com/photo-1546833999-b9f581a1996d?w=300&auto=format&fit=crop&q=80", price: "69", dietary: ["Veg"] },
-          { name: "DAL PANCHRATNA", photo: "https://images.unsplash.com/photo-1546833999-b9f581a1996d?w=300&auto=format&fit=crop&q=80", price: "59", dietary: ["Veg"] },
           { name: "MIXED VEG", photo: "https://images.unsplash.com/photo-1626777552726-4a6b54c97e46?w=300&auto=format&fit=crop&q=80", price: "85", dietary: ["Veg"] },
           { name: "ALOO GOBI ADRAKI", photo: "https://images.unsplash.com/photo-1626777552726-4a6b54c97e46?w=300&auto=format&fit=crop&q=80", price: "79", dietary: ["Veg"] },
           { name: "ALOO MUTTER", photo: "https://images.unsplash.com/photo-1626777552726-4a6b54c97e46?w=300&auto=format&fit=crop&q=80", price: "59", dietary: ["Veg"] },
@@ -413,11 +412,9 @@ export const REFERENCE_SAMPLES = {
           { name: "PANEER BHURJI", photo: "https://images.unsplash.com/photo-1631452180519-c014fe946bc7?w=300&auto=format&fit=crop&q=80", price: "115", dietary: ["Veg"] },
           { name: "PANEER LABABDAR", photo: "https://images.unsplash.com/photo-1631452180519-c014fe946bc7?w=300&auto=format&fit=crop&q=80", price: "120", dietary: ["Veg"] },
           { name: "MUSHROOM MASALA", photo: "https://images.unsplash.com/photo-1631452180519-c014fe946bc7?w=300&auto=format&fit=crop&q=80", price: "125", dietary: ["Veg"] },
-          { name: "MUSHROOM MUTTER MASALA", photo: "https://images.unsplash.com/photo-1631452180519-c014fe946bc7?w=300&auto=format&fit=crop&q=80", price: "99", dietary: ["Veg"] },
           { name: "VEG KOFTA CURRY", photo: "https://images.unsplash.com/photo-1585937421612-70a008356fbe?w=300&auto=format&fit=crop&q=80", price: "59", dietary: ["Veg"] },
           { name: "JEERA ALOO", photo: "https://images.unsplash.com/photo-1626777552726-4a6b54c97e46?w=300&auto=format&fit=crop&q=80", price: "59", dietary: ["Veg"] },
           { name: "ROTI", photo: "https://images.unsplash.com/photo-1567337710282-00832b415979?w=300&auto=format&fit=crop&q=80", price: "7", dietary: ["Veg"] },
-          { name: "TAWA ROTI PLAIN", photo: "https://images.unsplash.com/photo-1567337710282-00832b415979?w=300&auto=format&fit=crop&q=80", price: "7", dietary: ["Veg"] },
           { name: "TAWA ROTI BUTTER", photo: "https://images.unsplash.com/photo-1567337710282-00832b415979?w=300&auto=format&fit=crop&q=80", price: "10", dietary: ["Veg"] },
           { name: "LATCHHA PARATHA TAWA", photo: "https://images.unsplash.com/photo-1567337710282-00832b415979?w=300&auto=format&fit=crop&q=80", price: "15", dietary: ["Veg"] }
         ]
@@ -438,41 +435,23 @@ export const REFERENCE_SAMPLES = {
         name: "Starters Dishes",
         items: [
           { name: "Veg. Kothe (Per Doz)", price: "100", dietary: ["Veg"] },
-          { name: "Fried Wonton (Per Doz)", price: "100", dietary: ["Veg"] },
           { name: "Chilli Paneer", price: "100", dietary: ["Veg"] },
-          { name: "Chilli Mushroom", price: "100", dietary: ["Veg"] },
           { name: "Veg Manchurian", price: "100", dietary: ["Veg"] },
-          { name: "Ch. Fried Wonton", price: "100", dietary: ["Non-Veg"] },
-          { name: "Ch. Spring Roll", price: "100", dietary: ["Non-Veg"] },
           { name: "Chicken Lollipop (7 pcs)", price: "100", dietary: ["Non-Veg"] },
-          { name: "Fried Spring Chicken", price: "100", dietary: ["Non-Veg"] }
         ]
       },
       {
         name: "Soups",
         items: [
           { name: "Veg. Hot/Sour Soup", price: "100", dietary: ["Veg"] },
-          { name: "Veg. Corn Soup", price: "100", dietary: ["Veg"] },
-          { name: "Plain Corn Soup", price: "100", dietary: ["Veg"] },
-          { name: "Veg Wonton Soup", price: "100", dietary: ["Veg"] },
-          { name: "Veg. S.K. Soup", price: "100", dietary: ["Veg"] },
           { name: "Veg. Manchow Soup", price: "100", dietary: ["Veg"] },
           { name: "Ch. Hot/Sour Soup", price: "100", dietary: ["Non-Veg"] },
-          { name: "Ch. Corn Soup", price: "100", dietary: ["Non-Veg"] },
-          { name: "Egg Corn Soup", price: "100", dietary: ["Non-Veg"] },
-          { name: "Chicken Clear Soup", price: "100", dietary: ["Non-Veg"] }
         ]
       },
       {
         name: "Noodles / Chowmein",
         items: [
-          { name: "Mixed Noodle", price: "100", dietary: ["Non-Veg"] },
-          { name: "Chicken Noodle", price: "100", dietary: ["Non-Veg"] },
-          { name: "Mixed Chow Mein", price: "100", dietary: ["Non-Veg"] },
           { name: "Chicken Chow Mein", price: "100", dietary: ["Non-Veg"] },
-          { name: "Egg Chow Mein", price: "100", dietary: ["Non-Veg"] },
-          { name: "Prawn Chow Mein", price: "100", dietary: ["Non-Veg"] },
-          { name: "Vegetable Chow Mein", price: "100", dietary: ["Veg"] },
           { name: "Ch. Hakka Noodles", price: "100", dietary: ["Non-Veg"] },
           { name: "Veg. Hakka Noodles", price: "100", dietary: ["Veg"] }
         ]
@@ -480,41 +459,26 @@ export const REFERENCE_SAMPLES = {
       {
         name: "Fried Rice",
         items: [
-          { name: "Mixed Fried Rice", price: "100", dietary: ["Non-Veg"] },
           { name: "Chicken Fried Rice", price: "100", dietary: ["Non-Veg"] },
           { name: "Egg Fried Rice", price: "100", dietary: ["Non-Veg"] },
           { name: "Vegetable Fried Rice", price: "100", dietary: ["Veg"] },
-          { name: "Chicken Veg. Steamed Rice", price: "100", dietary: ["Non-Veg"] },
-          { name: "Steamed Rice", price: "100", dietary: ["Veg"] },
-          { name: "Sp. Triple Chicken Rice", price: "100", dietary: ["Non-Veg"] },
           { name: "Szechuan Veg. Rice", price: "100", dietary: ["Veg"] },
-          { name: "Prawn Fried Rice", price: "100", dietary: ["Non-Veg"] }
         ]
       },
       {
         name: "Vegetable Dishes",
         items: [
-          { name: "Vegetable Chow Mein", price: "100", dietary: ["Veg"] },
-          { name: "Vegetable Fried Rice", price: "100", dietary: ["Veg"] },
           { name: "Vegetable Sweet & Sour", price: "100", dietary: ["Veg"] },
           { name: "Mixed Vegetable", price: "100", dietary: ["Veg"] },
-          { name: "Vegetable Manchurian", price: "100", dietary: ["Veg"] },
-          { name: "Chilli Paneer", price: "100", dietary: ["Veg"] },
           { name: "Chilli Paneer with Mushroom", price: "100", dietary: ["Veg"] },
-          { name: "Chilli Mushroom", price: "100", dietary: ["Veg"] },
-          { name: "Veg. Triple Rice", price: "100", dietary: ["Veg"] }
         ]
       },
       {
         name: "Spring Rolls & Chouspuey",
         items: [
           { name: "Chicken Spring Rolls", price: "100", dietary: ["Non-Veg"] },
-          { name: "Egg Spring Rolls", price: "100", dietary: ["Non-Veg"] },
           { name: "Vegetable Spring Rolls", price: "100", dietary: ["Veg"] },
-          { name: "Vegetable Chopsuey", price: "100", dietary: ["Veg"] },
-          { name: "Chinese Chopsuey", price: "100", dietary: ["Veg"] },
           { name: "American Chopsuey", price: "100", dietary: ["Non-Veg"] },
-          { name: "Chicken Chopsuey", price: "100", dietary: ["Non-Veg"] }
         ]
       }
     ]
