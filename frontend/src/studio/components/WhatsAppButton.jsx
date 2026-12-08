@@ -27,7 +27,8 @@ export async function sendToWhatsApp(kind, makeImage, { link = "", to = "" } = {
     ({ status, res } = await post(body));
   }
   if (status === 401) { useStudio.setState({ owner: null }); return { ok: false, text: "Please log in again." }; }
-  if (!res.success) return { ok: false, text: res.error || "Could not send. Please try again." };
+  // detail: the WhatsApp service's own reason (e.g. "HTTP 401 ..."), shown so problems can be fixed
+  if (!res.success) return { ok: false, text: (res.error || "Could not send. Please try again.") + (res.detail ? " Reason: " + res.detail : "") };
   getMe().then(me => { if (me) useStudio.setState({ owner: me }); });   // fresh free-plan counts
   return { ok: true, text: `Sent to ${res.phone}` };
 }

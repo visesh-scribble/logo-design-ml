@@ -1875,3 +1875,5 @@ html{background:var(--paper)}
 .wa-item-st.bad{color:#b91c1c}
 .wa-item-st svg{width:14px;height:14px}
 .wa-panel .wa-msg{text-align:left}
+.wa-item{flex-wrap:wrap}
+.wa-item-st.bad{flex-basis:100%;padding-left:calc(18px + .6rem);text-align:left;overflow-wrap:anywhere}
