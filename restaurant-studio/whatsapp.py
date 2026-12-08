@@ -75,9 +75,9 @@ def _post_curl(body, headers):
     try:
         with os.fdopen(fd, "wb") as f:
             f.write(body)
-        p = subprocess.run([curl, "-sS", "--max-time", "20", "-X", "POST", API_URL, "-K", "-",
+        p = subprocess.run([curl, "-sS", "--connect-timeout", "10", "--max-time", "60", "-X", "POST", API_URL, "-K", "-",
                             "--data-binary", "@" + path, "-w", "\n%{http_code}"],
-                           input=config.encode("utf-8"), capture_output=True, timeout=30)
+                           input=config.encode("utf-8"), capture_output=True, timeout=70)
     except (OSError, subprocess.TimeoutExpired) as e:
         return str(e)
     finally:
@@ -95,7 +95,7 @@ def _post_urllib(body, headers):
     """POST with Python's built-in sender. Returns (status, text) or an error string."""
     req = urllib.request.Request(API_URL, data=body, method="POST", headers=headers)
     try:
-        with urllib.request.urlopen(req, timeout=20) as r:
+        with urllib.request.urlopen(req, timeout=60) as r:
             return r.status, r.read(4000).decode("utf-8", errors="replace")
     except urllib.error.HTTPError as e:
         return e.code, e.read(500).decode("utf-8", errors="replace")
