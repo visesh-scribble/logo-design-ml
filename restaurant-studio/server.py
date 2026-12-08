@@ -451,8 +451,8 @@ class RestaurantStudioHandler(SimpleHTTPRequestHandler):
                     self.send_json_response({"success": True, "left": max(0, limit - usage["ocr"])})
                     return
 
-        # Send the logo / menu card / QR card to the owner's own WhatsApp (their login number).
-        # { kind: "logo"|"menucard"|"qr", image: "data:image/jpeg;base64,...", name?, id?, link? }
+        # Send the logo / menu card / QR card on WhatsApp: to the number typed on the downloads page, else the login number.
+        # { kind: "logo"|"menucard"|"qr", image: "data:image/jpeg;base64,...", name?, id?, link?, to? }
         if path == "/api/whatsapp/send":
             self.handle_whatsapp_send()
             return
@@ -992,9 +992,11 @@ class RestaurantStudioHandler(SimpleHTTPRequestHandler):
         if not whatsapp.is_configured():
             self.send_json_response({"success": False, "error": "Sending to WhatsApp isn't set up yet."}, status=503)
             return
-        phone = owner.get("phone") or ""
+        # to: any WhatsApp number typed on the downloads page (e.g. the client's); else the owner's login number
+        to = str(body.get("to", "")).strip()
+        phone = auth.normalize_phone(to) if to else (owner.get("phone") or "")
         if not phone:
-            self.send_json_response({"success": False, "error": "Log in with your WhatsApp number to send files to it."}, status=400)
+            self.send_json_response({"success": False, "error": "Please enter a valid WhatsApp number."}, status=400)
             return
         kind = str(body.get("kind", ""))
         if kind not in ("logo", "menucard", "qr"):

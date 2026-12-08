@@ -1857,3 +1857,21 @@ html{background:var(--paper)}
 .wa-msg:empty{display:none}
 .wa-msg.ok{color:#15803d;font-weight:700}
 @media print{.wa-send{display:none!important}}
+
+/* Downloads page: "Send to WhatsApp" box (number + what to send) */
+.wa-panel{display:grid;gap:.55rem;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:1rem 1.1rem}
+.wa-panel h2{display:flex;align-items:center;gap:.45rem;font-size:.98rem;font-weight:600;margin:0}
+.wa-panel h2 svg{width:18px;height:18px;color:#1f9d55}
+.wa-panel-sub{margin:0 0 .2rem;font-size:.8rem;color:var(--muted,#78716c)}
+.wa-label{font-size:.76rem;font-weight:700;color:var(--ink);padding:0}
+.wa-input{width:100%;min-height:44px;padding:.55rem .8rem;border:1px solid var(--line-2);border-radius:10px;background:var(--surface-2);color:var(--ink);font:500 .95rem var(--font-ui)}
+.wa-input:focus{outline:2px solid #1f9d55;outline-offset:1px;border-color:#1f9d55}
+.wa-items{display:grid;gap:.15rem;margin:0;padding:0;border:0;min-width:0}
+.wa-item{display:flex;align-items:center;gap:.6rem;min-height:40px;font-size:.88rem;color:var(--ink);cursor:pointer}
+.wa-item input{width:18px;height:18px;accent-color:#1f9d55;flex:none}
+.wa-item-txt{flex:1}
+.wa-item-st{display:inline-flex;align-items:center;gap:.25rem;font-size:.74rem;color:var(--muted,#78716c);text-align:right}
+.wa-item-st.ok{color:#15803d;font-weight:700}
+.wa-item-st.bad{color:#b91c1c}
+.wa-item-st svg{width:14px;height:14px}
+.wa-panel .wa-msg{text-align:left}

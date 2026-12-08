@@ -2,8 +2,8 @@ import { Check, BookOpen, Smartphone, ShoppingBag, PenTool, Printer, Tv, FileSpr
 import { useStudio } from "../store.js";
 import { STEP_DEFS } from "../steps.js";
 import { selectedLogoInfo, interpretStyleWords } from "../../shared/brand.js";
-import { downloadSVG, downloadSVGasPNG, downloadSVGasJPG, downloadSVGasPDF, fileBase, downloadBriefPNG, svgToJpegDataUrl } from "../../shared/files.js";
-import WhatsAppButton from "./WhatsAppButton.jsx";
+import { downloadSVG, downloadSVGasPNG, downloadSVGasJPG, downloadSVGasPDF, fileBase, downloadBriefPNG, svgToJpegDataUrl, qrDataUrl, qrCardCanvas, canvasToJpegDataUrl } from "../../shared/files.js";
+import { WhatsAppSendPanel } from "./WhatsAppButton.jsx";
 import { Eyebrow } from "./WizardFooter.jsx";
 import { Svg } from "./ui.jsx";
 import { withFree, noteMade } from "./Account.jsx";
@@ -48,6 +48,16 @@ export default function TabDownload() {
     noteMade([g.logo && "logo", g.menucard && hasMenu && "menucard"].filter(Boolean));
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
 
+  // "Send to WhatsApp" at the end: the logo, the menu card, and the QR code once the menu is online
+  const live = s.editingSlug && (s.owner?.restaurants || []).find(r => r.slug === s.editingSlug);
+  const waItems = [
+    g.logo && { kind: "logo", label: "Logo", makeImage: () => svgToJpegDataUrl(svg) },
+    g.menucard && hasMenu && { kind: "menucard", label: "Menu card", makeImage: menuCardDataUrl },
+    live && { kind: "qr", label: "QR code for your online menu", link: live.url, makeImage: async () => canvasToJpegDataUrl(
+      await qrCardCanvas({ qrUrl: await qrDataUrl(live.url, { width: 400, dark: "#1c1917" }), brand: s.brand,
+        title: "SCAN FOR MENU", lines: ["Point your phone camera at the code"] })) }
+  ].filter(Boolean);
+
   // "You have created:" one line per thing the person made
   const dishes = s.menu.categories.reduce((n, c) => n + c.items.length, 0);
   const menuSize = `${dishes} dish${dishes === 1 ? "" : "es"} in ${s.menu.categories.length} section${s.menu.categories.length === 1 ? "" : "s"}`;
@@ -87,14 +97,12 @@ export default function TabDownload() {
                   ["PDF", dlLogo(downloadSVGasPDF, "pdf")],
                   ["SVG", dlLogo(downloadSVG, "svg")]
                 ]} />
-                <WhatsAppButton kind="logo" makeImage={() => svgToJpegDataUrl(svg)} />
               </figure>
             )}
             {hasMenu && (
               <figure className="dlp-prev dlp-prev-menu">
                 <BoardStage stageClass="dlp-stage" />
                 <Formats label="menu" items={[["PNG", exportMenuPNG], ["JPG", exportMenuJPG], ["PDF", exportMenuPDF]]} />
-                <WhatsAppButton kind="menucard" makeImage={menuCardDataUrl} />
               </figure>
             )}
             {hasMenu && (
@@ -129,6 +137,8 @@ export default function TabDownload() {
 
 
           {!g.logo && !hasMenu && <p className="q-sub">Nothing to download yet. Go back and add your menu.</p>}
+
+          <WhatsAppSendPanel items={waItems} />
 
           <button type="button" className="btn-next dash-go" onClick={s.openDashboard}>Go to your dashboard →</button>
         </div>
