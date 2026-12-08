@@ -1,0 +1,16 @@
+{
+  "id": "/orders.html",
+  "name": "Gourmet Orders",
+  "short_name": "Orders",
+  "description": "See and manage your restaurant's incoming orders.",
+  "start_url": "/orders.html",
+  "scope": "/orders.html",
+  "display": "standalone",
+  "background_color": "#F4F4F1",
+  "theme_color": "#1c1917",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
