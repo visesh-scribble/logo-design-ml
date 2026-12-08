@@ -85,7 +85,21 @@ def send_template(phone, image_url, values):
 
 
 if __name__ == "__main__":
-    # Quick check: python whatsapp.py  -> prints the message that would be sent
-    print(json.dumps(build_message("919876543210", "https://restaurant-studio.onrender.com/wa-media/test.jpg",
-                                   {"name": "Spice Garden", "kind": "logo", "brand": "Gourmet Studio",
-                                    "link": "https://restaurant-studio.onrender.com/spice-garden.html"}), indent=2))
+    # python whatsapp.py                      -> only prints the message that would be sent
+    # python whatsapp.py --send 9876543210    -> really sends a test message to that WhatsApp number
+    #                                            (uses the token from .env and the test picture on the live site)
+    import sys
+    from storage import load_env_file
+    load_env_file()
+    site = os.environ.get("PUBLIC_URL", "").strip().rstrip("/") or "https://restaurant-studio.onrender.com"
+    values = {"name": "Spice Garden", "kind": "logo", "brand": "Gourmet Studio", "link": site + "/spice-garden.html"}
+    image = site + "/wa-test.jpg"
+    if len(sys.argv) >= 3 and sys.argv[1] == "--send":
+        digits = "".join(ch for ch in sys.argv[2] if ch.isdigit())
+        phone = "91" + digits if len(digits) == 10 else digits
+        if not is_configured():
+            sys.exit("WHATSAPP_API_KEY is empty in .env: put the CRM's JWT token there first.")
+        ok, why = send_template(phone, image, values)
+        print(f"Sent a test message to +{phone}. Check WhatsApp." if ok else "Not sent: " + why)
+    else:
+        print(json.dumps(build_message("919876543210", image, values), indent=2))
