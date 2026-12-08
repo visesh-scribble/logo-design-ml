@@ -4,7 +4,8 @@ WhatsApp only delivers business messages that follow a template Meta has approve
 Our template has an image header and a few text blanks ({{1}}, {{2}}, ...).
 
 Settings (restaurant-studio/.env locally, Render > Environment when hosted):
-  WHATSAPP_API_KEY          the API key (required; without it sending is switched off)
+  WHATSAPP_API_KEY          the CRM's JWT token for sending messages, NOT the WABA ID
+                            (required; without it sending is switched off)
   WHATSAPP_TEMPLATE         approved template name
   WHATSAPP_TEMPLATE_LANG    its language code, e.g. en or en_US
   WHATSAPP_TEMPLATE_FIELDS  what fills {{1}}, {{2}}, ... in order, from: name, kind, brand, link
@@ -23,8 +24,16 @@ DEFAULT_LANG = "pt_BR"
 DEFAULT_FIELDS = "name,kind,brand,link"
 
 
+def api_token():
+    """The CRM's JWT token. Pasting it with "Bearer " in front, or in quotes, works too."""
+    key = os.environ.get("WHATSAPP_API_KEY", "").strip().strip('"').strip("'").strip()
+    if key.lower().startswith("bearer "):
+        key = key[7:].strip()
+    return key
+
+
 def is_configured():
-    return bool(os.environ.get("WHATSAPP_API_KEY", "").strip())
+    return bool(api_token())
 
 
 def build_message(phone, image_url, values):
@@ -50,17 +59,19 @@ def build_message(phone, image_url, values):
 
 def send_template(phone, image_url, values):
     """Sends the message. Returns (True, "") or (False, a short reason for the server log)."""
-    key = os.environ.get("WHATSAPP_API_KEY", "").strip()
+    key = api_token()
     if not key:
         return False, "WHATSAPP_API_KEY is not set"
     body = json.dumps(build_message(phone, image_url, values)).encode("utf-8")
+    # The CRM token (a JWT) goes in both usual places: x-api-key (as in the API's example) and Authorization: Bearer
     req = urllib.request.Request(API_URL, data=body, method="POST",
-                                 headers={"x-api-key": key, "Content-Type": "application/json"})
+                                 headers={"x-api-key": key, "Authorization": "Bearer " + key, "Content-Type": "application/json"})
     try:
         with urllib.request.urlopen(req, timeout=20) as r:
             text = r.read(4000).decode("utf-8", errors="replace")
     except urllib.error.HTTPError as e:
-        return False, f"HTTP {e.code}: {e.read(500).decode('utf-8', errors='replace')}"
+        hint = " (the token is wrong or has expired: get a new one from the CRM)" if e.code in (401, 403) else ""
+        return False, f"HTTP {e.code}{hint}: {e.read(500).decode('utf-8', errors='replace')}"
     except (urllib.error.URLError, OSError) as e:
         return False, f"Could not reach the WhatsApp service: {e}"
     # Some gateways answer 200 with an error inside the JSON

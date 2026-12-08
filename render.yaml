@@ -13,7 +13,7 @@ services:
         sync: false
       - key: PUBLIC_URL     # https://restaurant-studio.onrender.com (address WhatsApp fetches pictures from)
         sync: false
-      - key: WHATSAPP_API_KEY   # Scribble & Connect chatbot API key; set the value in Render > Environment
+      - key: WHATSAPP_API_KEY   # CRM JWT token for sending messages (not the WABA ID)
         sync: false
       - key: WHATSAPP_TEMPLATE  # approved template name (default: sample_movie_ticket_confirmation)
         sync: false
