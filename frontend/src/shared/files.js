@@ -87,9 +87,33 @@ export function qrDataUrl(text, { width = 256, dark = "#111111" } = {}) {
   return qrCache.get(key);
 }
 
+// Canvas -> JPEG "data:" text (for sending to WhatsApp). Big pictures are scaled down to maxSide.
+export function canvasToJpegDataUrl(canvas, maxSide = 2048, quality = 0.85) {
+  const k = Math.min(1, maxSide / Math.max(canvas.width, canvas.height));
+  let c = canvas;
+  if (k < 1) {
+    c = document.createElement("canvas");
+    c.width = Math.round(canvas.width * k); c.height = Math.round(canvas.height * k);
+    const g = c.getContext("2d");
+    g.fillStyle = "#ffffff"; g.fillRect(0, 0, c.width, c.height);
+    g.drawImage(canvas, 0, 0, c.width, c.height);
+  }
+  return c.toDataURL("image/jpeg", quality);
+}
+
+// Logo SVG -> 1024 px JPEG on white
+export async function svgToJpegDataUrl(svg) {
+  return canvasToJpegDataUrl(await svgToCanvas(svg, 1024, "#ffffff"));
+}
+
 // Print-ready card: brand name on top, QR code, call to action below
-export function downloadQrCard({ qrUrl, brand, title, lines, filename }) {
+export function downloadQrCard(opts) {
+  qrCardCanvas(opts).then(c => c.toBlob(b => saveBlobAs(b, opts.filename), "image/png"));
+}
+export function qrCardCanvas({ qrUrl, brand, title, lines }) {
+  return new Promise((resolve, reject) => {
   const img = new Image();
+  img.onerror = () => reject(new Error("Could not draw the QR code"));
   img.onload = () => {
     const W = 600, H = 760, c = document.createElement("canvas");
     c.width = W; c.height = H;
@@ -106,9 +130,10 @@ export function downloadQrCard({ qrUrl, brand, title, lines, filename }) {
     g.fillText(title, W / 2, title === "SCAN FOR MENU" ? 630 : 615);
     g.fillStyle = "#78716c"; g.font = "20px system-ui, sans-serif";
     lines.forEach((t, i) => t && g.fillText(t, W / 2, (title === "SCAN FOR MENU" ? 670 : 660) + i * 35, W - 40));
-    c.toBlob(b => saveBlobAs(b, filename), "image/png");
+    resolve(c);
   };
   img.src = qrUrl;
+  });
 }
 
 // The link inside the location QR: the user's own Maps link, else their GPS spot, else a Maps search for the address.

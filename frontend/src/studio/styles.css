@@ -1844,3 +1844,16 @@ html{background:var(--paper)}
 .ocr-left.on{color:#7a5a1e;background:#f6ecd8}
 [data-theme="dark"] .ocr-left.out{color:#fde68a;background:rgba(245,158,11,.14)}
 [data-theme="dark"] .ocr-left.on{color:#e8cf9f;background:rgba(201,166,107,.16)}
+
+/* "Send to my WhatsApp" (downloads page, QR pop-up) */
+.wa-send{display:flex;flex-direction:column;align-items:stretch;gap:.3rem;padding:.6rem .9rem .7rem;background:var(--surface);border-top:1px solid var(--line)}
+#qrMenuModal .wa-send{padding:0;border:0;background:none}
+.wa-btn{display:inline-flex;align-items:center;justify-content:center;gap:.45rem;min-height:44px;padding:.55rem 1rem;border:0;border-radius:999px;background:#1f9d55;color:#fff;font:700 .82rem var(--font-ui);cursor:pointer;transition:background .15s}
+.wa-btn:hover{background:#17803f}
+.wa-btn:focus-visible{outline:2px solid #17803f;outline-offset:2px}
+.wa-btn:disabled{opacity:.7;cursor:wait}
+.wa-btn svg{width:17px;height:17px}
+.wa-msg{margin:0;min-height:1em;font-size:.74rem;color:#b91c1c;text-align:center}
+.wa-msg:empty{display:none}
+.wa-msg.ok{color:#15803d;font-weight:700}
+@media print{.wa-send{display:none!important}}

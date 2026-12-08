@@ -1,5 +1,5 @@
 import { useStudio, cleanMenu } from "../store.js";
-import { fileBase, menuToCSV, saveBlobAs, canvasToPdfBlob } from "../../shared/files.js";
+import { fileBase, menuToCSV, saveBlobAs, canvasToPdfBlob, canvasToJpegDataUrl } from "../../shared/files.js";
 import { getMe } from "../../shared/auth.js";
 import { ensurePremium, ensureLink, withFree } from "./Account.jsx";
 
@@ -38,6 +38,12 @@ export const exportMenuPDF = withFree("menucard", brandName, async () => {
   const c = await captureMenuCanvas("#ffffff");
   if (c) saveBlobAs(canvasToPdfBlob(c), menuFile("pdf"));
 });
+
+// Menu card picture for WhatsApp: JPEG, at most 2400 px on its long side (stays well under WhatsApp's 5 MB)
+export async function menuCardDataUrl() {
+  const c = await captureMenuCanvas("#ffffff");
+  return c ? canvasToJpegDataUrl(c, 2400) : null;
+}
 
 export function exportMenuCSV() {
   const s = useStudio.getState();

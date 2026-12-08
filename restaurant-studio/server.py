@@ -16,8 +16,12 @@ import io
 import socket
 import threading
 import time
+import re
+import base64
+import secrets
 
 import ml
+import whatsapp
 from datetime import datetime, timedelta, timezone
 from storage import get_store, now_iso
 import auth
@@ -161,6 +165,58 @@ def owner_premium(owner):
     return bool(until) and until > datetime.now(timezone.utc).isoformat()
 
 
+def claim_made(owner, kind, name, run):
+    """Free plan: one logo / one menu card per account. The same studio trip (run id) may download,
+    send and edit it again. Returns None when allowed, else the 402 'premium needed' answer."""
+    if owner_premium(owner):
+        return None
+    name = str(name or "").strip()[:120] or "Restaurant"
+    run = str(run or "").strip()[:64]
+    with PUBLISH_LOCK:
+        owner = STORE.get_owner(owner["id"])
+        usage = owner_usage(owner)
+        if kind == "menucard" and run.startswith("edit-") and run[5:] in owner_slugs(owner["id"]):
+            return None      # their own published menu: not a new menu card
+        if run and any(e["id"] == run for e in usage[kind]):
+            return None
+        if len(usage[kind]) >= FREE_LIMITS[kind]:
+            return {"success": False, "premium_required": True, "reasons": [kind], "used": [e["name"] for e in usage[kind]],
+                    "error": "The free plan includes one " + ("logo." if kind == "logo" else "menu card.")}
+        usage[kind].append({"id": run, "name": name})
+        STORE.set_owner_usage(owner["id"], usage)
+    return None
+
+
+# WhatsApp sending: pictures are kept for a day in data/wa-media so WhatsApp can fetch them by link
+WA_MEDIA_DIR = os.path.join(os.environ.get("DATA_DIR") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "data"), "wa-media")
+WA_MAX_BYTES = 5 * 1024 * 1024        # WhatsApp's image limit
+WA_KEEP_SECONDS = 24 * 3600
+WA_SENDS_PER_HOUR = 10
+_WA_SENDS = {}
+_WA_LOCK = threading.Lock()
+
+
+def wa_rate_ok(owner_id):
+    now = time.time()
+    with _WA_LOCK:
+        recent = [t for t in _WA_SENDS.get(owner_id, []) if now - t < 3600]
+        ok = len(recent) < WA_SENDS_PER_HOUR
+        if ok:
+            recent.append(now)
+        _WA_SENDS[owner_id] = recent
+        return ok
+
+
+def wa_clean_old_media():
+    try:
+        for f in os.listdir(WA_MEDIA_DIR):
+            p = os.path.join(WA_MEDIA_DIR, f)
+            if time.time() - os.path.getmtime(p) > WA_KEEP_SECONDS:
+                os.remove(p)
+    except OSError:
+        pass
+
+
 def dish_count(data):
     return sum(len(c.get("items") or []) for c in ((data or {}).get("menu") or {}).get("categories") or [])
 
@@ -296,6 +352,22 @@ class RestaurantStudioHandler(SimpleHTTPRequestHandler):
                 self.send_json_response({"success": False, "error": "Sample not found"}, status=404)
             return
 
+        # Pictures waiting to be fetched by WhatsApp (random names, kept for a day)
+        if path.startswith("/wa-media/"):
+            name = path[len("/wa-media/"):]
+            file = os.path.join(WA_MEDIA_DIR, name)
+            if not re.fullmatch(r"[A-Za-z0-9_-]{16,64}\.jpg", name) or not os.path.isfile(file):
+                self.send_error(404)
+                return
+            with open(file, "rb") as f:
+                data = f.read()
+            self.send_response(200)
+            self.send_header("Content-Type", "image/jpeg")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+            return
+
         # /<hotel-name>.html -> the phone menu page for that published menu
         if path.endswith(".html"):
             slug = urllib.parse.unquote(path[1:-5])
@@ -355,6 +427,13 @@ class RestaurantStudioHandler(SimpleHTTPRequestHandler):
             if owner_premium(owner):
                 self.send_json_response({"success": True, "premium": True})
                 return
+            if kind != "ocr":
+                refusal = claim_made(owner, kind, body.get("name"), body.get("id"))
+                if refusal:
+                    self.send_json_response(refusal, status=402)
+                else:
+                    self.send_json_response({"success": True})
+                return
             with PUBLISH_LOCK:
                 owner = STORE.get_owner(owner["id"])
                 usage = owner_usage(owner)
@@ -371,21 +450,11 @@ class RestaurantStudioHandler(SimpleHTTPRequestHandler):
                     STORE.set_owner_usage(owner["id"], usage)
                     self.send_json_response({"success": True, "left": max(0, limit - usage["ocr"])})
                     return
-                # One logo / one menu card per account. The same studio trip (id) may download and edit it again.
-                name = str(body.get("name", "")).strip()[:120] or "Restaurant"
-                run = str(body.get("id", "")).strip()[:64]
-                if kind == "menucard" and run.startswith("edit-") and run[5:] in owner_slugs(owner["id"]):
-                    self.send_json_response({"success": True})      # their own published menu: not a new menu card
-                    return
-                if not run or not any(e["id"] == run for e in usage[kind]):
-                    if len(usage[kind]) >= limit:
-                        self.send_json_response({"success": False, "premium_required": True, "reasons": [kind],
-                                                 "used": [e["name"] for e in usage[kind]],
-                                                 "error": "The free plan includes one " + ("logo." if kind == "logo" else "menu card.")}, status=402)
-                        return
-                    usage[kind].append({"id": run, "name": name})
-                    STORE.set_owner_usage(owner["id"], usage)
-            self.send_json_response({"success": True})
+
+        # Send the logo / menu card / QR card to the owner's own WhatsApp (their login number).
+        # { kind: "logo"|"menucard"|"qr", image: "data:image/jpeg;base64,...", name?, id?, link? }
+        if path == "/api/whatsapp/send":
+            self.handle_whatsapp_send()
             return
 
         # Owner switches one dish of their live online menu on or off (e.g. sold out today)
@@ -906,6 +975,63 @@ class RestaurantStudioHandler(SimpleHTTPRequestHandler):
             owner = STORE.get_owner(STORE.create_owner_phone(phone))
         token = auth.start_session(STORE, owner["id"])
         self.send_json_response({"success": True, "isNew": is_new, **owner_info(self, owner)}, cookie=auth.session_cookie(self, token))
+
+    def handle_whatsapp_send(self):
+        length = int(self.headers.get("Content-Length", 0) or 0)
+        if length > WA_MAX_BYTES * 4 // 3 + 4096:          # base64 makes files a third bigger
+            self.send_json_response({"success": False, "error": "This picture is too big to send on WhatsApp."}, status=413)
+            return
+        try:
+            body = json.loads(self.rfile.read(length).decode("utf-8", errors="replace") or "{}")
+        except Exception:
+            self.send_json_response({"success": False, "error": "Bad request"}, status=400)
+            return
+        owner = self.require_owner()
+        if not owner:
+            return
+        if not whatsapp.is_configured():
+            self.send_json_response({"success": False, "error": "Sending to WhatsApp isn't set up yet."}, status=503)
+            return
+        phone = owner.get("phone") or ""
+        if not phone:
+            self.send_json_response({"success": False, "error": "Log in with your WhatsApp number to send files to it."}, status=400)
+            return
+        kind = str(body.get("kind", ""))
+        if kind not in ("logo", "menucard", "qr"):
+            self.send_json_response({"success": False, "error": "Unknown kind"}, status=400)
+            return
+        m = re.fullmatch(r"data:image/jpeg;base64,([A-Za-z0-9+/=]+)", str(body.get("image", "")))
+        try:
+            image = base64.b64decode(m.group(1), validate=True) if m else b""
+        except ValueError:
+            image = b""
+        if not image.startswith(b"\xff\xd8") or len(image) > WA_MAX_BYTES:
+            self.send_json_response({"success": False, "error": "Could not read the picture. Please try again."}, status=400)
+            return
+        if not wa_rate_ok(owner["id"]):
+            self.send_json_response({"success": False, "error": "You've sent a lot of files. Please wait an hour and try again."}, status=429)
+            return
+        name = str(body.get("name", "")).strip()[:120] or "your restaurant"
+        if kind in ("logo", "menucard"):
+            refusal = claim_made(owner, kind, name, body.get("id"))
+            if refusal:
+                self.send_json_response(refusal, status=402)
+                return
+        os.makedirs(WA_MEDIA_DIR, exist_ok=True)
+        wa_clean_old_media()
+        file_name = secrets.token_urlsafe(24) + ".jpg"
+        with open(os.path.join(WA_MEDIA_DIR, file_name), "wb") as f:
+            f.write(image)
+        base = public_base_url(self)
+        link = str(body.get("link", "")).strip()[:300]
+        label = {"logo": "logo", "menucard": "menu card", "qr": "QR code"}[kind]
+        ok, why = whatsapp.send_template(phone, f"{base}/wa-media/{file_name}",
+                                         {"name": name, "kind": label, "brand": "Gourmet Studio", "link": link or base})
+        if not ok:
+            print(f" WhatsApp send failed for {kind}: {why}")
+            self.send_json_response({"success": False, "error": "WhatsApp didn't accept the message. Please try again later."}, status=502)
+            return
+        self.send_json_response({"success": True, "phone": auth.pretty_phone(phone)})
 
     def send_json_response(self, data, status=200, cookie=None):
         self.send_response(status)

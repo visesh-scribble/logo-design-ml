@@ -2,13 +2,14 @@ import { Check, BookOpen, Smartphone, ShoppingBag, PenTool, Printer, Tv, FileSpr
 import { useStudio } from "../store.js";
 import { STEP_DEFS } from "../steps.js";
 import { selectedLogoInfo, interpretStyleWords } from "../../shared/brand.js";
-import { downloadSVG, downloadSVGasPNG, downloadSVGasJPG, downloadSVGasPDF, fileBase, downloadBriefPNG } from "../../shared/files.js";
+import { downloadSVG, downloadSVGasPNG, downloadSVGasJPG, downloadSVGasPDF, fileBase, downloadBriefPNG, svgToJpegDataUrl } from "../../shared/files.js";
+import WhatsAppButton from "./WhatsAppButton.jsx";
 import { Eyebrow } from "./WizardFooter.jsx";
 import { Svg } from "./ui.jsx";
 import { withFree, noteMade } from "./Account.jsx";
 import { useEffect } from "react";
 import { BoardStage, DownloadItem } from "./TabMenu.jsx";
-import { exportMenuPNG, exportMenuJPG, exportMenuPDF, exportMenuCSV, printMenu, toggleFullScreenBoard } from "./menuExport.js";
+import { exportMenuPNG, exportMenuJPG, exportMenuPDF, exportMenuCSV, printMenu, toggleFullScreenBoard, menuCardDataUrl } from "./menuExport.js";
 
 // One row of format buttons under a preview: PNG · JPG · PDF (· SVG)
 function Formats({ label, items }) {
@@ -86,12 +87,14 @@ export default function TabDownload() {
                   ["PDF", dlLogo(downloadSVGasPDF, "pdf")],
                   ["SVG", dlLogo(downloadSVG, "svg")]
                 ]} />
+                <WhatsAppButton kind="logo" makeImage={() => svgToJpegDataUrl(svg)} />
               </figure>
             )}
             {hasMenu && (
               <figure className="dlp-prev dlp-prev-menu">
                 <BoardStage stageClass="dlp-stage" />
                 <Formats label="menu" items={[["PNG", exportMenuPNG], ["JPG", exportMenuJPG], ["PDF", exportMenuPDF]]} />
+                <WhatsAppButton kind="menucard" makeImage={menuCardDataUrl} />
               </figure>
             )}
             {hasMenu && (

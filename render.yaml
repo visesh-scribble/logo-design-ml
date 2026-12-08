@@ -11,3 +11,13 @@ services:
         value: 3.12.7
       - key: MONGO_URL      # MongoDB Atlas connection string; set the value in Render > Environment
         sync: false
+      - key: PUBLIC_URL     # https://restaurant-studio.onrender.com (address WhatsApp fetches pictures from)
+        sync: false
+      - key: WHATSAPP_API_KEY   # Scribble & Connect chatbot API key; set the value in Render > Environment
+        sync: false
+      - key: WHATSAPP_TEMPLATE  # approved template name (default: sample_movie_ticket_confirmation)
+        sync: false
+      - key: WHATSAPP_TEMPLATE_LANG   # e.g. en (default: pt_BR for the sample)
+        sync: false
+      - key: WHATSAPP_TEMPLATE_FIELDS # what fills {{1}},{{2}}..: name,kind,brand,link (e.g. kind,name)
+        sync: false

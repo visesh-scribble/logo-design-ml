@@ -3,7 +3,8 @@ import { FileText, X, Edit3, Sparkles, Plus, QrCode, List, ToggleRight, Pencil, 
 import { useStudio, cleanMenu } from "../store.js";
 import { publishWithPremium } from "./menuExport.js";
 import { AuthForm, editPublishedMenu } from "./Account.jsx";
-import { parseRawTextLocally, qrDataUrl, downloadQrCard, fileBase } from "../../shared/files.js";
+import { parseRawTextLocally, qrDataUrl, downloadQrCard, qrCardCanvas, canvasToJpegDataUrl, fileBase } from "../../shared/files.js";
+import WhatsAppButton from "./WhatsAppButton.jsx";
 
 function ModalShell({ id, maxW, extra = "", children }) {
   const close = useStudio(s => s.closeModal);
@@ -294,6 +295,8 @@ export function QrMenuModal() {
         <button onClick={() => window.open(url, "_blank")} className="px-4 py-2 bg-white border border-[#d6d3cb] hover:bg-[#f5f4ef] text-[#1c1917] font-semibold rounded-xl text-xs">Open Link</button>
         <button onClick={download} className="px-4 py-2 bg-[#1c1917] hover:bg-[#292524] text-white font-bold rounded-xl text-xs shadow-sm">Download QR (PNG)</button>
       </div>
+      {qr && <WhatsAppButton kind="qr" link={url} label="Send QR to my WhatsApp"
+        makeImage={async () => canvasToJpegDataUrl(await qrCardCanvas({ qrUrl: qr, brand, title: "SCAN FOR MENU", lines: ["Point your phone camera at the code"] }))} />}
       </>}
     </ModalShell>
   );
