@@ -12,7 +12,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         index: resolve(__dirname, "index.html"),   // the studio wizard
-        m: resolve(__dirname, "m.html"),           // phone menu (also served as /<slug>.html)
+        m: resolve(__dirname, "m.html"),           // phone menu (also served as /<slug>)
         orders: resolve(__dirname, "orders.html")  // kitchen orders screen
       }
     }

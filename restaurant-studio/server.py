@@ -28,9 +28,11 @@ import auth
 
 # Menu published for the QR code / phone page (kept in memory while the server runs)
 PUBLISHED_MENU = {"data": None}
-# Every published menu by its page name, e.g. "spice-garden" -> served at /spice-garden.html
+# Every published menu by its link name, e.g. "spice-garden" -> served at /spice-garden
+# (one shared page, m.html, loads the menu for that name; old /spice-garden.html links redirect)
 PUBLISHED_BY_SLUG = {}
-RESERVED_PAGES = {"index", "m", "orders"}
+# App pages, folders and routes a menu link must never take over
+RESERVED_PAGES = {"index", "m", "orders", "api", "assets", "icons", "wa-media", "offline"}
 
 
 def slugify(name):
@@ -133,7 +135,8 @@ def owner_slugs(owner_id):
 def slug_taken(slug):
     """True when an online menu (anyone's, including your own other branch) or an app page already uses this link."""
     return (slug in MENU_OWNER or slug in PUBLISHED_BY_SLUG or slug in RESERVED_PAGES
-            or os.path.exists(os.path.join(PUBLIC_DIR, slug + ".html")))
+            or os.path.exists(os.path.join(PUBLIC_DIR, slug + ".html"))
+            or os.path.exists(os.path.join(PUBLIC_DIR, slug)))
 
 
 def suggest_slug(base):
@@ -239,7 +242,7 @@ def dish_count(data):
 
 def owner_info(handler, owner):
     base = public_base_url(handler)
-    rests = [{"slug": s, "name": ((PUBLISHED_BY_SLUG.get(s) or {}).get("brand") or {}).get("name", s), "url": f"{base}/{s}.html"}
+    rests = [{"slug": s, "name": ((PUBLISHED_BY_SLUG.get(s) or {}).get("brand") or {}).get("name", s), "url": f"{base}/{s}"}
              for s in sorted(owner_slugs(owner["id"]))]
     phone = owner.get("phone") or ""
     email = owner.get("email") or ""
@@ -300,6 +303,16 @@ class RestaurantStudioHandler(SimpleHTTPRequestHandler):
         elif not p.startswith("/api/"):
             self.send_header("Cache-Control", "no-cache")
         super().end_headers()
+
+    def send_menu_page(self):
+        """The one phone menu page (m.html), shared by every restaurant's link."""
+        with open(os.path.join(PUBLIC_DIR, "m.html"), "rb") as f:
+            body = f.read()
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
 
     def do_GET(self):
         url = urllib.parse.urlparse(self.path)
@@ -388,17 +401,21 @@ class RestaurantStudioHandler(SimpleHTTPRequestHandler):
             self.wfile.write(data)
             return
 
-        # /<hotel-name>.html -> the phone menu page for that published menu
+        # /<hotel-name> (or /<hotel-name>/) -> the shared phone menu page; it loads that menu by name
+        name = urllib.parse.unquote(path.strip("/"))
+        if name and "/" not in name and "." not in name and name in PUBLISHED_BY_SLUG \
+                and name not in RESERVED_PAGES and not os.path.exists(os.path.join(PUBLIC_DIR, name)):
+            self.send_menu_page()
+            return
+
+        # Old links /<hotel-name>.html (printed QR codes) -> permanent redirect to /<hotel-name>
         if path.endswith(".html"):
             slug = urllib.parse.unquote(path[1:-5])
             if slug in PUBLISHED_BY_SLUG and not os.path.exists(os.path.join(PUBLIC_DIR, slug + ".html")):
-                with open(os.path.join(PUBLIC_DIR, "m.html"), "rb") as f:
-                    body = f.read()
-                self.send_response(200)
-                self.send_header("Content-Type", "text/html; charset=utf-8")
-                self.send_header("Content-Length", str(len(body)))
+                self.send_response(301)
+                self.send_header("Location", "/" + urllib.parse.quote(slug) + ("?" + url.query if url.query else ""))
+                self.send_header("Content-Length", "0")
                 self.end_headers()
-                self.wfile.write(body)
                 return
 
         # Serve static files from PUBLIC_DIR
@@ -557,7 +574,7 @@ class RestaurantStudioHandler(SimpleHTTPRequestHandler):
                     MENU_OWNER[slug] = owner["id"]
                     PUBLISHED_MENU["data"] = data
                     PUBLISHED_BY_SLUG[slug] = data
-                self.send_json_response({"success": True, "slug": slug, "url": f"{public_base_url(self)}/{slug}.html"})
+                self.send_json_response({"success": True, "slug": slug, "url": f"{public_base_url(self)}/{slug}"})
             except Exception as e:
                 self.send_json_response({"success": False, "error": str(e)}, status=400)
             return

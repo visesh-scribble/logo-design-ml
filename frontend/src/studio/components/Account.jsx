@@ -404,14 +404,14 @@ export function PremiumModal() {
   );
 }
 
-// ---- "Your online menu link": every new online menu gets its own link, e.g. spice-garden-indiranagar.html ----
+// ---- "Your online menu link": every new online menu gets its own link, e.g. /spice-garden-indiranagar ----
 // Two restaurants with the same name can't share a link: the area/city tells them apart, and the server checks it.
 let linkPending = null;
 
 // Same rules as slugify() on the server: 'Spice Garden & Co.' -> 'spice-garden-co'
 export function slugify(text) {
   const s = String(text || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "menu";
-  return ["index", "m", "orders"].includes(s) ? s + "-menu" : s;
+  return ["index", "m", "orders", "api", "assets", "icons", "wa-media", "offline"].includes(s) ? s + "-menu" : s;
 }
 
 // Resolves with the chosen link; rejects with code LINK_CANCELLED when the pop-up is closed.
@@ -497,11 +497,10 @@ export function LinkModal() {
           <span aria-hidden="true">…/</span>
           <input id="lkLink" ref={inputRef} value={link} spellCheck={false} autoCapitalize="none"
             onChange={e => { setEdited(true); setLink(e.target.value.toLowerCase().replace(/\s+/g, "-")); }} />
-          <span aria-hidden="true">.html</span>
         </div>
         <p className={"lk-status " + check.state} aria-live="polite">
           {check.state === "checking" && "Checking…"}
-          {check.state === "ok" && <>✓ Available: <b>{clean}.html</b></>}
+          {check.state === "ok" && <>✓ Available: <b>/{clean}</b></>}
           {check.state === "taken" && <>✗ <b>{check.link}</b> is already used by another menu.</>}
           {check.state === "error" && "Could not check the link. Is the server running?"}
         </p>

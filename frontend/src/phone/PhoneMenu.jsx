@@ -6,8 +6,8 @@ import LinksPage from "./LinksPage.jsx";
 const num = p => { const n = parseFloat(String(p).replace(/,/g, "")); return isNaN(n) ? 0 : n; };
 const STATUS_TEXT = { new: "Order received", preparing: "Being prepared 👨‍🍳", ready: "Ready! 🎉", done: "Served — enjoy your meal!", cancelled: "Your order was cancelled. Please ask staff." };
 
-// Page name = hotel name, e.g. /spice-garden.html -> slug "spice-garden" (m.html = latest menu)
-const SLUG = decodeURIComponent(location.pathname.split("/").pop().replace(/\.html$/, ""));
+// Link name = hotel name, e.g. /spice-garden (or old /spice-garden.html) -> slug "spice-garden" (m.html = latest menu)
+const SLUG = decodeURIComponent((location.pathname.split("/").filter(Boolean).pop() || "").replace(/\.html$/, ""));
 
 // A photo for every dish: its own photo if it has one, else matched by the dish name, else the cuisine photo.
 const DISH_PHOTOS = [
