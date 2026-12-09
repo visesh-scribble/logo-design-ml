@@ -165,9 +165,11 @@ def owner_premium(owner):
     return bool(until) and until > datetime.now(timezone.utc).isoformat()
 
 
-def claim_made(owner, kind, name, run):
+def claim_made(owner, kind, name, run, check_only=False):
     """Free plan: one logo / one menu card per account. The same studio trip (run id) may download,
-    send and edit it again. Returns None when allowed, else the 402 'premium needed' answer."""
+    send and edit it again. Returns None when allowed, else the 402 'premium needed' answer.
+    check_only: only ask whether it is allowed, without using up the free one (WhatsApp checks first,
+    then claims once the message has really gone out)."""
     if owner_premium(owner):
         return None
     name = str(name or "").strip()[:120] or "Restaurant"
@@ -182,6 +184,8 @@ def claim_made(owner, kind, name, run):
         if len(usage[kind]) >= FREE_LIMITS[kind]:
             return {"success": False, "premium_required": True, "reasons": [kind], "used": [e["name"] for e in usage[kind]],
                     "error": "The free plan includes one " + ("logo." if kind == "logo" else "menu card.")}
+        if check_only:
+            return None
         usage[kind].append({"id": run, "name": name})
         STORE.set_owner_usage(owner["id"], usage)
     return None
@@ -191,20 +195,32 @@ def claim_made(owner, kind, name, run):
 WA_MEDIA_DIR = os.path.join(os.environ.get("DATA_DIR") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "data"), "wa-media")
 WA_MAX_BYTES = 5 * 1024 * 1024        # WhatsApp's image limit
 WA_KEEP_SECONDS = 24 * 3600
-WA_SENDS_PER_HOUR = 10
-_WA_SENDS = {}
+WA_SENDS_PER_HOUR = 10               # messages that went out
+WA_TRIES_PER_HOUR = 30               # all tries, failed ones too, so nobody can hammer the CRM
+_WA_SENDS = {}                       # owner id -> [(time, sent?)]
 _WA_LOCK = threading.Lock()
 
 
-def wa_rate_ok(owner_id):
+def wa_can_send(owner_id):
     now = time.time()
     with _WA_LOCK:
-        recent = [t for t in _WA_SENDS.get(owner_id, []) if now - t < 3600]
-        ok = len(recent) < WA_SENDS_PER_HOUR
-        if ok:
-            recent.append(now)
+        recent = [(t, sent) for t, sent in _WA_SENDS.get(owner_id, []) if now - t < 3600]
         _WA_SENDS[owner_id] = recent
-        return ok
+        return sum(1 for _, sent in recent if sent) < WA_SENDS_PER_HOUR and len(recent) < WA_TRIES_PER_HOUR
+
+
+def wa_note_send(owner_id, sent):
+    with _WA_LOCK:
+        _WA_SENDS.setdefault(owner_id, []).append((time.time(), bool(sent)))
+
+
+def mask_phone(phone):
+    """For logs: +91 98•••••210 (country code, first two and last three digits)."""
+    d = "".join(ch for ch in str(phone) if ch.isdigit())
+    if len(d) < 8:
+        return "+" + "•" * len(d)
+    cc, rest = (d[:-10], d[-10:]) if len(d) > 10 else ("", d)
+    return ("+" + cc + " " if cc else "") + rest[:2] + "•" * (len(rest) - 5) + rest[-3:]
 
 
 def wa_clean_old_media():
@@ -1014,12 +1030,13 @@ class RestaurantStudioHandler(SimpleHTTPRequestHandler):
         if not image.startswith(b"\xff\xd8") or len(image) > WA_MAX_BYTES:
             self.send_json_response({"success": False, "error": "Could not read the picture. Please try again."}, status=400)
             return
-        if not wa_rate_ok(owner["id"]):
+        if not wa_can_send(owner["id"]):
             self.send_json_response({"success": False, "error": "You've sent a lot of files. Please wait an hour and try again."}, status=429)
             return
         name = str(body.get("name", "")).strip()[:120] or "your restaurant"
         if kind in ("logo", "menucard"):
-            refusal = claim_made(owner, kind, name, body.get("id"))
+            # Only check here: the free logo / menu card is used up once the message has really gone out
+            refusal = claim_made(owner, kind, name, body.get("id"), check_only=True)
             if refusal:
                 self.send_json_response(refusal, status=402)
                 return
@@ -1033,18 +1050,24 @@ class RestaurantStudioHandler(SimpleHTTPRequestHandler):
         label = {"logo": "Logo", "menucard": "Menu card", "qr": "QR code"}[kind]
         greet = str(body.get("to_name", "")).strip()[:60] or name      # "Hello {{1}}": the person's name, else the restaurant
         ok, why = whatsapp.send_template(phone, f"{base}/wa-media/{file_name}",
-                                         {"name": greet, "kind": label, "brand": "Gourmet Studio",
+                                         {"name": greet, "kind": label, "brand": whatsapp.brand_name(),
                                           "link": link or "Not published yet"})
+        wa_note_send(owner["id"], ok)
         if not ok:
-            # stderr + flush: on Render, print() to stdout is held back and never shows in the logs
+            # The full reason goes to the server log only (stderr + flush: on Render, stdout is held back).
+            # The user gets a plain message; the number is masked in the log.
             note = "" if base.startswith("https://") else (
                 "\n   Note: WhatsApp can only fetch pictures from a public https address. On this computer, set "
                 "PUBLIC_URL to the live site or test on https://restaurant-studio.onrender.com")
-            print(f" WhatsApp send failed for {kind} to +{phone}: {why}\n   picture link sent: {base}/wa-media/{file_name}{note}",
+            print(f" WhatsApp send failed for {kind} to {mask_phone(phone)}: {why}\n   picture link sent: {base}/wa-media/{file_name}{note}",
                   file=sys.stderr, flush=True)
-            self.send_json_response({"success": False, "error": "WhatsApp didn't accept the message.",
-                                     "detail": why[:300]}, status=502)
+            slow = re.search(r"timed out|timeout|could not reach|couldn't connect|failed to connect|resolve host", why, re.I)
+            error = ("WhatsApp is slow to answer right now. Please try again in a few minutes." if slow
+                     else "We couldn't send this on WhatsApp right now. Please try again in a few minutes.")
+            self.send_json_response({"success": False, "error": error}, status=502)
             return
+        if kind in ("logo", "menucard"):
+            claim_made(owner, kind, name, body.get("id"))       # sent: now it counts as the free one
         self.send_json_response({"success": True, "phone": auth.pretty_phone(phone)})
 
     def send_json_response(self, data, status=200, cookie=None):

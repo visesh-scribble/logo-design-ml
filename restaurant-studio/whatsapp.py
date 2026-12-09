@@ -10,12 +10,16 @@ Settings (restaurant-studio/.env locally, Render > Environment when hosted):
   WHATSAPP_TEMPLATE_LANG    its language code, e.g. en or en_US
   WHATSAPP_TEMPLATE_FIELDS  what fills {{1}}, {{2}}, ... in order, from: name, kind, brand, link
                             e.g. "kind,name" -> {{1}} = "logo", {{2}} = "Spice Garden"
+  WHATSAPP_BRAND            the name in "Thank you, ..." at the end of the message (default Gourmet Studio)
 """
 import json
 import os
+import re
 import shutil
+import socket
 import subprocess
 import tempfile
+import time
 import urllib.error
 import urllib.request
 
@@ -28,6 +32,8 @@ API_URL = "https://premiumcrmback.scribbleandconnect.com/api/v1/chatbot/message"
 DEFAULT_TEMPLATE = "restaurant_menu_test"
 DEFAULT_LANG = "en"
 DEFAULT_FIELDS = "name,kind,link,brand"
+DEFAULT_BRAND = "Gourmet Studio"
+RETRY_WAIT = 2          # seconds before the one retry when the CRM could not be reached at all
 
 
 def api_token():
@@ -42,11 +48,21 @@ def is_configured():
     return bool(api_token())
 
 
+def brand_name():
+    return os.environ.get("WHATSAPP_BRAND", "").strip() or DEFAULT_BRAND
+
+
+def clean_text(value):
+    """WhatsApp refuses a text blank that is empty or has a line break, a tab or many spaces in a row
+    (error 132018): squeeze all white space to single spaces, cut to 200 characters, "-" if empty."""
+    text = re.sub(r"\s+", " ", str(value or "")).strip()[:200].strip()
+    return text or "-"
+
+
 def build_message(phone, image_url, values):
     """The JSON body the API expects. values: {"name", "kind", "brand", "link"} -> text blanks in template order."""
     fields = [f.strip() for f in (os.environ.get("WHATSAPP_TEMPLATE_FIELDS") or DEFAULT_FIELDS).split(",") if f.strip()]
-    # WhatsApp refuses an empty text blank, so a missing value becomes "-"
-    texts = [{"type": "text", "text": str(values.get(f) or "-")[:200]} for f in fields]
+    texts = [{"type": "text", "text": clean_text(values.get(f))} for f in fields]
     components = [{"type": "header", "parameters": [{"type": "image", "image": {"link": image_url}}]}]
     if texts:
         components.append({"type": "body", "parameters": texts})
@@ -61,6 +77,11 @@ def build_message(phone, image_url, values):
             "components": components,
         },
     }
+
+
+class NotReached(str):
+    """An error where nothing reached the CRM (address not found, connection refused), so one more
+    try cannot send the message twice. A timeout is NOT one of these: the CRM may have got it."""
 
 
 def _post_curl(body, headers):
@@ -86,7 +107,9 @@ def _post_curl(body, headers):
         except OSError:
             pass
     if p.returncode != 0:
-        return p.stderr.decode("utf-8", errors="replace").strip() or f"curl exit {p.returncode}"
+        err = p.stderr.decode("utf-8", errors="replace").strip() or f"curl exit {p.returncode}"
+        # curl 6: address not found, 7: could not connect. 28 (timeout) is not safe to repeat.
+        return NotReached(err) if p.returncode in (6, 7) else err
     text, _, code = p.stdout.decode("utf-8", errors="replace").rpartition("\n")
     return (int(code) if code.strip().isdigit() else 0), text
 
@@ -99,7 +122,11 @@ def _post_urllib(body, headers):
             return r.status, r.read(4000).decode("utf-8", errors="replace")
     except urllib.error.HTTPError as e:
         return e.code, e.read(500).decode("utf-8", errors="replace")
-    except (urllib.error.URLError, OSError) as e:
+    except urllib.error.URLError as e:
+        if isinstance(e.reason, (ConnectionRefusedError, socket.gaierror)):
+            return NotReached(str(e))
+        return str(e)
+    except OSError as e:
         return str(e)
 
 
@@ -112,9 +139,13 @@ def send_template(phone, image_url, values):
     # The CRM token (a JWT) goes in both usual places: x-api-key (as in the API's example) and Authorization: Bearer
     headers = {"x-api-key": key, "Authorization": "Bearer " + key, "Content-Type": "application/json"}
     # curl first (like the API's own example); Python's built-in sender only when curl isn't installed
-    result, via = _post_curl(body, headers), "curl"
-    if result is None:
-        result, via = _post_urllib(body, headers), "python"
+    for attempt in (1, 2):
+        result, via = _post_curl(body, headers), "curl"
+        if result is None:
+            result, via = _post_urllib(body, headers), "python"
+        if not (isinstance(result, NotReached) and attempt == 1):
+            break
+        time.sleep(RETRY_WAIT)          # a short network blip: one more try, nothing was sent yet
     if isinstance(result, str):
         return False, f"Could not reach the WhatsApp service ({via}): {result}"
     status, text = result
@@ -144,7 +175,7 @@ if __name__ == "__main__":
     from storage import load_env_file
     load_env_file()
     site = os.environ.get("PUBLIC_URL", "").strip().rstrip("/") or "https://restaurant-studio.onrender.com"
-    values = {"name": "Spice Garden", "kind": "logo", "brand": "Gourmet Studio", "link": site + "/spice-garden.html"}
+    values = {"name": "Spice Garden", "kind": "logo", "brand": brand_name(), "link": site + "/spice-garden.html"}
     image = site + "/wa-test.jpg"
     if len(sys.argv) >= 3 and sys.argv[1] == "--send":
         digits = "".join(ch for ch in sys.argv[2] if ch.isdigit())

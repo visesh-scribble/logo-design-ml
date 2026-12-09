@@ -27,8 +27,8 @@ export async function sendToWhatsApp(kind, makeImage, { link = "", to = "", toNa
     ({ status, res } = await post(body));
   }
   if (status === 401) { useStudio.setState({ owner: null }); return { ok: false, text: "Please log in again." }; }
-  // detail: the WhatsApp service's own reason (e.g. "HTTP 401 ..."), shown so problems can be fixed
-  if (!res.success) return { ok: false, text: (res.error || "Could not send. Please try again.") + (res.detail ? " Reason: " + res.detail : "") };
+  // Plain words only: the technical reason is in the server log
+  if (!res.success) return { ok: false, text: res.error || "Could not send. Please try again." };
   getMe().then(me => { if (me) useStudio.setState({ owner: me }); });   // fresh free-plan counts
   return { ok: true, text: `Sent to ${res.phone}` };
 }
@@ -97,8 +97,9 @@ export function WhatsAppSendPanel({ items, menuLink }) {
       let r;
       try { r = await sendToWhatsApp(it.kind, () => it.makeImage(link), { link, to, toName: toName.trim() }); }
       catch (err) { r = { ok: false, text: err.message || "Could not send." }; }
-      // Problems that stop every send (not set up, bad number, ...) show once, under the list
-      const stopAll = !r.ok && /set up|log in|valid WhatsApp|wait an hour/i.test(r.text);
+      // Problems that stop every send (not set up, bad number, WhatsApp down, ...) show once, under the list,
+      // so nobody waits a minute per item for the same answer
+      const stopAll = !r.ok && /set up|log in|valid WhatsApp|wait an hour|try again in a few minutes/i.test(r.text);
       setStatus(s => ({ ...s, [it.kind]: stopAll ? { ok: false, text: "Not sent" } : r }));
       if (stopAll) { setError(r.text); break; }
     }
