@@ -1845,36 +1845,90 @@ html{background:var(--paper)}
 [data-theme="dark"] .ocr-left.out{color:#fde68a;background:rgba(245,158,11,.14)}
 [data-theme="dark"] .ocr-left.on{color:#e8cf9f;background:rgba(201,166,107,.16)}
 
-/* "Send to my WhatsApp" (downloads page, QR pop-up) */
+/* "Send to my WhatsApp" (QR pop-up): same brand button as the rest of the studio */
 .wa-send{display:flex;flex-direction:column;align-items:stretch;gap:.3rem;padding:.6rem .9rem .7rem;background:var(--surface);border-top:1px solid var(--line)}
 #qrMenuModal .wa-send{padding:0;border:0;background:none}
-.wa-btn{display:inline-flex;align-items:center;justify-content:center;gap:.45rem;min-height:44px;padding:.55rem 1rem;border:0;border-radius:999px;background:#1f9d55;color:#fff;font:700 .82rem var(--font-ui);cursor:pointer;transition:background .15s}
-.wa-btn:hover{background:#17803f}
-.wa-btn:focus-visible{outline:2px solid #17803f;outline-offset:2px}
+.wa-btn{display:inline-flex;align-items:center;justify-content:center;gap:.45rem;min-height:44px;padding:.6rem 1.1rem;border:0;border-radius:var(--r-btn);background:var(--accent);color:var(--on-accent);font:600 .85rem var(--font-ui);cursor:pointer;transition:background .15s}
+.wa-btn:hover{background:var(--accent-hover)}
+.wa-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .wa-btn:disabled{opacity:.7;cursor:wait}
 .wa-btn svg{width:17px;height:17px}
-.wa-msg{margin:0;min-height:1em;font-size:.74rem;color:#b91c1c;text-align:center}
+.wa-msg{margin:0;min-height:1em;font-size:.78rem;color:#A42323;text-align:center}
 .wa-msg:empty{display:none}
-.wa-msg.ok{color:#15803d;font-weight:700}
-@media print{.wa-send{display:none!important}}
+.wa-msg.ok{color:var(--ok);font-weight:700}
+@media print{.wa-send,.wa-panel{display:none!important}}
 
-/* Downloads page: "Send to WhatsApp" box (number + what to send) */
-.wa-panel{display:grid;gap:.55rem;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:1rem 1.1rem}
-.wa-panel h2{display:flex;align-items:center;gap:.45rem;font-size:.98rem;font-weight:600;margin:0}
-.wa-panel h2 svg{width:18px;height:18px;color:#1f9d55}
-.wa-panel-sub{margin:0 0 .2rem;font-size:.8rem;color:var(--muted,#78716c)}
-.wa-label{font-size:.76rem;font-weight:700;color:var(--ink);padding:0}
-.wa-input{width:100%;min-height:44px;padding:.55rem .8rem;border:1px solid var(--line-2);border-radius:10px;background:var(--surface-2);color:var(--ink);font:500 .95rem var(--font-ui)}
-.wa-input:focus{outline:2px solid #1f9d55;outline-offset:1px;border-color:#1f9d55}
-.wa-items{display:grid;gap:.15rem;margin:0;padding:0;border:0;min-width:0}
-.wa-item{display:flex;align-items:center;gap:.6rem;min-height:40px;font-size:.88rem;color:var(--ink);cursor:pointer}
-.wa-item input{width:18px;height:18px;accent-color:#1f9d55;flex:none}
-.wa-item-txt{flex:1}
-.wa-item-st{display:inline-flex;align-items:center;gap:.25rem;font-size:.74rem;color:var(--muted,#78716c);text-align:right}
-.wa-item-st.ok{color:#15803d;font-weight:700}
-.wa-item-st.bad{color:#b91c1c}
-.wa-item-st svg{width:14px;height:14px}
-.wa-panel .wa-msg{text-align:left}
-.wa-item{flex-wrap:wrap}
-.wa-item-st.bad{flex-basis:100%;padding-left:calc(18px + .6rem);text-align:left;overflow-wrap:anywhere}
-.wa-hint{font-weight:400;color:var(--muted,#78716c)}
+/* Downloads page: "Send to WhatsApp" card (name + number, tiles for what to send, one button) */
+.wa-panel{display:grid;gap:1.1rem;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:1.15rem 1.2rem 1.25rem}
+.wa-head{display:flex;align-items:flex-start;gap:.8rem}
+.wa-badge{width:40px;height:40px;flex:none;border-radius:50%;background:#25D366;color:#fff;display:flex;align-items:center;justify-content:center}
+.wa-badge svg{width:21px;height:21px}
+.wa-panel h2{margin:0;font-family:var(--font-display);font-weight:500;font-size:1.3rem;line-height:1.2;color:var(--ink)}
+.wa-panel-sub{margin:.2rem 0 0;font-size:.82rem;line-height:1.45;color:var(--muted)}
+.wa-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.8rem}
+.wa-field{display:grid;gap:.4rem;align-content:start}
+.wa-label{display:block;font-size:.8rem;font-weight:700;color:var(--ink-2);padding:0}
+.wa-hint{font-weight:400;color:var(--muted)}
+.wa-input{width:100%;min-height:48px;padding:.7rem .85rem;border:1px solid var(--line-2);border-radius:12px;background:var(--surface);color:var(--ink);font:500 16px/1.2 var(--font-ui);transition:border-color .15s,box-shadow .15s}
+.wa-input:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.wa-input:disabled{opacity:.7}
+.wa-items{margin:0;padding:0;border:0;min-width:0}
+.wa-items legend{padding:0 0 .5rem}
+.wa-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:.6rem}
+.wa-tile{position:relative;display:flex;flex-direction:column;align-items:center;gap:.5rem;padding:.9rem .6rem .8rem;border:1.5px solid var(--line-2);border-radius:12px;background:var(--surface);color:var(--ink);text-align:center;cursor:pointer;transition:border-color .15s,background .15s}
+.wa-tile:hover{border-color:var(--accent)}
+.wa-tile.on{border-color:var(--accent);background:var(--accent-soft)}
+.wa-tile:has(.wa-check:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
+.wa-items:disabled .wa-tile{cursor:default}
+.wa-check{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.wa-tick{position:absolute;top:8px;right:8px;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--line-2);background:var(--surface);color:var(--on-accent);display:flex;align-items:center;justify-content:center;transition:background .15s,border-color .15s}
+.wa-tick svg{width:13px;height:13px;stroke-width:3;opacity:0}
+.wa-tile.on .wa-tick{background:var(--accent);border-color:var(--accent)}
+.wa-tile.on .wa-tick svg{opacity:1}
+.wa-thumb{width:56px;height:56px;flex:none;border-radius:10px;overflow:hidden;background:var(--surface-2);color:var(--accent);display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow-1)}
+.wa-thumb svg{width:26px;height:26px}
+.wa-thumb-svg svg{display:block;width:100%;height:100%}
+.wa-tile-txt{font-size:.85rem;font-weight:600;line-height:1.25}
+.wa-pill{display:inline-flex;align-items:center;gap:.3rem;padding:.2rem .6rem;border-radius:999px;font-size:.72rem;font-weight:700;line-height:1.3;white-space:nowrap}
+.wa-pill svg{width:12px;height:12px;stroke-width:3}
+.wa-pill.wait{background:var(--surface-2);color:var(--ink-2)}
+.wa-pill.ok{background:var(--accent);color:var(--on-accent)}
+.wa-pill.bad{background:#FBECEC;color:#A42323}
+.wa-spin{display:inline-block;width:12px;height:12px;flex:none;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:wa-spin .8s linear infinite}
+@keyframes wa-spin{to{transform:rotate(360deg)}}
+.wa-note{display:grid;gap:.25rem;padding:.65rem .85rem;border-radius:10px;background:#FBECEC;color:#8F1D1D;font-size:.82rem;line-height:1.45}
+.wa-note p{margin:0}
+.wa-submit{width:100%;justify-content:center;min-height:48px}
+.wa-submit svg{width:18px;height:18px}
+.wa-submit:disabled{opacity:.8;cursor:wait}
+.wa-done{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:.4rem .8rem;padding:.95rem 1rem;border-radius:12px;background:var(--accent-soft)}
+.wa-done-ico{width:40px;height:40px;border-radius:50%;background:var(--accent);color:var(--on-accent);display:flex;align-items:center;justify-content:center}
+.wa-done-ico svg{width:20px;height:20px;stroke-width:3}
+.wa-done-txt b{display:block;font-size:.98rem;color:var(--ink)}
+.wa-done-txt small{display:block;margin-top:.15rem;font-size:.82rem;line-height:1.45;color:var(--ink-2)}
+.wa-again{grid-column:2;justify-self:start;min-height:44px;padding:0;border:0;background:none;color:var(--accent);font:600 .86rem var(--font-ui);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.wa-again:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+[data-theme="dark"] .wa-pill.bad,[data-theme="dark"] .wa-note{background:rgba(239,83,80,.14);color:#F4B4B2}
+@media (max-width:520px){
+  .wa-tiles{grid-template-columns:1fr}
+  .wa-tile{flex-direction:row;text-align:left;padding:.6rem 2.6rem .6rem .6rem;min-height:64px}
+  .wa-tile .wa-tick{top:50%;transform:translateY(-50%);right:12px}
+  .wa-thumb{width:44px;height:44px}
+  .wa-thumb svg{width:22px;height:22px}
+  .wa-thumb-svg svg{width:100%;height:100%}
+  .wa-tile-txt{flex:1}
+  .wa-panel{padding:1rem}
+}
+
+/* Downloads page: "You have created" list and the dashboard button under the WhatsApp card */
+.made h2{font-family:var(--font-display);font-weight:500;font-size:1.3rem;line-height:1.2;margin:0 0 .35rem;color:var(--ink)}
+.made ul{gap:0}
+.made li{padding:.6rem 0}
+.made li + li{border-top:1px solid var(--line)}
+.made-check{width:22px;height:22px;border-radius:50%;background:var(--accent);color:var(--on-accent);display:flex;align-items:center;justify-content:center}
+.made-check svg{width:13px;height:13px;stroke-width:3}
+.made{border-radius:14px;padding:1.1rem 1.2rem .6rem}
+/* Second button after "Send on WhatsApp": outlined, so the page has one main green button */
+.dash-go{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;width:100%;min-height:48px;padding:.8rem 1.4rem;border:1.5px solid var(--accent);border-radius:var(--r-btn);background:var(--surface);color:var(--accent);font:600 .875rem var(--font-ui);letter-spacing:.01em;cursor:pointer;transition:background .15s}
+.dash-go:hover{background:var(--accent-soft)}
+.dash-go:focus-visible{outline:2px solid var(--accent);outline-offset:2px}

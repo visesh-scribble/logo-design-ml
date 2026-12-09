@@ -1,7 +1,7 @@
 // Service worker: makes Gourmet Studio and Gourmet Orders installable, and keeps them opening when offline.
 // Pages are always fetched fresh first (so a new deploy shows at once); the saved copy is only used offline.
 // API calls, WhatsApp pictures, uploads and other websites are never touched.
-const VERSION = "v1";
+const VERSION = "v2";
 const CACHE = "gs-" + VERSION;
 const PRESAVE = ["/", "/orders.html", "/offline.html", "/icons/icon-192.png", "/icons/icon-512.png"];
 

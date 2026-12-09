@@ -1,4 +1,4 @@
-import { Check, BookOpen, Smartphone, ShoppingBag, PenTool, Printer, Tv, FileSpreadsheet, FileText, Download } from "lucide-react";
+import { Check, BookOpen, Smartphone, ShoppingBag, PenTool, Printer, Tv, FileSpreadsheet, FileText, Download, QrCode } from "lucide-react";
 import { useStudio } from "../store.js";
 import { STEP_DEFS } from "../steps.js";
 import { selectedLogoInfo, interpretStyleWords } from "../../shared/brand.js";
@@ -53,9 +53,9 @@ export default function TabDownload() {
   const live = s.editingSlug && (s.owner?.restaurants || []).find(r => r.slug === s.editingSlug);
   const wantsOnline = live || ((g.onlinemenu || g.onlineorder) && hasMenu);
   const waItems = [
-    g.logo && { kind: "logo", label: "Logo", makeImage: () => svgToJpegDataUrl(svg) },
-    g.menucard && hasMenu && { kind: "menucard", label: "Menu card", makeImage: menuCardDataUrl },
-    wantsOnline && { kind: "qr", label: "QR code + online menu link", needsLink: true, makeImage: async link => canvasToJpegDataUrl(
+    g.logo && { kind: "logo", label: "Logo", thumb: svg, makeImage: () => svgToJpegDataUrl(svg) },
+    g.menucard && hasMenu && { kind: "menucard", label: "Menu card", Icon: BookOpen, makeImage: menuCardDataUrl },
+    wantsOnline && { kind: "qr", label: "QR code + menu link", short: "QR code", Icon: QrCode, needsLink: true, makeImage: async link => canvasToJpegDataUrl(
       await qrCardCanvas({ qrUrl: await qrDataUrl(link, { width: 400, dark: "#1c1917" }), brand: s.brand,
         title: "SCAN FOR MENU", lines: ["Point your phone camera at the code"] })) }
   ].filter(Boolean);
@@ -122,7 +122,7 @@ export default function TabDownload() {
         <div className="dlp-groups">
           {made.length > 0 && (
             <section className="made" aria-labelledby="madeHead">
-              <h2 id="madeHead">You have created:</h2>
+              <h2 id="madeHead">You have created</h2>
               <ul>
                 {made.map(([Icon, title, sub]) => (
                   <li key={title}>
@@ -144,7 +144,7 @@ export default function TabDownload() {
 
           <WhatsAppSendPanel items={waItems} menuLink={menuLink} />
 
-          <button type="button" className="btn-next dash-go" onClick={s.openDashboard}>Go to your dashboard →</button>
+          <button type="button" className="dash-go" onClick={s.openDashboard}>Go to your dashboard →</button>
         </div>
       </div>
     </div>
