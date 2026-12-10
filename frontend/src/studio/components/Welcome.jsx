@@ -2,11 +2,10 @@
 // Nobody reaches the studio without logging in. After login the studio opens on "Select everything you want to create".
 import { useEffect, useRef, useState } from "react";
 import {
-  MessageCircle, ArrowLeft, CheckCircle2, Coffee, Pizza, Sandwich, IceCreamCone, ShoppingBag,
+  MessageCircle, ArrowLeft, CheckCircle2, Coffee, ShoppingBag,
   ChefHat, Laptop, BookOpen, UtensilsCrossed, Tablet
 } from "lucide-react";
 import { useStudio } from "../store.js";
-import { GOAL_OPTIONS } from "./GoalPicker.jsx";
 import { sendOtp, verifyOtp } from "../../shared/auth.js";
 
 const Brandmark = () => (
@@ -167,110 +166,40 @@ function WhatsAppLogin() {
   );
 }
 
-// Slide 1 rows: same labels and icons as the goal picker. The last one is paid.
-const OFFERS = GOAL_OPTIONS.map(([key, label, sub, Icon]) => ({
-  key, Icon, sub,
-  label: key === "onlineorder" ? "Online Orders" : label,
-  paid: key === "onlineorder"
-}));
-
-const PHONE_MENU = [["Coffee", Coffee], ["Pizza", Pizza], ["Burger", Sandwich], ["Ice Cream", IceCreamCone]];
-
-// Phone showing an online menu (slide 1)
-function MenuPhone() {
-  return (
-    <div className="gp-phone" aria-hidden="true">
-      <span className="gp-notch" />
-      <p className="gp-phone-head">Our Menu</p>
-      <ul>
-        {PHONE_MENU.map(([t, Icon]) => <li key={t}><span><Icon /></span>{t}</li>)}
-      </ul>
-      <span className="gp-phone-btn"><ShoppingBag />Order Now</span>
-    </div>
-  );
-}
-
-const CafeBadge = () => (
-  <span className="gp-badge" aria-hidden="true"><Coffee /><small>Your</small>Smart Cafe</span>
-);
-
 const HOW = [
   { lead: "Create your", key: "Logo.", art: [Laptop, Coffee] },
   { lead: "Create your", key: "Menu.", art: [BookOpen, UtensilsCrossed] },
   { lead: "Print or live the menu and", key: "take orders.", art: [Tablet, ShoppingBag] }
 ];
 
-// Page 1. On phones the two posters are slides you swipe through (the page itself never scrolls);
-// on larger screens they sit side by side.
+// Page 1: one poster ("Make your Smart Cafe in 3 Steps") and Get Started.
 function Intro({ onStart }) {
-  const slidesRef = useRef(null);
-  const [active, setActive] = useState(0);
-  const onScroll = e => {
-    const el = e.currentTarget;
-    if (el.clientWidth) setActive(Math.round(el.scrollLeft / el.clientWidth));
-  };
-  const goTo = i => {
-    const el = slidesRef.current;
-    if (!el) return;
-    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    el.scrollTo({ left: i * el.clientWidth, behavior: reduce ? "auto" : "smooth" });
-  };
-
   return (
     <div className="wl wl-home">
       <header className="wl-bar"><div className="brandmark"><Brandmark />Gourmet Studio</div></header>
       <main className="wl-main wl-intro">
-        <div className="wl-slides" ref={slidesRef} onScroll={onScroll}>
-          <section className="wl-slide gp gp-offer" aria-labelledby="gpOfferTitle">
-            <header className="gp-head">
-              <h1 id="gpOfferTitle" className="gp-title">Go Digital <span className="gp-ribbon">Grow Your Business!</span></h1>
-              <CafeBadge />
-            </header>
-            <div className="gp-offer-body">
-              <MenuPhone />
-              <ul className="gp-rows">
-                {OFFERS.map(({ key, Icon, label, sub, paid }) => (
-                  <li key={key} className="gp-row">
-                    <span className="gp-ico"><Icon aria-hidden="true" /></span>
-                    <span className="gp-txt"><b>{label}</b><small>{sub}</small></span>
-                    {paid
-                      ? <span className="gp-seal paid"><b>₹100</b><small>/Month</small></span>
-                      : <span className="gp-seal"><b>3</b><small>Free</small></span>}
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <p className="gp-foot">Simple · Smart · Powerful</p>
-          </section>
-          <section className="wl-slide gp gp-how" aria-labelledby="gpHowTitle">
-            <header className="gp-head gp-head-how">
-              <ChefHat className="gp-hat" aria-hidden="true" />
-              <h2 id="gpHowTitle" className="gp-title gp-title-how">
-                <span className="gp-make">Make your</span>
-                <span className="gp-big">Smart Cafe</span>
-                <span className="gp-ribbon">in 3 Steps.</span>
-              </h2>
-              <p className="gp-tag">Simple • Fast • Smart</p>
-              <span className="gp-cup" aria-hidden="true"><Coffee /></span>
-            </header>
-            <ol className="gp-steps">
-              {HOW.map(({ lead, key, art: [A, B] }, i) => (
-                <li key={key} className="gp-step">
-                  <span className="gp-num">{i + 1}</span>
-                  <span className="gp-step-txt">{lead} <b>{key}</b></span>
-                  <span className="gp-art" aria-hidden="true"><A /><B /></span>
-                </li>
-              ))}
-            </ol>
-            <p className="gp-foot">Go Digital. Grow Your Business!</p>
-          </section>
-        </div>
-        <div className="wl-dots">
-          {[0, 1].map(i => (
-            <button key={i} type="button" className={i === active ? "on" : ""} aria-label={`Slide ${i + 1}`}
-              aria-current={i === active ? "true" : undefined} onClick={() => goTo(i)} />
-          ))}
-        </div>
+        <section className="gp gp-how" aria-labelledby="gpHowTitle">
+          <header className="gp-head gp-head-how">
+            <ChefHat className="gp-hat" aria-hidden="true" />
+            <h1 id="gpHowTitle" className="gp-title gp-title-how">
+              <span className="gp-make">Make your</span>
+              <span className="gp-big">Smart Cafe</span>
+              <span className="gp-ribbon">in 3 Steps.</span>
+            </h1>
+            <p className="gp-tag">Simple • Fast • Smart</p>
+            <span className="gp-cup" aria-hidden="true"><Coffee /></span>
+          </header>
+          <ol className="gp-steps">
+            {HOW.map(({ lead, key, art: [A, B] }, i) => (
+              <li key={key} className="gp-step">
+                <span className="gp-num">{i + 1}</span>
+                <span className="gp-step-txt">{lead} <b>{key}</b></span>
+                <span className="gp-art" aria-hidden="true"><A /><B /></span>
+              </li>
+            ))}
+          </ol>
+          <p className="gp-foot">Go Digital. Grow Your Business!</p>
+        </section>
         <button type="button" className="btn-next wl-start" onClick={onStart}>Get Started →</button>
       </main>
     </div>
