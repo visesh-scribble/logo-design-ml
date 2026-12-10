@@ -27,7 +27,7 @@ function WhatsAppLogin() {
   const send = async e => {
     e?.preventDefault();
     const digits = phone.replace(/\D/g, "");
-    if (digits.length < 10) { setErr("Please enter your 10-digit WhatsApp number."); return; }
+    if (digits.length !== 10) { setErr("Please enter your 10-digit WhatsApp number."); return; }
     setBusy(true); setErr("");
     try {
       const res = await sendOtp(digits);
@@ -53,8 +53,13 @@ function WhatsAppLogin() {
       <label htmlFor="wlPhone" className="wl-lab">Your WhatsApp number</label>
       <div className="wl-phone">
         <span aria-hidden="true">+91</span>
-        <input id="wlPhone" ref={phoneRef} type="tel" inputMode="numeric" autoComplete="tel-national" maxLength={14}
-          placeholder="98765 43210" value={phone} onChange={e => { setPhone(e.target.value.replace(/[^\d ]/g, "")); setErr(""); }} />
+        <input id="wlPhone" ref={phoneRef} type="tel" inputMode="numeric" autoComplete="tel-national"
+          placeholder="9876543210" value={phone} onChange={e => {
+            let d = e.target.value.replace(/\D/g, "");
+            // a pasted "+91 98765 43210" or "098765 43210" keeps just the 10-digit number
+            if (d.length > 10 && (d.startsWith("91") || d.startsWith("0"))) d = d.slice(-10);
+            setPhone(d.slice(0, 10)); setErr("");
+          }} />
       </div>
       <p className="wl-err" role="alert">{err}</p>
       <button type="submit" className="btn-next wl-btn" disabled={busy}>
