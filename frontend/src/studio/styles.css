@@ -542,7 +542,9 @@ body {
 .ms-zoom button:hover{border-color:var(--ink)}
 .ms-zoom span{font-size:.78rem;font-weight:700;min-width:44px;text-align:center}
 .ms-zoom .ms-fit{padding:0 .65rem;font-size:.75rem}
-.ms-stage{padding:clamp(1rem,2.5vw,2rem);overflow:auto;background-image:radial-gradient(#D8D8D2 1px,transparent 1px);background-size:20px 20px}
+/* Fitted boards: always keep room for the scrollbar. Otherwise a scrollbar appearing narrows the box, the fit zoom
+   drops a step, the scrollbar goes away, the zoom rises again... and the board shakes non-stop. */
+.ms-stage{padding:clamp(1rem,2.5vw,2rem);overflow:auto;scrollbar-gutter:stable;background-image:radial-gradient(#D8D8D2 1px,transparent 1px);background-size:20px 20px}
 #menuZoom{display:flex;justify-content:center}
 
 .ms-btn:focus-visible,.ms-tab:focus-visible,.ms-tpl:focus-visible,.ms-seg button:focus-visible,.ms-row:focus-visible,.ms-zoom button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -1072,7 +1074,7 @@ textarea.ms-field{resize:vertical;font-family:var(--font-ui)}
 .dlp-prev-logo{background:var(--surface-2)}
 .dlp-logo{width:min(200px,60%);aspect-ratio:1;margin:1.25rem auto;border-radius:14px;overflow:hidden;box-shadow:var(--shadow-2)}
 .dlp-logo svg{display:block;width:100%;height:100%}
-.dlp-stage{padding:14px;background:var(--surface-2);max-height:620px;overflow:auto}
+.dlp-stage{padding:14px;background:var(--surface-2);max-height:620px;overflow:auto;scrollbar-gutter:stable}
 .dlp-groups{display:grid;gap:1rem;min-width:0}
 .dlp-group{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:1rem 1rem 1.05rem}
 .dlp-group-head{display:flex;align-items:baseline;justify-content:space-between;gap:.25rem 1rem;flex-wrap:wrap;margin-bottom:.8rem}
@@ -1394,7 +1396,7 @@ html{background:var(--paper)}
 .mst-full-bar b{display:block;font-size:1rem}
 .mst-full-bar small{display:block;font-size:.75rem;opacity:.7}
 .mst-full-bar .scm-close{color:#fff;background:rgba(255,255,255,.12)}
-.mst-full-body{flex:1;overflow:auto;padding:0 1rem;display:flex;flex-direction:column;justify-content:safe center}
+.mst-full-body{flex:1;overflow:auto;scrollbar-gutter:stable;padding:0 1rem;display:flex;flex-direction:column;justify-content:safe center}
 .mst-full-board{width:100%;max-width:896px;margin:0 auto;flex:none}
 .mst-full-foot{display:flex;align-items:center;justify-content:center;gap:.8rem;padding:.8rem 1rem calc(.8rem + env(safe-area-inset-bottom))}
 .mst-nav{width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;font-size:1.6rem;line-height:1;cursor:pointer}
