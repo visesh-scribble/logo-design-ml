@@ -4,7 +4,7 @@ import { useStudio } from "../store.js";
 import { STEP_DEFS } from "../steps.js";
 import { MY_LOGO_DEFAULTS, buildCustomLogoSVG, whiteToTransparent, readImageFile, paletteFromImage, interpretStyleWords } from "../../shared/brand.js";
 import WizardFooter, { Eyebrow } from "./WizardFooter.jsx";
-import { Svg, useMediaQuery } from "./ui.jsx";
+import { Svg, useMediaQuery, PosterTitle } from "./ui.jsx";
 
 // Live "what we understood" chips for reference notes / typed style
 export function UnderstoodChips({ text, palette }) {
@@ -271,7 +271,7 @@ export default function TabMyLogo() {
     <div id="tab-mylogo" className="animate-fade-in">
       <div className="page-head">
         <Eyebrow />
-        <h1 id="myTitle" className="display page-title">{def.title}</h1>
+        <h1 id="myTitle" className="display page-title"><PosterTitle text={def.title} /></h1>
         <p id="mySubtitle" className="q-sub">{def.sub}</p>
       </div>
       {def.sub2 === "ask" && <AskLogo />}

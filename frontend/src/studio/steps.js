@@ -4,20 +4,20 @@
 //                              └ no:                    design > logos ─┘
 // No logo goal: goals > name > design (colours only) > tagline > [menu steps] > download
 export const STEP_DEFS = {
-  goals:    { panel: "goals", title: "Select everything you want to create", sub: "Pick one or more. We'll only ask what's needed.", phase: "Start" },
-  name:     { panel: "q", q: 1, title: "What is your restaurant / cafe name?", sub: "This name goes on every logo and menu.", phase: "Brand" },
-  haslogo:  { panel: "mylogo", sub2: "ask", title: "Do you already have a logo?", sub: "Upload yours, share one you like, or let us create one for you.", phase: "Logo" },
-  upload:   { panel: "mylogo", sub2: "upload", title: "Upload your logo", sub: "Choose the image file of your current logo.", phase: "Logo" },
-  modify:   { panel: "mylogo", sub2: "modify", title: "Adjust your logo", sub: "Change anything you like. The preview updates as you go.", phase: "Logo" },
-  reference:{ panel: "mylogo", sub2: "reference", title: "Share your logo reference", sub: "Upload a logo you like and tell us what you want in yours. We'll use its colours and your words.", phase: "Logo" },
-  design:   { panel: "design", title: "Choose your logo", sub: "Pick a colour theme and a logo style, or describe the style you want in your own words.", phase: "Style" },
-  logos:    { panel: "logos", title: "Choose your logo", sub: "Here are your generated logos. Select one.", phase: "Logo" },
-  tagline:  { panel: "q", q: 2, title: "Add a tagline or motto", sub: "A short line under the name. You can leave it empty.", phase: "Brand" },
-  hasmenu:  { panel: "menuask", sub2: "has", title: "Do you have a menu or a sample reference?", sub: "Upload your own menu, or start from one of our sample menus.", phase: "Menu" },
-  menuupload: { panel: "menuask", sub2: "upload", title: "Upload your menu", sub: "Choose your menu file, or paste the menu as text.", phase: "Menu" },
-  menusample: { panel: "menuask", sub2: "sample", title: "Pick a starting menu", sub: "Choose one to start from. You can edit every dish and price on the next screen.", phase: "Menu" },
-  menustyle: { panel: "menustyle", title: "Pick your menu style", sub: "Tap a design to see it big, then use it.", phase: "Menu" },
-  menu:     { panel: "menu", title: "Design your menu board", sub: "Pick a theme, layout and colours. Click any dish or price to edit it.", phase: "Menu" },
+  goals:    { panel: "goals", title: "What would you like to create?", sub: "Choose one or more. We'll only ask what's needed.", phase: "Start" },
+  name:     { panel: "q", q: 1, title: "What's your restaurant called?", sub: "This name appears on your logo and menus.", phase: "Brand" },
+  haslogo:  { panel: "mylogo", sub2: "ask", title: "Do you have a logo?", sub: "Upload yours, share one you like, or let us design one.", phase: "Logo" },
+  upload:   { panel: "mylogo", sub2: "upload", title: "Upload your logo", sub: "PNG, JPG or SVG.", phase: "Logo" },
+  modify:   { panel: "mylogo", sub2: "modify", title: "Adjust your logo", sub: "Changes appear in the preview as you go.", phase: "Logo" },
+  reference:{ panel: "mylogo", sub2: "reference", title: "Share a logo you like", sub: "We'll use its colours and your notes.", phase: "Logo" },
+  design:   { panel: "design", title: "Choose a logo style", sub: "Pick colours and a style, or describe what you want.", phase: "Style" },
+  logos:    { panel: "logos", title: "Choose your logo", sub: "Select the one you like best.", phase: "Logo" },
+  tagline:  { panel: "q", q: 2, title: "Add a tagline", sub: "A short line under your name. Optional.", phase: "Brand" },
+  hasmenu:  { panel: "menuask", sub2: "has", title: "Do you have a menu?", sub: "Upload your menu or start from a sample.", phase: "Menu" },
+  menuupload: { panel: "menuask", sub2: "upload", title: "Upload your menu", sub: "A photo, PDF or Excel file, or paste the text.", phase: "Menu" },
+  menusample: { panel: "menuask", sub2: "sample", title: "Choose a starting menu", sub: "You can edit every dish and price next.", phase: "Menu" },
+  menustyle: { panel: "menustyle", title: "Choose a menu design", sub: "Tap a design to preview it.", phase: "Menu" },
+  menu:     { panel: "menu", title: "Design your menu", sub: "Click any dish or price to edit it.", phase: "Menu" },
   download: { panel: "download", title: "Your files are ready", sub: "Download, print or share everything you made.", phase: "Download" }
 };
 
@@ -54,8 +54,8 @@ export function nextLabel(key, s) {
   const flow = wizFlow(s);
   const next = flow[flow.indexOf(key) + 1];
   return !next ? "Start over"
-    : next === "download" ? "Show my files →"
-    : key === "design" && next === "logos" ? "Create my logos →"
-    : key === "modify" ? "Use this logo →"
-    : "Next →";
+    : next === "download" ? "Show my files"
+    : key === "design" && next === "logos" ? "Create logos"
+    : key === "modify" ? "Use this logo"
+    : "Continue";
 }

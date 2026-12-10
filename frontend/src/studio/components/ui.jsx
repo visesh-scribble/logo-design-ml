@@ -6,6 +6,13 @@ export function Svg({ markup, className, style, id }) {
   return <div id={id} className={className} style={style} dangerouslySetInnerHTML={{ __html: markup || "" }} />;
 }
 
+// Page title in the poster style: the last word is shown in yellow (like "Smart Cafe" on the poster).
+export function PosterTitle({ text }) {
+  const m = /^(.*\s)(\S+?)([?!.]?)$/.exec(text || "");
+  if (!m) return text;
+  return <>{m[1]}<span className="title-hi">{m[2]}</span>{m[3]}</>;
+}
+
 export function useMediaQuery(q) {
   const [on, setOn] = useState(() => window.matchMedia(q).matches);
   useEffect(() => {

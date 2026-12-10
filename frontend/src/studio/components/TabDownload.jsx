@@ -5,7 +5,7 @@ import { selectedLogoInfo, interpretStyleWords } from "../../shared/brand.js";
 import { downloadSVG, downloadSVGasPNG, downloadSVGasJPG, downloadSVGasPDF, fileBase, downloadBriefPNG, svgToJpegDataUrl, qrDataUrl, qrCardCanvas, canvasToJpegDataUrl } from "../../shared/files.js";
 import { WhatsAppSendPanel } from "./WhatsAppButton.jsx";
 import { Eyebrow } from "./WizardFooter.jsx";
-import { Svg } from "./ui.jsx";
+import { Svg, PosterTitle } from "./ui.jsx";
 import { withFree, noteMade } from "./Account.jsx";
 import { useEffect } from "react";
 import { BoardStage, DownloadItem } from "./TabMenu.jsx";
@@ -84,7 +84,7 @@ export default function TabDownload() {
     <div id="tab-download" className="animate-fade-in">
       <div className="page-head">
         <Eyebrow />
-        <h1 className="display page-title">{def.title}</h1>
+        <h1 className="display page-title"><PosterTitle text={def.title} /></h1>
         <p className="q-sub">{def.sub}</p>
       </div>
 
@@ -144,7 +144,7 @@ export default function TabDownload() {
 
           <WhatsAppSendPanel items={waItems} menuLink={menuLink} />
 
-          <button type="button" className="dash-go" onClick={s.openDashboard}>Go to your dashboard →</button>
+          <button type="button" className="dash-go" onClick={s.openDashboard}>Go to your dashboard</button>
         </div>
       </div>
     </div>

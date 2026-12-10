@@ -272,7 +272,7 @@ export default function Showcase({ slides }) {
     onClick: () => setOpen(kind),
     onKeyDown: e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setOpen(kind); } }
   });
-  const More = () => <em className="sc-more" aria-hidden="true">See samples →</em>;
+  const More = () => <em className="sc-more" aria-hidden="true">See samples</em>;
 
   const cards = [
     /* 1. Logo */
@@ -309,7 +309,7 @@ export default function Showcase({ slides }) {
       {cards.map((card, n) => (
         <section key={card.key} className="gs-slide gs-sample" aria-label={"Sample " + (n + 1) + " of " + cards.length}>
           <div className="studio-card q-shell sc">
-            <p className="sc-eyebrow">What you'll create · {n + 1}/{cards.length}</p>
+            <p className="sc-eyebrow">What you'll create ({n + 1} of {cards.length})</p>
             {card}
             <p className="sc-lead">Tap the card to see samples.</p>
           </div>

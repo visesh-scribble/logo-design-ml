@@ -6,7 +6,7 @@ import { STEP_DEFS } from "../steps.js";
 import { Eyebrow } from "./WizardFooter.jsx";
 import { MenuBoardPreview } from "./MenuBoard.jsx";
 import { MENU_TEMPLATES } from "./TabMenu.jsx";
-import { useFitZoom, BOARD_WIDTH } from "./ui.jsx";
+import { useFitZoom, BOARD_WIDTH, PosterTitle } from "./ui.jsx";
 
 // "PICK YOUR MENU STYLE": every menu design drawn with the owner's own dishes, logo and name, on one page.
 // Tap a design to see it full screen, then "Use this style" opens the editor with it.
@@ -101,7 +101,7 @@ function FullScreen({ index, states, onClose, onUse, onMove }) {
       </div>
       <div className="mst-full-foot">
         <button type="button" className="mst-nav" onClick={() => onMove(-1)} aria-label="Previous design">&#8249;</button>
-        <button type="button" className="btn-next" onClick={() => onUse(key)}>Use this style →</button>
+        <button type="button" className="btn-next" onClick={() => onUse(key)}>Use this style</button>
         <button type="button" className="mst-nav" onClick={() => onMove(1)} aria-label="Next design">&#8250;</button>
       </div>
     </div>,
@@ -123,7 +123,7 @@ export default function TabMenuStyle() {
     <div id="tab-menustyle" className="animate-fade-in">
       <div className="page-head">
         <Eyebrow />
-        <h1 className="display page-title">{def.title}</h1>
+        <h1 className="display page-title"><PosterTitle text={def.title} /></h1>
         <p className="q-sub">{def.sub}</p>
       </div>
 

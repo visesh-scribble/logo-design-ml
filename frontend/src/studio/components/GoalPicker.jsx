@@ -19,7 +19,7 @@ export default function GoalPicker({ big = false }) {
     && ((owner.usage || {})[key] || []).length >= ((owner.limits || {})[key] ?? 3);
   return (
     <div className={"goal-pick" + (big ? " goal-pick-big" : "")}>
-      <p className={"goal-pick-q" + (big ? " sr-only" : "")} id="goalPickLabel">Select everything you want to create <span>Pick one or more</span></p>
+      <p className={"goal-pick-q" + (big ? " sr-only" : "")} id="goalPickLabel">What would you like to create? <span>Pick one or more</span></p>
       <div className="goal-grid" role="group" aria-labelledby="goalPickLabel">
         {GOAL_OPTIONS.map(([key, label, sub, Icon, badge]) => {
           const on = !!goals[key];
@@ -27,8 +27,13 @@ export default function GoalPicker({ big = false }) {
             <button key={key} type="button" id={"goal-" + key} role="checkbox" aria-checked={on ? "true" : "false"}
               className={"goal-chip" + (on ? " on" : "")} onClick={() => toggleGoal(key)}>
               <span className="goal-ico"><Icon aria-hidden="true" /></span>
-              <span className="goal-txt"><b>{label}</b><small>{sub}</small>{badge && <span className={"goal-badge" + (premium ? " on" : "")}>{premium ? "Premium · active" : badge}</span>}
-                {used(key) && <span className="goal-badge">{(owner.limits || {})[key] ?? 3} free used · Premium</span>}</span>
+              <span className="goal-txt"><b>{label}</b><small>{sub}</small></span>
+              {/* Price on the right: Free while free uses are left, the monthly price for the paid one */}
+              {badge
+                ? <span className={"goal-pill" + (premium ? "" : " paid")}>{premium ? "Premium active" : "₹100/month"}</span>
+                : used(key)
+                  ? <span className="goal-pill used">{(owner.limits || {})[key] ?? 3} free used</span>
+                  : !premium && <span className="goal-pill">Free</span>}
               <span className="goal-check" aria-hidden="true">{on && <Check />}</span>
             </button>
           );

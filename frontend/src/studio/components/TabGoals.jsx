@@ -4,7 +4,7 @@ import { STEP_DEFS } from "../steps.js";
 import WizardFooter, { Eyebrow } from "./WizardFooter.jsx";
 import GoalPicker from "./GoalPicker.jsx";
 import Showcase from "./Showcase.jsx";
-import { useMediaQuery } from "./ui.jsx";
+import { useMediaQuery, PosterTitle } from "./ui.jsx";
 
 // FIRST SCREEN: what do you want to create? The wizard only asks for what is picked here.
 export default function TabGoals() {
@@ -15,7 +15,7 @@ export default function TabGoals() {
     <div className="q-head">
       <div>
         <Eyebrow />
-        <h1 className="display q-title">{def.title}</h1>
+        <h1 className="display q-title"><PosterTitle text={def.title} /></h1>
         <p className="q-sub">{def.sub}</p>
       </div>
     </div>
@@ -79,7 +79,7 @@ function PhoneSlides({ head }) {
             {head}
             <GoalPicker big />
             <WizardFooter inline />
-            {count > 1 && <button type="button" className="gs-hint" onClick={() => goTo(1)}>Swipe to see samples →</button>}
+            {count > 1 && <button type="button" className="gs-hint" onClick={() => goTo(1)}>Swipe to see samples</button>}
           </div>
         </section>
         <Showcase slides />

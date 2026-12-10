@@ -1,6 +1,7 @@
 import { LayoutList, SkipForward, Upload, BookOpen, Camera } from "lucide-react";
 import { useStudio } from "../store.js";
 import { STEP_DEFS } from "../steps.js";
+import { PosterTitle } from "./ui.jsx";
 import WizardFooter, { Eyebrow } from "./WizardFooter.jsx";
 import { handleMenuFiles } from "./menuFiles.js";
 
@@ -73,7 +74,7 @@ export default function TabMenuAsk() {
     <div id="tab-menuask" className="animate-fade-in">
       <div className="page-head">
         <Eyebrow />
-        <h1 id="maTitle" className="display page-title">{def.title}</h1>
+        <h1 id="maTitle" className="display page-title"><PosterTitle text={def.title} /></h1>
         <p id="maSubtitle" className="q-sub">{def.sub}</p>
       </div>
 

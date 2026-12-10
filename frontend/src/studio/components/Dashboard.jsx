@@ -1,6 +1,7 @@
 import { ChefHat, Upload } from "lucide-react";
 import { useStudio } from "../store.js";
 import { hasMenuGoal } from "../steps.js";
+import { PosterTitle } from "./ui.jsx";
 
 // DASHBOARD: opened from "Go to your dashboard" on the files page (or the account menu).
 // Publish / QR for the menu just made, and the orders screen. The editor menu starts as a sample, so it is
@@ -14,7 +15,7 @@ export default function Dashboard() {
     <div id="tab-dashboard" className="animate-fade-in">
       <div className="page-head">
         <p className="eyebrow">Dashboard</p>
-        <h1 className="display page-title">Your dashboard</h1>
+        <h1 className="display page-title"><PosterTitle text="Your dashboard" /></h1>
         <p className="q-sub">Your online menu QR code and your orders.</p>
       </div>
 
@@ -38,7 +39,7 @@ export default function Dashboard() {
         </section>
       </div>
 
-      <button type="button" className="btn-text dash-back" onClick={s.closeDashboard}>{s.step === "download" ? "← Back to my files" : "← Back"}</button>
+      <button type="button" className="btn-text dash-back" onClick={s.closeDashboard}>{s.step === "download" ? "Back to my files" : "Back"}</button>
     </div>
   );
 }

@@ -7,7 +7,7 @@ import { BASE_LOGOS } from "../../shared/logos.js";
 import { VARIANTS_PER_STYLE, VARIANT_NAMES, variantSVG, stripNum, selectedLogoInfo } from "../../shared/brand.js";
 import { downloadSVG, downloadSVGasPNG, fileBase } from "../../shared/files.js";
 import WizardFooter, { Eyebrow } from "./WizardFooter.jsx";
-import { Coverflow, Svg, useMediaQuery } from "./ui.jsx";
+import { Coverflow, Svg, useMediaQuery, PosterTitle } from "./ui.jsx";
 import { withFree } from "./Account.jsx";
 
 const INPUT = "w-full bg-[#fbfaf7] border border-[#d6d3cb] focus:border-[#c2410c] focus:bg-white focus:ring-1 focus:ring-[#c2410c] text-[#1c1917] rounded-xl px-3.5 py-2 text-sm transition";
@@ -28,8 +28,8 @@ function BrandQuestion({ q }) {
   const inputs = useStudio(s => s.inputs);
   const setInput = useStudio(s => s.setInput);
   const fields = {
-    1: ["name", "inputBrandName", "Restaurant or Brand Name", "e.g. Bella Roma, Fire & Oak", " font-semibold"],
-    2: ["tagline", "inputTagline", "Tagline or Motto", "e.g. Wood-Fired & Handcrafted", ""],
+    1: ["name", "inputBrandName", "Restaurant name", "e.g. Spice Garden", " font-semibold"],
+    2: ["tagline", "inputTagline", "Tagline", "e.g. Fresh food, honest prices", ""],
     3: ["estYear", "inputEstYear", "Established or Heritage Badge", "e.g. EST. 2024, Made with Love", ""]
   };
   const [field, id, label, placeholder, extra] = fields[q];
@@ -88,7 +88,7 @@ function LogoFullScreen({ v, svg, selected, onClose, onMove, onChoose, onSVG, on
       </div>
       <div className="mst-full-foot">
         <button type="button" className="mst-nav" onClick={() => onMove(-1)} aria-label="Previous logo">&#8249;</button>
-        <button type="button" className="btn-next" onClick={onChoose}>Choose this logo →</button>
+        <button type="button" className="btn-next" onClick={onChoose}>Choose this logo</button>
         <button type="button" className="mst-nav" onClick={() => onMove(1)} aria-label="Next logo">&#8250;</button>
       </div>
     </div>,
@@ -195,7 +195,7 @@ export default function TabLogos() {
         <div className="q-head">
           <div>
             <Eyebrow />
-            <h1 className="display q-title"><span id="wizTitle">{def.title}</span></h1>
+            <h1 className="display q-title"><span id="wizTitle"><PosterTitle text={def.title} /></span></h1>
             <p className="q-sub"><span id="wizSubtitle">{def.sub}</span></p>
           </div>
           <div id="wizHeaderBtns" className={def.panel === "logos" ? "flex items-center space-x-2.5" : "items-center space-x-2.5 hidden"}>

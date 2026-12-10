@@ -338,7 +338,7 @@ export function CelebrateModal() {
         <div className="cel-emoji" aria-hidden="true">🎉</div>
         <h2 id="celTitle" className="cel-title">Your menu is ready!</h2>
         <p className="cel-sub">{name}'s menu looks great. Download it, print it or share it on the next screen.</p>
-        <button ref={btnRef} type="button" className="btn-next" onClick={dismiss}>See my files →</button>
+        <button ref={btnRef} type="button" className="btn-next" onClick={dismiss}>See my files</button>
       </div>
     </div>
   );

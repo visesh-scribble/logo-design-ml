@@ -11,7 +11,7 @@ import { Eyebrow } from "./WizardFooter.jsx";
 import MenuBoard from "./MenuBoard.jsx";
 import { handleMenuFiles } from "./menuFiles.js";
 import { toggleFullScreenBoard } from "./menuExport.js";
-import { useMediaQuery, useFitZoom, BOARD_WIDTH } from "./ui.jsx";
+import { useMediaQuery, useFitZoom, BOARD_WIDTH, PosterTitle } from "./ui.jsx";
 
 export const MENU_TEMPLATES = [
   ["infographic", "Dish cards", "Photos and recipes", "#fff7ed", "#c2410c"],
@@ -319,7 +319,7 @@ export default function TabMenu() {
       <div className="ms-head no-print">
         <div className="ms-head-txt">
           <Eyebrow />
-          <h1 id="menuTitle" className="display page-title">{def.title}</h1>
+          <h1 id="menuTitle" className="display page-title"><PosterTitle text={def.title} /></h1>
           <p id="menuSub" className="q-sub">{def.sub}</p>
         </div>
         <div className="ms-head-tools">

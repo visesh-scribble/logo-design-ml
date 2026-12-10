@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Palette, Shapes, PenLine, X } from "lucide-react";
-import { useMediaQuery } from "./ui.jsx";
+import { useMediaQuery, PosterTitle } from "./ui.jsx";
 import { useStudio } from "../store.js";
 import { STEP_DEFS } from "../steps.js";
 import { BASE_LOGOS } from "../../shared/logos.js";
@@ -52,7 +52,7 @@ function StylePreview({ i, brand, selected, onClose, onMove, onUse }) {
       </div>
       <div className="mst-full-foot">
         <button type="button" className="mst-nav" onClick={() => onMove(-1)} aria-label="Previous style">&#8249;</button>
-        <button type="button" className="btn-next" onClick={onUse}>Use this style →</button>
+        <button type="button" className="btn-next" onClick={onUse}>Use this style</button>
         <button type="button" className="mst-nav" onClick={() => onMove(1)} aria-label="Next style">&#8250;</button>
       </div>
     </div>,
@@ -145,7 +145,7 @@ export default function TabDesign() {
     <div id="tab-design" className="animate-fade-in">
       <div className="page-head">
         <Eyebrow />
-        <h1 className="display page-title">{logo ? def.title : "Pick your colour theme"}</h1>
+        <h1 className="display page-title"><PosterTitle text={logo ? def.title : "Choose your colours"} /></h1>
         <p className="q-sub">{logo ? def.sub : "These colours are used on your menu."}</p>
       </div>
 

@@ -57,7 +57,7 @@ function AppBar() {
           <div id="wizProgSegs" className="segs">
             {flow.map((_, i) => <i key={i} className={i < n - 1 ? "done" : i === n - 1 ? "cur" : ""} />)}
           </div>
-          <div className="stepper-meta"><span id="wizProgLabel">Step {n} of {flow.length}</span><i className="sep" /><span id="wizProgPhase">{def.phase}</span></div>
+          <div className="stepper-meta"><span id="wizProgLabel">Step {n} of {flow.length}</span><span id="wizProgPhase" className="sr-only">{def.phase}</span></div>
         </div>
         <div className="active-brand">
           <AccountButton />
@@ -110,6 +110,7 @@ function Studio() {
         {def.panel === "menu" && <TabMenu />}
         {def.panel === "download" && <TabDownload />}
         </>}
+        <p className="poster-tag" aria-hidden="true">Go Digital. Grow Your Business!</p>
       </main>
       {/* On short question screens the Back / Next buttons sit right under the input (rendered by the tab);
           on the big work screens they stay in the sticky bottom bar. */}
