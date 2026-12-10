@@ -232,8 +232,13 @@ class EndpointTests(unittest.TestCase):
         self.answer = (True, "")
         self.assertEqual(self.send(kind="logo", id="run-1")[0], 200)
         self.assertEqual(self.logos_used(), 1)
-        # a second, different logo on the free plan needs premium
-        self.assertEqual(self.send(kind="logo", id="run-2", name="Other Cafe")[0], 402)
+        # the free plan has 3 logos: the 2nd and 3rd are fine, a 4th needs premium
+        self.assertEqual(self.send(kind="logo", id="run-2", name="Other Cafe")[0], 200)
+        self.assertEqual(self.send(kind="logo", id="run-3", name="Third Cafe")[0], 200)
+        self.assertEqual(self.logos_used(), 3)
+        status, res = self.send(kind="logo", id="run-4", name="Fourth Cafe")
+        self.assertEqual(status, 402)
+        self.assertIn("3 logos", res.get("error", ""))
 
     def test_friendly_error_and_masked_log(self):
         self.login("9000000104")

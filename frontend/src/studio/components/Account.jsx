@@ -271,7 +271,7 @@ function cancelled() {
   return e;
 }
 
-// Free plan: 1 logo, 1 menu card (per restaurant name) and 3 menu photo readings.
+// Free plan: 3 logos, 3 menu cards (per restaurant name) and 3 menu photo readings.
 // Asks the server before a download / photo reading; when the free plan is used up it opens the Premium pop-up.
 // Resolves when allowed (or premium was activated); rejects with PREMIUM_CANCELLED otherwise.
 export async function requireFree(kind, name = "", undo = false) {
@@ -302,7 +302,7 @@ export async function noteMade(kinds) {
   getMe().then(me => { if (me) useStudio.setState({ owner: me }); });
 }
 
-// Free plan: one logo, one menu card and one online menu per account (WhatsApp number).
+// Free plan: 3 logos, 3 menu cards and 3 online menus per account (WhatsApp number).
 // Which of the picked goals are already used up? -> [{ kind, names }]
 const CREATE_KINDS = ["logo", "menucard", "onlinemenu"];
 export function usedUp(goals) {
@@ -310,12 +310,12 @@ export function usedUp(goals) {
   if (!owner || owner.premium) return [];
   const usage = owner.usage || {}, limits = owner.limits || {};
   return CREATE_KINDS.filter(k => goals[k] || (k === "onlinemenu" && goals.onlineorder))
-    .filter(k => (usage[k] || []).length >= (limits[k] ?? 1))
+    .filter(k => (usage[k] || []).length >= (limits[k] ?? 3))
     .map(k => ({ kind: k, names: (usage[k] || []).map(e => e.name).filter(Boolean) }));
 }
 export const KIND_LABEL = { logo: "logo", menucard: "menu card", onlinemenu: "online menu" };
 
-// Before a new logo / menu card / online menu is started: when the free one is used up, ask for premium.
+// Before a new logo / menu card / online menu is started: when the free ones are used up, ask for premium.
 // Resolves true to go on, false when the Premium pop-up was closed.
 export async function checkCreate(goals) {
   const used = usedUp(goals);
@@ -350,6 +350,8 @@ export function PremiumModal() {
   const onlyOrdering = reasons.length === 1 && reasons[0] === "ordering";
   // used: names for every reason ([...]) or per reason ({ logo: [...], menucard: [...] })
   const usedFor = k => (Array.isArray(ask?.used) ? ask.used : (ask?.used || {})[k] || []).join(", ");
+  const limits = useStudio(s => s.owner?.limits) || {};
+  const freeN = k => limits[k] ?? 3;
 
   useEffect(() => {
     btnRef.current?.focus();
@@ -379,9 +381,9 @@ export function PremiumModal() {
           <ul className="pm-why">
             {reasons.includes("dishes") && <li>Your menu has <b>{ask.dishes} dishes</b>. The free plan allows up to {ask.limit || 20} on the online menu.</li>}
             {reasons.includes("ordering") && <li><b>Online ordering</b> is a premium feature.</li>}
-            {reasons.includes("onlinemenu") && <li>The free plan includes <b>1 online menu</b>{usedFor("onlinemenu") ? <> and you already have <b>{usedFor("onlinemenu")}</b></> : ""}. Updating it stays free.</li>}
-            {reasons.includes("logo") && <li>The free plan includes <b>1 logo</b>{usedFor("logo") ? <> and you already made one for <b>{usedFor("logo")}</b></> : ""}.</li>}
-            {reasons.includes("menucard") && <li>The free plan includes <b>1 menu card</b>{usedFor("menucard") ? <> and you already made one for <b>{usedFor("menucard")}</b></> : ""}.</li>}
+            {reasons.includes("onlinemenu") && <li>The free plan includes <b>{freeN("onlinemenu")} online menus</b>{usedFor("onlinemenu") ? <> and you already have <b>{usedFor("onlinemenu")}</b></> : ""}. Updating them stays free.</li>}
+            {reasons.includes("logo") && <li>The free plan includes <b>{freeN("logo")} logos</b>{usedFor("logo") ? <> and you already made them for <b>{usedFor("logo")}</b></> : ""}.</li>}
+            {reasons.includes("menucard") && <li>The free plan includes <b>{freeN("menucard")} menu cards</b>{usedFor("menucard") ? <> and you already made them for <b>{usedFor("menucard")}</b></> : ""}.</li>}
             {reasons.includes("ocr") && <li>You've used your <b>{ask.limit || 3} free menu photo readings</b>.</li>}
           </ul>
         )}

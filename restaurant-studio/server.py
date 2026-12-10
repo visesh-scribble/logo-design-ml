@@ -151,8 +151,8 @@ def suggest_slug(base):
 # Premium plan (₹100/month): needed for more than FREE_DISH_LIMIT dishes online, and for online ordering
 FREE_DISH_LIMIT = 20
 PLAN_DAYS = 30
-# Free plan: one logo, one menu card (each tied to a restaurant name), one online menu, 3 menu photo readings
-FREE_LIMITS = {"logo": 1, "menucard": 1, "onlinemenu": 1, "ocr": 3}
+# Free plan: 3 logos, 3 menu cards (each tied to a restaurant name), 3 online menus, 3 menu photo readings
+FREE_LIMITS = {"logo": 3, "menucard": 3, "onlinemenu": 3, "ocr": 3}
 
 
 def owner_usage(owner):
@@ -169,9 +169,9 @@ def owner_premium(owner):
 
 
 def claim_made(owner, kind, name, run, check_only=False):
-    """Free plan: one logo / one menu card per account. The same studio trip (run id) may download,
+    """Free plan: FREE_LIMITS logos / menu cards per account (3 each). The same studio trip (run id) may download,
     send and edit it again. Returns None when allowed, else the 402 'premium needed' answer.
-    check_only: only ask whether it is allowed, without using up the free one (WhatsApp checks first,
+    check_only: only ask whether it is allowed, without using up a free one (WhatsApp checks first,
     then claims once the message has really gone out)."""
     if owner_premium(owner):
         return None
@@ -186,7 +186,7 @@ def claim_made(owner, kind, name, run, check_only=False):
             return None
         if len(usage[kind]) >= FREE_LIMITS[kind]:
             return {"success": False, "premium_required": True, "reasons": [kind], "used": [e["name"] for e in usage[kind]],
-                    "error": "The free plan includes one " + ("logo." if kind == "logo" else "menu card.")}
+                    "error": "The free plan includes %d %s." % (FREE_LIMITS[kind], "logos" if kind == "logo" else "menu cards")}
         if check_only:
             return None
         usage[kind].append({"id": run, "name": name})
@@ -545,7 +545,7 @@ class RestaurantStudioHandler(SimpleHTTPRequestHandler):
                     reasons.append("dishes")
                 if ((data.get("menu") or {}).get("ordering")) is not False:   # the phone menu treats a missing flag as ordering on
                     reasons.append("ordering")
-                # One online menu is free: updating it is fine, a second new link needs premium
+                # 3 online menus are free: updating one is fine, a 4th new link needs premium
                 mine = owner_slugs(owner["id"])
                 keep_slug = str(data.get("slug", "") or "")
                 if keep_slug not in mine and len(mine) >= FREE_LIMITS["onlinemenu"]:
@@ -1084,7 +1084,7 @@ class RestaurantStudioHandler(SimpleHTTPRequestHandler):
             self.send_json_response({"success": False, "error": error}, status=502)
             return
         if kind in ("logo", "menucard"):
-            claim_made(owner, kind, name, body.get("id"))       # sent: now it counts as the free one
+            claim_made(owner, kind, name, body.get("id"))       # sent: now it counts as one of the free ones
         self.send_json_response({"success": True, "phone": auth.pretty_phone(phone)})
 
     def send_json_response(self, data, status=200, cookie=None):

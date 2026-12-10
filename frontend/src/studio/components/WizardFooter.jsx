@@ -8,13 +8,13 @@ export default function WizardFooter({ inline }) {
   const n = wizFlow(s).indexOf(s.step) + 1;
   const ref = useRef(null);
   // No Next button: choice screens, the downloads page, and the logo style screen (styles are chosen in their pop-up)
-  // Step 1: the free plan has one logo, one menu card and one online menu per account.
+  // Step 1: the free plan has 3 logos, 3 menu cards and 3 online menus per account.
   // Starting another one opens the Premium pop-up first.
   const next = async () => {
     if (s.step !== "goals") return s.nextStep();
-    const used = usedUp(s.goals).map(u => KIND_LABEL[u.kind]);
+    const used = usedUp(s.goals).map(u => KIND_LABEL[u.kind] + "s");
     if (await checkCreate(s.goals)) s.nextStep();
-    else s.setError(`Your free ${used.join(" and ")} ${used.length > 1 ? "are" : "is"} already made. Go Premium to make another, or untick ${used.length > 1 ? "them" : "it"}.`);
+    else s.setError(`Your 3 free ${used.join(" and ")} are already made. Go Premium to make more, or untick ${used.length > 1 ? "them" : "it"}.`);
   };
   const hideNext = CHOICE_STEPS.includes(s.step) || s.step === "download" || (s.step === "design" && s.goals.logo);
   // The sticky footer's real height (it changes with screen size and error messages);

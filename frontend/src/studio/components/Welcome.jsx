@@ -1,8 +1,12 @@
 // FIRST PAGE: "Logo & Menu Designer" + log in with a WhatsApp number and OTP.
 // Nobody reaches the studio without logging in. After login the studio opens on "Select everything you want to create".
 import { useEffect, useRef, useState } from "react";
-import { MessageCircle, ArrowLeft, CheckCircle2 } from "lucide-react";
+import {
+  MessageCircle, ArrowLeft, CheckCircle2, Coffee, Pizza, Sandwich, IceCreamCone, ShoppingBag,
+  ChefHat, Laptop, BookOpen, UtensilsCrossed, Tablet
+} from "lucide-react";
 import { useStudio } from "../store.js";
+import { GOAL_OPTIONS } from "./GoalPicker.jsx";
 import { sendOtp, verifyOtp } from "../../shared/auth.js";
 
 const Brandmark = () => (
@@ -163,29 +167,41 @@ function WhatsAppLogin() {
   );
 }
 
-const STEPS = ["Design your logo", "Add your menu", "Share your QR & take orders"];
+// Slide 1 rows: same labels and icons as the goal picker. The last one is paid.
+const OFFERS = GOAL_OPTIONS.map(([key, label, sub, Icon]) => ({
+  key, Icon, sub,
+  label: key === "onlineorder" ? "Online Orders" : label,
+  paid: key === "onlineorder"
+}));
 
-// Phone mockup: a live online menu with a "New order" toast
-function PhoneMock() {
+const PHONE_MENU = [["Coffee", Coffee], ["Pizza", Pizza], ["Burger", Sandwich], ["Ice Cream", IceCreamCone]];
+
+// Phone showing an online menu (slide 1)
+function MenuPhone() {
   return (
-    <div className="wl-mock" aria-hidden="true">
-      <div className="wl-mock-phone">
-        <span className="wl-mock-notch" />
-        <div className="wl-mock-toast">
-          <CheckCircle2 />
-          <span><b>New order · Table 4</b><small>Paid via UPI · ₹1,240</small></span>
-        </div>
-        <div className="wl-mock-bar"><b>Today's specials</b><i /></div>
-        <div className="wl-mock-tiles">
-          <span className="t1" /><span className="t2" /><span className="t3" /><span className="t4" />
-        </div>
-      </div>
+    <div className="gp-phone" aria-hidden="true">
+      <span className="gp-notch" />
+      <p className="gp-phone-head">Our Menu</p>
+      <ul>
+        {PHONE_MENU.map(([t, Icon]) => <li key={t}><span><Icon /></span>{t}</li>)}
+      </ul>
+      <span className="gp-phone-btn"><ShoppingBag />Order Now</span>
     </div>
   );
 }
 
-// Page 1. On phones the three parts are slides you swipe through (the page itself never scrolls);
-// on larger screens they sit together: title on top, the 3 steps and the phone side by side.
+const CafeBadge = () => (
+  <span className="gp-badge" aria-hidden="true"><Coffee /><small>Your</small>Smart Cafe</span>
+);
+
+const HOW = [
+  { lead: "Create your", key: "Logo.", art: [Laptop, Coffee] },
+  { lead: "Create your", key: "Menu.", art: [BookOpen, UtensilsCrossed] },
+  { lead: "Print or live the menu and", key: "take orders.", art: [Tablet, ShoppingBag] }
+];
+
+// Page 1. On phones the two posters are slides you swipe through (the page itself never scrolls);
+// on larger screens they sit side by side.
 function Intro({ onStart }) {
   const slidesRef = useRef(null);
   const [active, setActive] = useState(0);
@@ -205,25 +221,52 @@ function Intro({ onStart }) {
       <header className="wl-bar"><div className="brandmark"><Brandmark />Gourmet Studio</div></header>
       <main className="wl-main wl-intro">
         <div className="wl-slides" ref={slidesRef} onScroll={onScroll}>
-          <section className="wl-slide wl-hero" aria-label="Welcome">
-            <p className="eyebrow">For restaurants &amp; cafes</p>
-            <h1 className="display wl-title">Create Free Logo, Menu Card &amp; Online Menu</h1>
-            <p className="wl-lead">Design your restaurant logo, menu card and launch your online menu — completely free, without any payment</p>
+          <section className="wl-slide gp gp-offer" aria-labelledby="gpOfferTitle">
+            <header className="gp-head">
+              <h1 id="gpOfferTitle" className="gp-title">Go Digital <span className="gp-ribbon">Grow Your Business!</span></h1>
+              <CafeBadge />
+            </header>
+            <div className="gp-offer-body">
+              <MenuPhone />
+              <ul className="gp-rows">
+                {OFFERS.map(({ key, Icon, label, sub, paid }) => (
+                  <li key={key} className="gp-row">
+                    <span className="gp-ico"><Icon aria-hidden="true" /></span>
+                    <span className="gp-txt"><b>{label}</b><small>{sub}</small></span>
+                    {paid
+                      ? <span className="gp-seal paid"><b>₹100</b><small>/Month</small></span>
+                      : <span className="gp-seal"><b>3</b><small>Free</small></span>}
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <p className="gp-foot">Simple · Smart · Powerful</p>
           </section>
-          <section className="wl-slide wl-how" aria-labelledby="wlHowTitle">
-            <h2 id="wlHowTitle" className="wl-how-title">Online in minutes.<br /><mark className="wl-hl">Just 3 steps.</mark></h2>
-            <p className="wl-how-lead">Your logo, menu card and online menu — ready to take orders.</p>
-            <ol className="wl-steps">
-              {STEPS.map((t, i) => <li key={t}><span className="wl-num">{i + 1}</span>{t}</li>)}
+          <section className="wl-slide gp gp-how" aria-labelledby="gpHowTitle">
+            <header className="gp-head gp-head-how">
+              <ChefHat className="gp-hat" aria-hidden="true" />
+              <h2 id="gpHowTitle" className="gp-title gp-title-how">
+                <span className="gp-make">Make your</span>
+                <span className="gp-big">Smart Cafe</span>
+                <span className="gp-ribbon">in 3 Steps.</span>
+              </h2>
+              <p className="gp-tag">Simple • Fast • Smart</p>
+              <span className="gp-cup" aria-hidden="true"><Coffee /></span>
+            </header>
+            <ol className="gp-steps">
+              {HOW.map(({ lead, key, art: [A, B] }, i) => (
+                <li key={key} className="gp-step">
+                  <span className="gp-num">{i + 1}</span>
+                  <span className="gp-step-txt">{lead} <b>{key}</b></span>
+                  <span className="gp-art" aria-hidden="true"><A /><B /></span>
+                </li>
+              ))}
             </ol>
-          </section>
-          <section className="wl-slide wl-mockslide" aria-label="Orders arrive on your phone">
-            <PhoneMock />
-            <p className="wl-mock-cap">Orders reach you the moment customers place them.</p>
+            <p className="gp-foot">Go Digital. Grow Your Business!</p>
           </section>
         </div>
         <div className="wl-dots">
-          {[0, 1, 2].map(i => (
+          {[0, 1].map(i => (
             <button key={i} type="button" className={i === active ? "on" : ""} aria-label={`Slide ${i + 1}`}
               aria-current={i === active ? "true" : undefined} onClick={() => goTo(i)} />
           ))}

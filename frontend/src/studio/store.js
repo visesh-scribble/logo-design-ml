@@ -177,7 +177,7 @@ function applyDesignWords(d) {
 function freeUsed(d, kind) {
   const o = d.owner;
   if (!o || o.premium) return false;
-  return ((o.usage || {})[kind] || []).length >= ((o.limits || {})[kind] ?? 1);
+  return ((o.usage || {})[kind] || []).length >= ((o.limits || {})[kind] ?? 3);
 }
 
 function nextStep(d) {
