@@ -2032,7 +2032,7 @@ html{background:var(--paper)}
     radial-gradient(90% 55% at 88% 0%,rgba(255,214,120,.30),transparent 60%),
     linear-gradient(170deg,rgba(43,79,143,.86) 0%,rgba(30,58,110,.90) 45%,rgba(15,31,61,.95) 100%);
 }
-.theme-toggle{display:none!important}
+#themeToggle{display:none!important}   /* only the light/dark switch; the account button shares .theme-toggle */
 
 /* ---------- page: green café poster background + leaves ---------- */
 html{background:var(--p-deep)}
@@ -2284,3 +2284,10 @@ html{background:var(--p-deep)}
 .wl-phone.ok{border-color:#1F4FA0}
 .wl-phone-ok{fill:#1F4FA0}
 .wl-hint.ok{color:#1F4FA0}
+/* Premium accounts: a small navy "Premium active" tag instead of a seal */
+.goal-pill.premium{width:auto;height:auto;padding:.35rem .7rem;border-radius:999px;font-family:var(--font-display);font-weight:800;font-size:.75rem;
+  color:#fff;background:#1E3A6E;border:1.5px solid var(--p-yellow);transform:none;filter:none}
+.goal-pill.premium::before,.goal-pill.premium::after{content:none}
+/* account button on the navy bar */
+.acct-btn{width:38px;height:38px}
+.acct-btn:hover{border-color:var(--p-yellow);color:var(--p-yellow)}

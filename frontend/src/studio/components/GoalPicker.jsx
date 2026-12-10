@@ -30,7 +30,7 @@ export default function GoalPicker({ big = false }) {
               <span className="goal-txt"><b>{label}</b><small>{sub}</small></span>
               {/* Price on the right: Free while free uses are left, the monthly price for the paid one */}
               {badge
-                ? <span className={"goal-pill" + (premium ? "" : " paid")}>{premium ? "Premium active" : "₹100/month"}</span>
+                ? <span className={"goal-pill" + (premium ? " premium" : " paid")}>{premium ? "Premium active" : "₹100/month"}</span>
                 : used(key)
                   ? <span className="goal-pill used">{(owner.limits || {})[key] ?? 3} free used</span>
                   : !premium && <span className="goal-pill">Free</span>}
