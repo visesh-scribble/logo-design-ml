@@ -1525,6 +1525,50 @@ html{background:var(--paper)}
 .wl-link{display:block;margin:.8rem auto 0;border:0;background:none;color:var(--accent);font:600 .82rem var(--font-ui);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .wl-switch{margin-top:1.2rem;padding-top:1rem;border-top:1px solid var(--line);width:100%;text-decoration:none}
 
+/* Sign-in: friendlier feedback + gentle motion */
+.wl-card-title:has(+ .wl-sub){margin-bottom:.35rem}
+.wl-sub{margin:0 0 1.2rem;font-size:.88rem;line-height:1.45;color:var(--muted)}
+.wl-phone{position:relative;transition:border-color .2s,box-shadow .2s}
+.wl-phone.ok{border-color:#2F7A55}
+.wl-phone input{padding-right:2.6rem;font-size:1.1rem}
+.wl-phone-ok{position:absolute;right:.8rem;top:50%;width:22px;height:22px;margin-top:-11px;color:#fff;fill:#2F7A55;animation:wlPop .3s cubic-bezier(.34,1.56,.64,1)}
+.wl-hint{margin:.45rem 0 0;font-size:.8rem;color:var(--muted);transition:color .2s}
+.wl-hint.ok{color:#2F7A55;font-weight:600}
+[data-theme="dark"] .wl-hint.ok{color:#7FC4A0}
+.wl-btn{min-height:48px;transition:transform .12s,background .2s}
+.wl-btn:active:not(:disabled){transform:scale(.98)}
+.wl-btn:disabled{cursor:default}
+.wl-btn.done{background:#2F7A55!important;border-color:#2F7A55!important;color:#fff!important}
+.wl-btn.done svg{animation:wlPop .35s cubic-bezier(.34,1.56,.64,1)}
+.wl-spin{width:16px;height:16px;flex:none;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:wlSpin .7s linear infinite}
+.wl-err:not(:empty){animation:wlFade .2s ease-out}
+.wl-lab b{color:var(--ink);white-space:nowrap}
+.wl-otp-row{display:grid;grid-template-columns:repeat(4,minmax(0,64px));justify-content:center;gap:.7rem;margin:.4rem 0 0}
+.wl-otp-row.shake{animation:wlShake .4s ease-in-out}
+.wl-otp-box{width:100%;box-sizing:border-box;aspect-ratio:1;max-height:64px;border:1px solid var(--line-2);border-radius:12px;background:var(--surface);text-align:center;font-size:1.6rem;font-weight:700;color:var(--ink);outline:0;padding:0;caret-color:var(--accent);transition:border-color .15s,box-shadow .15s,transform .15s}
+.wl-otp-box:focus{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.wl-otp-box.filled{border-color:var(--accent);animation:wlPop .2s ease-out}
+.wl-card{animation:scIn .35s ease-out both}
+.wl-step{animation:wlStepIn .3s ease-out both}
+.wl-intro .wl-hero > *{animation:scIn .5s ease-out both}
+.wl-intro .wl-hero > :nth-child(2){animation-delay:.08s}
+.wl-intro .wl-hero > :nth-child(3){animation-delay:.16s}
+.wl-steps li{animation:scIn .4s ease-out both}
+.wl-steps li:nth-child(1){animation-delay:.25s}
+.wl-steps li:nth-child(2){animation-delay:.31s}
+.wl-steps li:nth-child(3){animation-delay:.37s}
+.wl-start{transition:transform .12s}
+.wl-start:active{transform:scale(.98)}
+@keyframes wlPop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+@keyframes wlSpin{to{transform:rotate(360deg)}}
+@keyframes wlFade{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
+@keyframes wlStepIn{from{opacity:0;transform:translateX(12px)}to{opacity:1;transform:none}}
+@keyframes wlShake{0%,100%{transform:none}20%{transform:translateX(-8px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(3px)}}
+@media (prefers-reduced-motion:reduce){
+  .wl-card,.wl-step,.wl-intro .wl-hero > *,.wl-steps li,.wl-otp-box.filled,.wl-otp-row.shake,.wl-phone-ok,.wl-btn.done svg,.wl-err:not(:empty){animation:none}
+  .wl-spin{animation-duration:1.5s}
+}
+
 /* Account menu: my online menus */
 .acct-count{margin-left:auto;min-width:1.4rem;padding:0 .4rem;border-radius:999px;background:var(--line);font-size:.72rem;font-weight:700;text-align:center}
 
