@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "Gourmet Studio",
-  "short_name": "Studio",
+  "name": "D Menu",
+  "short_name": "D Menu",
   "description": "Design your restaurant logo, menu card and online menu.",
   "start_url": "/",
   "scope": "/",

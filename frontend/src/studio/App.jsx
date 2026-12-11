@@ -51,7 +51,7 @@ function AppBar() {
             <path d="M7 3v7a2 2 0 0 0 2 2v9M11 3v7a2 2 0 0 1-2 2M7 3v4M11 3v4" />
             <path d="M17 21V12c-2.5-1.2-3.5-4-3-7 3 .5 4.5 3 4.5 6 0 .6 0 1-.1 1.5" />
           </svg>
-          Gourmet Studio
+          D Menu
         </div>
         <div id="wizardStepper" className="stepper" aria-label="Progress">
           <div id="wizProgSegs" className="segs">

@@ -333,7 +333,7 @@ export async function downloadBriefPNG({ brand, reference, chips, logoSvg, filen
     text(String(col).toUpperCase(), x + 96, y + 90, "400 22px Inter, Arial, sans-serif", "#6e746f");
   });
 
-  text("Made with Gourmet Studio", P, H - 60, "400 20px Inter, Arial, sans-serif", "#9aa39c");
+  text("Made with D Menu", P, H - 60, "400 20px Inter, Arial, sans-serif", "#9aa39c");
   if (logoImg) URL.revokeObjectURL(logoImg.src);
   await new Promise(res => c.toBlob(bl => { saveBlobAs(bl, filename); res(); }, "image/png"));
 }

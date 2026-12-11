@@ -10,7 +10,7 @@ Settings (restaurant-studio/.env locally, Render > Environment when hosted):
   WHATSAPP_TEMPLATE_LANG    its language code, e.g. en or en_US
   WHATSAPP_TEMPLATE_FIELDS  what fills {{1}}, {{2}}, ... in order, from: name, kind, brand, link
                             e.g. "kind,name" -> {{1}} = "logo", {{2}} = "Spice Garden"
-  WHATSAPP_BRAND            the name in "Thank you, ..." at the end of the message (default Gourmet Studio)
+  WHATSAPP_BRAND            the name in "Thank you, ..." at the end of the message (default D Menu)
 """
 import json
 import os
@@ -28,11 +28,11 @@ API_URL = "https://premiumcrmback.scribbleandconnect.com/api/v1/chatbot/message"
 # Our approved template: image header + 4 text blanks
 #   "Hello {{1}}, Your restaurant designs for {{2}} are ready. ... Online menu link: {{3}} ... Thank you, {{4}}"
 #   {{1}} name (typed on the downloads page, else the restaurant name), {{2}} Logo / Menu card / QR code,
-#   {{3}} online menu link, {{4}} Gourmet Studio
+#   {{3}} online menu link, {{4}} D Menu
 DEFAULT_TEMPLATE = "restaurant_menu_test"
 DEFAULT_LANG = "en"
 DEFAULT_FIELDS = "name,kind,link,brand"
-DEFAULT_BRAND = "Gourmet Studio"
+DEFAULT_BRAND = "D Menu"
 RETRY_WAIT = 2          # seconds before the one retry when the CRM could not be reached at all
 
 

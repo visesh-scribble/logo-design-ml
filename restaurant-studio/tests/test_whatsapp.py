@@ -74,12 +74,12 @@ class FakeCRM:
 class MessageTests(unittest.TestCase):
     def test_template_and_blanks_in_order(self):
         msg = whatsapp.build_message("919000000002", "https://x/y.jpg",
-                                     {"name": "Rahul", "kind": "Logo", "link": "https://x/m.html", "brand": "Gourmet Studio"})
+                                     {"name": "Rahul", "kind": "Logo", "link": "https://x/m.html", "brand": "D Menu"})
         t = msg["template"]
         self.assertEqual((msg["to"], t["name"], t["language"]["code"]), ("919000000002", "restaurant_menu_test", "en"))
         self.assertEqual(t["components"][0]["parameters"][0]["image"]["link"], "https://x/y.jpg")
         self.assertEqual([p["text"] for p in t["components"][1]["parameters"]],
-                         ["Rahul", "Logo", "https://x/m.html", "Gourmet Studio"])
+                         ["Rahul", "Logo", "https://x/m.html", "D Menu"])
 
     def test_text_is_cleaned_for_whatsapp(self):
         self.assertEqual(whatsapp.clean_text("  Rahul\n\tKumar      Jr \r\n"), "Rahul Kumar Jr")
@@ -89,7 +89,7 @@ class MessageTests(unittest.TestCase):
         self.assertEqual(len(whatsapp.clean_text("a" * 500)), 200)
 
     def test_brand_setting(self):
-        self.assertEqual(whatsapp.brand_name(), "Gourmet Studio")
+        self.assertEqual(whatsapp.brand_name(), "D Menu")
         with mock.patch.dict(os.environ, {"WHATSAPP_BRAND": "  Spice Co  "}):
             self.assertEqual(whatsapp.brand_name(), "Spice Co")
 

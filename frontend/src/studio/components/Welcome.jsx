@@ -176,7 +176,7 @@ const HOW = [
 function Intro({ onStart }) {
   return (
     <div className="wl wl-home">
-      <header className="wl-bar"><div className="brandmark"><Brandmark />Gourmet Studio</div></header>
+      <header className="wl-bar"><div className="brandmark"><Brandmark />D Menu</div></header>
       <main className="wl-main wl-intro">
         <section className="gp gp-how" aria-labelledby="gpHowTitle">
           <header className="gp-head gp-head-how">

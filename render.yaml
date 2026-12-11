@@ -21,5 +21,5 @@ services:
         sync: false
       - key: WHATSAPP_TEMPLATE_FIELDS # what fills {{1}},{{2}}..: name,kind,link,brand (default)
         sync: false
-      - key: WHATSAPP_BRAND           # name in "Thank you, ..." (default: Gourmet Studio)
+      - key: WHATSAPP_BRAND           # name in "Thank you, ..." (default: D Menu)
         sync: false
