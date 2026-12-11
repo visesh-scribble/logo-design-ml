@@ -83,7 +83,7 @@ def build_order(payload):
         raise ValueError(MENU_GONE)
     cats = published.get("menu", {}).get("categories", [])
     lines = []
-    for entry in payload.get("items", []):
+    for entry in (payload.get("items") or [])[:MAX_CART_LINES]:
         c, i, qty = int(entry.get("c", -1)), int(entry.get("i", -1)), int(entry.get("qty", 0))
         if qty <= 0 or qty > 99:
             continue
@@ -224,6 +224,54 @@ def wa_can_send(owner_id):
 def wa_note_send(owner_id, sent):
     with _WA_LOCK:
         _WA_SENDS.setdefault(owner_id, []).append((time.time(), bool(sent)))
+
+
+# Request size limits: anything bigger is refused (413) before it is read into memory
+SMALL_BODY = 64 * 1024               # orders, logins, status changes: tiny JSON
+TEXT_BODY = 2 * 1024 * 1024          # pasted / uploaded menu text, menu tagging
+MENU_BODY = 8 * 1024 * 1024          # publishing a menu (may carry an uploaded logo picture)
+MAX_CART_LINES = 100
+
+# Request count limits: (bucket, max requests, window seconds). Kept in memory, reset when the server restarts.
+RATE_LIMITS = {
+    "order_min":  (5, 60),           # one phone: 5 orders a minute ...
+    "order_hour": (20, 3600),        # ... and 20 an hour
+    "order_shop": (60, 60),          # one restaurant: 60 orders a minute, even if the sender keeps changing address
+    "login":      (20, 15 * 60),     # logins / signups / codes from one address
+    "heavy":      (30, 60),          # menu reading and ML: costly for the server
+    "post":       (120, 60),         # every other POST
+}
+_HITS = {}                           # (bucket, key) -> [times]
+_HITS_LOCK = threading.Lock()
+_HITS_SWEPT = [0.0]
+
+
+def allow(bucket, key):
+    """True and counts the request when `key` is still under the bucket's limit, else False."""
+    limit, window = RATE_LIMITS[bucket]
+    now = time.time()
+    with _HITS_LOCK:
+        if now - _HITS_SWEPT[0] > 300:        # every few minutes drop addresses that went quiet, so memory stays small
+            longest = max(w for _, w in RATE_LIMITS.values())
+            for k in [k for k, times in _HITS.items() if not times or now - times[-1] > longest]:
+                del _HITS[k]
+            _HITS_SWEPT[0] = now
+        times = [t for t in _HITS.get((bucket, key), []) if now - t < window]
+        if len(times) >= limit:
+            _HITS[(bucket, key)] = times
+            return False
+        times.append(now)
+        _HITS[(bucket, key)] = times
+        return True
+
+
+def client_ip(handler):
+    """The sender's address. Behind Render's proxy (or TRUST_PROXY=1) that is the first X-Forwarded-For entry."""
+    if os.environ.get("RENDER") or os.environ.get("TRUST_PROXY") == "1":
+        forwarded = (handler.headers.get("X-Forwarded-For") or "").split(",")[0].strip()
+        if forwarded:
+            return forwarded[:64]
+    return handler.client_address[0]
 
 
 def mask_phone(phone):
@@ -435,6 +483,9 @@ class RestaurantStudioHandler(SimpleHTTPRequestHandler):
         url = urllib.parse.urlparse(self.path)
         path = url.path
 
+        if not self.check_rate(path):
+            return
+
         if path in ("/api/auth/signup", "/api/auth/login"):
             self.handle_login(signup=path.endswith("signup"))
             return
@@ -458,11 +509,8 @@ class RestaurantStudioHandler(SimpleHTTPRequestHandler):
         # Free-plan counter: called before a logo / menu card download and before a menu photo is read.
         # { kind: "logo"|"menucard"|"ocr", name?, undo? } -> success, or 402 when the free plan is used up.
         if path == "/api/usage/claim":
-            content_length = int(self.headers.get("Content-Length", 0))
-            try:
-                body = json.loads(self.rfile.read(content_length).decode("utf-8", errors="replace") or "{}")
-            except Exception:
-                self.send_json_response({"success": False, "error": "Bad request"}, status=400)
+            body = self.read_json(SMALL_BODY, empty_ok=True)
+            if body is None:
                 return
             owner = self.require_owner()
             if not owner:
@@ -506,11 +554,8 @@ class RestaurantStudioHandler(SimpleHTTPRequestHandler):
 
         # Owner switches one dish of their live online menu on or off (e.g. sold out today)
         if path == "/api/menu/availability":
-            content_length = int(self.headers.get("Content-Length", 0))
-            try:
-                body = json.loads(self.rfile.read(content_length).decode("utf-8", errors="replace"))
-            except Exception:
-                self.send_json_response({"success": False, "error": "Bad request"}, status=400)
+            body = self.read_json(SMALL_BODY)
+            if body is None:
                 return
             owner = self.require_owner()
             if not owner:
@@ -537,12 +582,8 @@ class RestaurantStudioHandler(SimpleHTTPRequestHandler):
             return
 
         if path == "/api/publish-menu":
-            content_length = int(self.headers.get("Content-Length", 0))
-            post_data = self.rfile.read(content_length)
-            try:
-                data = json.loads(post_data.decode("utf-8", errors="replace"))
-            except Exception as e:
-                self.send_json_response({"success": False, "error": str(e)}, status=400)
+            data = self.read_json(MENU_BODY)
+            if data is None:
                 return
             owner = self.require_owner()
             if not owner:
@@ -590,9 +631,15 @@ class RestaurantStudioHandler(SimpleHTTPRequestHandler):
             return
 
         if path == "/api/orders":
-            content_length = int(self.headers.get("Content-Length", 0))
+            payload = self.read_json(SMALL_BODY)
+            if payload is None:
+                return
+            # One restaurant's kitchen can't be buried, even by many senders at once
+            if not allow("order_shop", resolve_menu(payload.get("slug", ""))[1] or "?"):
+                self.send_json_response({"success": False, "error": "This restaurant is getting a lot of orders right now. "
+                                         "Please wait a minute or ask the staff."}, status=429)
+                return
             try:
-                payload = json.loads(self.rfile.read(content_length).decode("utf-8", errors="replace"))
                 order = build_order(payload)
             except Exception as e:
                 self.send_json_response({"success": False, "error": str(e)}, status=400)
@@ -610,13 +657,14 @@ class RestaurantStudioHandler(SimpleHTTPRequestHandler):
             return
 
         if path.startswith("/api/orders/") and path.endswith("/status"):
-            content_length = int(self.headers.get("Content-Length", 0))
+            body = self.read_json(SMALL_BODY)
+            if body is None:
+                return
             owner = self.require_owner()
             if not owner:
                 return
             try:
                 order_id = int(path.split("/")[3])
-                body = json.loads(self.rfile.read(content_length).decode("utf-8"))
                 status = body.get("status")
                 if status not in ("new", "preparing", "ready", "done", "cancelled"):
                     raise ValueError("Invalid status")
@@ -641,9 +689,10 @@ class RestaurantStudioHandler(SimpleHTTPRequestHandler):
             return
 
         if path == "/api/ml/tag-menu":
-            content_length = int(self.headers.get("Content-Length", 0))
+            payload = self.read_json(TEXT_BODY)
+            if payload is None:
+                return
             try:
-                payload = json.loads(self.rfile.read(content_length).decode("utf-8", errors="replace"))
                 predictions = ml.tag_menu(payload.get("categories", []))
                 self.send_json_response({"success": True, "predictions": predictions})
             except Exception as e:
@@ -651,9 +700,10 @@ class RestaurantStudioHandler(SimpleHTTPRequestHandler):
             return
 
         if path == "/api/ml/recommend":
-            content_length = int(self.headers.get("Content-Length", 0))
+            payload = self.read_json(SMALL_BODY)
+            if payload is None:
+                return
             try:
-                payload = json.loads(self.rfile.read(content_length).decode("utf-8", errors="replace"))
                 published, slug = resolve_menu(payload.get("slug", ""))
                 if not published:
                     raise ValueError("No menu published")
@@ -667,8 +717,9 @@ class RestaurantStudioHandler(SimpleHTTPRequestHandler):
             return
 
         if path == "/api/parse-csv":
-            content_length = int(self.headers.get("Content-Length", 0))
-            post_data = self.rfile.read(content_length)
+            post_data = self.read_body(TEXT_BODY)
+            if post_data is None:
+                return
             try:
                 text_content = post_data.decode("utf-8", errors="replace")
                 menu_data = self.parse_csv_text(text_content)
@@ -678,10 +729,10 @@ class RestaurantStudioHandler(SimpleHTTPRequestHandler):
             return
 
         if path == "/api/parse-text":
-            content_length = int(self.headers.get("Content-Length", 0))
-            post_data = self.rfile.read(content_length)
+            payload = self.read_json(TEXT_BODY)
+            if payload is None:
+                return
             try:
-                payload = json.loads(post_data.decode("utf-8", errors="replace"))
                 raw_text = payload.get("text", "")
                 menu_data = self.parse_raw_menu_text(raw_text)
                 self.send_json_response({"success": True, "menu": menu_data})
@@ -950,6 +1001,54 @@ class RestaurantStudioHandler(SimpleHTTPRequestHandler):
             }
         return None
 
+    def check_rate(self, path):
+        """Counts this POST against the sender's limits. False after sending a 429 ('too many, wait')."""
+        ip = client_ip(self)
+        if path == "/api/orders":
+            buckets, error = ("order_min", "order_hour"), "Too many orders from this phone. Please wait a minute or ask the staff."
+        elif path.startswith("/api/auth/"):
+            buckets, error = ("login",), "Too many attempts. Please wait 15 minutes and try again."
+        elif path.startswith(("/api/parse-", "/api/ml/")):
+            buckets, error = ("heavy",), "Too many requests. Please wait a minute and try again."
+        else:
+            buckets, error = ("post",), "Too many requests. Please wait a minute and try again."
+        if all(allow(b, ip) for b in buckets):
+            return True
+        self.close_connection = True          # the body was not read, so this connection can't be reused
+        self.send_json_response({"success": False, "error": error}, status=429)
+        return False
+
+    def read_body(self, max_bytes):
+        """The request body as bytes, or None after sending 400 (bad length) / 413 (too big).
+        A too-big body is refused from its Content-Length alone, before anything is read into memory."""
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            length = -1
+        if length < 0:
+            self.close_connection = True
+            self.send_json_response({"success": False, "error": "Bad request"}, status=400)
+            return None
+        if length > max_bytes:
+            self.close_connection = True
+            self.send_json_response({"success": False, "error": "This request is too big."}, status=413)
+            return None
+        return self.rfile.read(length)
+
+    def read_json(self, max_bytes, empty_ok=False):
+        """The request body as a JSON object, or None after sending 400 / 413 (see read_body)."""
+        raw = self.read_body(max_bytes)
+        if raw is None:
+            return None
+        try:
+            data = json.loads(raw.decode("utf-8", errors="replace") or ("{}" if empty_ok else ""))
+            if not isinstance(data, dict):
+                raise ValueError
+            return data
+        except ValueError:
+            self.send_json_response({"success": False, "error": "Bad request"}, status=400)
+            return None
+
     def require_owner(self):
         """The logged-in owner, or None after sending a 401 ('please log in')."""
         owner = auth.current_owner(self, STORE)
@@ -958,11 +1057,8 @@ class RestaurantStudioHandler(SimpleHTTPRequestHandler):
         return owner
 
     def handle_login(self, signup):
-        try:
-            length = int(self.headers.get("Content-Length", 0))
-            payload = json.loads(self.rfile.read(length).decode("utf-8", errors="replace"))
-        except Exception:
-            self.send_json_response({"success": False, "error": "Bad request"}, status=400)
+        payload = self.read_json(SMALL_BODY)
+        if payload is None:
             return
         email = auth.normalize_email(payload.get("email"))
         password = str(payload.get("password") or "")
@@ -993,11 +1089,8 @@ class RestaurantStudioHandler(SimpleHTTPRequestHandler):
 
     def handle_otp(self, verify):
         """WhatsApp number login. DEMO: no message is sent, the code is always auth.DEMO_OTP."""
-        try:
-            length = int(self.headers.get("Content-Length", 0))
-            payload = json.loads(self.rfile.read(length).decode("utf-8", errors="replace"))
-        except Exception:
-            self.send_json_response({"success": False, "error": "Bad request"}, status=400)
+        payload = self.read_json(SMALL_BODY)
+        if payload is None:
             return
         phone = auth.normalize_phone(payload.get("phone"))
         if not phone:
@@ -1024,14 +1117,16 @@ class RestaurantStudioHandler(SimpleHTTPRequestHandler):
         self.send_json_response({"success": True, "isNew": is_new, **owner_info(self, owner)}, cookie=auth.session_cookie(self, token))
 
     def handle_whatsapp_send(self):
-        length = int(self.headers.get("Content-Length", 0) or 0)
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            length = 0
         if length > WA_MAX_BYTES * 4 // 3 + 4096:          # base64 makes files a third bigger
+            self.close_connection = True
             self.send_json_response({"success": False, "error": "This picture is too big to send on WhatsApp."}, status=413)
             return
-        try:
-            body = json.loads(self.rfile.read(length).decode("utf-8", errors="replace") or "{}")
-        except Exception:
-            self.send_json_response({"success": False, "error": "Bad request"}, status=400)
+        body = self.read_json(WA_MAX_BYTES * 4 // 3 + 4096, empty_ok=True)
+        if body is None:
             return
         owner = self.require_owner()
         if not owner:
