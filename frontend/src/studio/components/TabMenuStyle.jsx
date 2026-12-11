@@ -45,13 +45,20 @@ function ContainBoard({ state, className }) {
   useLayoutEffect(() => {
     const b = box.current, i = inner.current;
     if (!b || !i) return;
+    const last = { w: 0, ht: 0 };                  // box size at the previous measure
     const measure = () => {
       const h = i.scrollHeight;                    // board height at 100%
       const cs = getComputedStyle(b);
       const w = b.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
       const ht = b.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
       if (w <= 0 || !h) return;
-      setZoom(Math.min(w / BOARD_WIDTH, ht / h));
+      const next = Math.min(w / BOARD_WIDTH, ht / h);
+      const boxChanged = w !== last.w || ht !== last.ht;
+      last.w = w; last.ht = ht;
+      // Zooming re-wraps the board's text, which changes its height and so the zoom again, back and forth.
+      // To settle: shrink whenever needed (so nothing is cut off), but grow only when the box itself got bigger,
+      // never just because the smaller zoom made the text shorter.
+      setZoom(z => (Math.abs(next - z) / z < 0.01 || (next > z && !boxChanged) ? z : next));
     };
     measure();
     const ro = new ResizeObserver(measure);

@@ -1,0 +1,153 @@
+/* =========================================================
+   DEMO THEME — white / black / red
+   White pages, black text and bars, red for actions and selections.
+   Loaded last from main.jsx; delete that import line to go back to the navy poster theme.
+   Menu boards, logos, mockups and QR codes keep their own colours.
+   ========================================================= */
+:root,:root[data-theme="dark"],:root[data-theme="light"]{
+  --paper:#FFFFFF;
+  --surface:#FFFFFF;
+  --surface-2:#F5F5F5;
+  --cream:#FFFFFF;
+  --ink:#0A0A0A;
+  --ink-2:#262626;
+  --muted:#6B6B6B;
+  --line:#E5E5E5;
+  --line-2:#D4D4D4;
+  --accent:#D91E2A;
+  --accent-hover:#B3141F;
+  --accent-soft:#FDECEC;
+  --accent-2:#D91E2A;
+  --accent-3:#D91E2A;
+  --on-accent:#FFFFFF;
+  --gold:#D91E2A;
+  --ok:#D91E2A;
+  /* the poster theme's named colours, remapped */
+  --p-green:#0A0A0A;     /* headings, labels */
+  --p-deep:#0A0A0A;      /* bars */
+  --p-yellow:#D91E2A;    /* highlights */
+  --p-yellow-2:#B3141F;
+  --ring:0 0 0 2px #fff,0 0 0 4px var(--accent);
+  --shadow-1:0 1px 3px rgba(0,0,0,.08);
+  --shadow-2:0 12px 26px -14px rgba(0,0,0,.25);
+  --glass:#FFFFFF;
+  --bg-tint:linear-gradient(#FFFFFF,#FFFFFF);
+  --studio-bg:#FFFFFF;
+  --studio-border:#E5E5E5;
+  --studio-border-hover:#D4D4D4;
+  --studio-accent:#D91E2A;
+  --studio-accent-hover:#B3141F;
+}
+
+/* ---------- page: plain white ---------- */
+html{background:#fff}
+.app-body{color:var(--ink)}
+.app-body::before{background:#fff;filter:none}
+.app-body::after{display:none}
+::-webkit-scrollbar-track{background:#F5F5F5}
+::-webkit-scrollbar-thumb{background:#D4D4D4}
+::-webkit-scrollbar-thumb:hover{background:#0A0A0A}
+
+/* ---------- top bar: black with a red rule ---------- */
+.app-bar,.app-bar:is(*){background:rgba(10,10,10,.96);border-bottom:3px solid var(--accent)}
+.brandmark svg{background:var(--accent);color:#fff}
+.segs i{background:rgba(255,255,255,.22)}
+.segs i.done{background:var(--accent)}
+.segs i.cur{background:#fff}
+.ab-mini{border-color:rgba(255,255,255,.5)}
+.acct-btn.is-in,.acct-btn:hover{color:#fff;border-color:var(--accent);background:var(--accent)}
+
+/* ---------- titles: black on white, last word red ---------- */
+.page-title,.q-title,#tab-logos:not(.wiz-single) .q-title{color:var(--ink);text-shadow:none}
+.title-hi{color:var(--accent)}
+.eyebrow,.eyebrow:is(*){color:#fff;background:var(--accent);box-shadow:0 5px 12px -6px rgba(217,30,42,.6)}
+.q-sub,.q-sub span{color:var(--ink-2)}
+.btn-text{color:var(--ink)}
+.dash-back,.wl-back{color:var(--ink)}
+.gs-hint{color:var(--accent)}
+.gs-dots button,.cc-dots button{background:#D4D4D4}
+.gs-dots button.on,.cc-dots button[aria-current=true]{background:var(--accent)}
+.poster-tag{color:var(--ink);text-shadow:none}
+.poster-tag::after{border-bottom-color:var(--accent)}
+#tab-goals:not(.gs) .sc-eyebrow{color:var(--accent)}
+#tab-goals:not(.gs) .sc-lead{color:var(--ink-2)}
+#tab-goals:not(.gs) :is(.sc,.sc-wrap,section) > hr,#tab-goals:not(.gs) .sc{border-color:var(--line)}
+#tab-logos .v-head{border-color:var(--line)}
+#tab-logos .v-head h3{color:var(--ink)}
+#tab-logos .v-head span{color:var(--muted)}
+
+/* ---------- cards: white, grey border, red when picked ---------- */
+.studio-card,.studio-card:hover,.ms-panel,
+.goal-chip,.my-choice,.style-card,.cuisine-tile,.ms-tpl,.v-card,.dl-item,.dlp-group,.dlp-prev,.made,.online-ready,
+#tab-logos.wiz-single .wiz-qwrap:not(.hidden),.pm,.cel-card,.acct-menu,.wl-card{
+  background:#fff;border-color:#E5E5E5}
+.goal-chip:hover,.my-choice:hover,.style-card:hover,.cuisine-tile:hover,.ms-tpl:hover,.dl-item:hover,
+.logo-presentation-card:hover{border-color:#0A0A0A}
+.goal-chip.on,.my-choice.selected,.style-card.selected,.cuisine-tile.sel,.ms-tpl.sel,.v-card.selected{
+  border-color:var(--accent);background:#fff;box-shadow:0 0 0 2px var(--accent),var(--shadow-2)}
+.goal-pick-big .goal-txt,.gp-step-txt{border-left-color:#E5E5E5}
+#tab-design .dz-sec,.ref-notes,.dash-card{border-color:#E5E5E5}
+.online-ready{box-shadow:0 0 0 2px var(--accent)}
+
+/* round icons ("coins"): red with white icons */
+.goal-ico,.my-choice-icon,.ms-ico,.online-ico,.dl-item .ms-ico,.goal-chip.on .goal-ico{
+  background:var(--accent);color:#fff;box-shadow:0 3px 6px -3px rgba(217,30,42,.6)}
+.goal-pick .goal-chip .goal-check,.goal-pick .goal-chip.on .goal-check{background:#0A0A0A}
+
+/* price tags */
+.goal-pill::before{background:#0A0A0A}
+.goal-pill.paid{color:#fff;background:var(--accent);border-color:rgba(255,255,255,.5)}
+.goal-pill.used{background:#F5F5F5}
+.goal-pill.premium{background:#0A0A0A;border-color:var(--accent)}
+
+/* ---------- inputs ---------- */
+#tab-logos .wiz-q input[type=text]:focus,.wl-phone:focus-within,.wl-otp-box:focus,.wa-input:focus{
+  border-color:var(--accent);box-shadow:0 0 0 3px rgba(217,30,42,.18)}
+#tab-logos .wiz-q input[type=text]::placeholder{color:#A3A3A3}
+.wl-phone span{background:#F5F5F5;color:var(--ink)}
+.wl-phone.ok{border-color:var(--accent)}
+.wl-phone-ok{fill:var(--accent)}
+.wl-hint.ok{color:var(--accent)}
+
+/* ---------- buttons: solid red primary, white/black secondary ---------- */
+.btn-next,.ui-btn-primary,.ms-btn-primary,.ms-row-primary,.login-btn{
+  background:var(--accent)!important;color:#fff!important;box-shadow:0 8px 18px -10px rgba(217,30,42,.8)}
+.btn-next:hover,.ui-btn-primary:hover,.ms-btn-primary:hover,.ms-row-primary:hover,.login-btn:hover{background:var(--accent-hover)!important}
+.ms-row-primary small{color:rgba(255,255,255,.85)!important}
+.ui-btn,.ms-btn,.v-pick,.dash-go,.cc-arrow,.ms-head-actions .ms-zoom,.ms-head-actions button{
+  background:#fff;border-color:#0A0A0A;color:#0A0A0A}
+.ui-btn:hover,.ms-btn:hover,.v-pick:hover{border-color:var(--accent);color:var(--accent)}
+#wizBack.btn-text{background:#fff;color:#0A0A0A;border:1.5px solid #0A0A0A;box-shadow:none}
+#wizBack.btn-text:hover{background:#0A0A0A;color:#fff}
+
+/* ---------- bottom bar ---------- */
+.app-foot:not(.inline){background:rgba(10,10,10,.96);border-top:3px solid var(--accent)}
+.foot-msg{color:#fff}
+
+/* ---------- menu studio + downloads ---------- */
+.ms-tabs{background:#F5F5F5;border-bottom-color:#E5E5E5}
+.ms-tab[aria-selected=true],.ms-tab[aria-selected=true] svg{color:var(--accent)}
+.ms-canvas{border-color:#E5E5E5}
+.dl-section{background:#0A0A0A;border:0;border-top:4px solid var(--accent)}
+
+/* pop-ups */
+.pm-badge{color:#fff;background:var(--accent)}
+.goal-badge,.wl-demo,.ms-premium-hint,.acct-menu .acct-plan,.pm-why,.ocr-left.out{
+  color:#B3141F!important;background:#FDECEC;border-color:#F5B5BA}
+
+/* tailwind colour classes in the app's own panels (warm orange/amber -> red) */
+[class*="text-[#c2410c]"],[class*="text-[#b45309]"],[class*="text-[#9a3412]"],[class*="text-[#78350f]"],[class*="hover:text-[#c2410c]"]:hover{color:var(--accent)!important}
+[class*="border-[#c2410c]"],[class*="hover:border-[#c2410c]"]:hover{border-color:var(--accent)!important}
+[class*="bg-[#c2410c]"]{background-color:var(--accent)!important}
+
+/* ---------- welcome poster: black card, red highlights ---------- */
+.gp{--gp-green:#0A0A0A;--gp-green-2:#262626;--gp-deep:#000;--gp-ink:#0A0A0A;--gp-yellow:#FF3B47;--gp-yellow-2:#D91E2A;--gp-cream:#FFFFFF;
+  background:linear-gradient(170deg,#1F1F1F 0%,#0A0A0A 60%,#000 100%);border-color:var(--accent)}
+.gp::before,.gp::after{background:var(--accent);opacity:.35}
+.gp-ribbon{color:#fff}
+.gp-num{background:var(--accent);color:#fff}
+.gp-step-txt b,.gp-art svg:last-child{color:var(--accent)}
+.gp-foot{border-top-color:var(--accent)}
+.gp-cup{background:#fff;color:var(--accent)}
+.wl .brandmark{color:var(--ink)}
+.wl-mini,.wl-card-title,.pm h3,.cel-title{color:var(--ink)}

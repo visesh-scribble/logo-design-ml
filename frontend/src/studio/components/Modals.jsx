@@ -5,6 +5,7 @@ import { publishWithPremium } from "./menuExport.js";
 import { AuthForm, editPublishedMenu } from "./Account.jsx";
 import { parseRawTextLocally, qrDataUrl, downloadQrCard, qrCardCanvas, canvasToJpegDataUrl, fileBase } from "../../shared/files.js";
 import WhatsAppButton from "./WhatsAppButton.jsx";
+import { parseOcrMenuText } from "../../shared/menuPhoto.js";
 
 function ModalShell({ id, maxW, extra = "", children }) {
   const close = useStudio(s => s.closeModal);
@@ -54,14 +55,17 @@ export function RawTextModal() {
     const t = text.trim();
     if (!t) return;
     setBusy(true);
-    let categories;
-    try {
-      const res = await fetch("/api/parse-text", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: t }) });
-      const data = await res.json();
-      if (!(data.success && data.menu)) { setBusy(false); return; }
-      categories = data.menu.categories;
-    } catch {
-      categories = parseRawTextLocally(t);   // server not reachable: sort it in the browser
+    // The same reader as menu photos: it understands Indian prices ("₹ 70", "Rs.120", "180/-", half/full "280/450")
+    let categories = parseOcrMenuText(t);
+    if (!categories.length) {
+      try {
+        const res = await fetch("/api/parse-text", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: t }) });
+        const data = await res.json();
+        if (!(data.success && data.menu)) { setBusy(false); return; }
+        categories = data.menu.categories;
+      } catch {
+        categories = parseRawTextLocally(t);   // server not reachable: sort it in the browser
+      }
     }
     menuLoaded(categories);
     close();

@@ -67,11 +67,16 @@ const cleanName = s => s
   .trim();
 const titleCase = s => s.toLowerCase().replace(/(^|[\s&(\/-])([a-z])/g, (m, a, b) => a + b.toUpperCase());
 
+// Section names people type in lower or title case ("Drinks", "Main Course")
+const SECTION_WORDS = /^(starters?|appetizers?|snacks?|soups?|salads?|mains?|main course|entrees?|curries|breads?|rice|biryani|noodles|pasta|pizzas?|burgers?|sandwiches|sides?|desserts?|sweets|drinks|beverages|cold drinks|hot drinks|juices|shakes|mocktails|cocktails|specials?|combos?|thalis?|breakfast|lunch|dinner)$/i;
+
 function isHeading(line) {
+  if (/^\s*\[[^\]]+\]\s*$/.test(line) || /^\s*#+\s*\S/.test(line)) return true;   // "[Main Course]", "# Desserts"
   const t = line.replace(/[:\-–—=*~_]+$/, "").trim();
   const words = t.split(/\s+/);
   if (!t || words.length > 5 || letters(t) < 3) return false;
   if (/:\s*$/.test(line)) return true;
+  if (SECTION_WORDS.test(t)) return true;
   const up = (t.match(/[A-Z]/g) || []).length;
   return up / letters(t) > 0.7;                                // "STARTERS", "MAIN COURSE"
 }
@@ -110,7 +115,7 @@ export function parseOcrMenuText(text) {
   const startSection = (name) => {
     flushPending();
     if (cur.items.length) categories.push(cur);
-    cur = { name: titleCase(cleanName(name.replace(/[:\-–—=*~_]+$/, ""))), items: [] };
+    cur = { name: titleCase(cleanName(name.replace(/^\s*[\[#]+\s*|\s*\]\s*$/g, "").replace(/[:\-–—=*~_]+$/, ""))), items: [] };
     last = null;
   };
 

@@ -3,7 +3,9 @@ import { useEffect, useRef, useState } from "react";
 import { CUISINE_PHOTOS as CUISINE_PHOTO } from "../shared/photos.js";
 import LinksPage from "./LinksPage.jsx";
 
-const num = p => { const n = parseFloat(String(p).replace(/,/g, "")); return isNaN(n) ? 0 : n; };
+// The first number in a price, as the server reads it: "Rs. 75" -> 75, "180/-" -> 180, no number -> 0
+const num = p => { const m = String(p ?? "").replace(/,/g, "").match(/\d+(\.\d+)?/); return m ? parseFloat(m[0]) : 0; };
+const hasPrice = it => num(it.price) > 0;
 const STATUS_TEXT = { new: "Order received", preparing: "Being prepared 👨‍🍳", ready: "Ready! 🎉", done: "Served — enjoy your meal!", cancelled: "Your order was cancelled. Please ask staff." };
 
 // Link name = hotel name, e.g. /spice-garden (or old /spice-garden.html) -> slug "spice-garden" (m.html = latest menu)
@@ -180,7 +182,7 @@ export default function PhoneMenu() {
     : shop.coords ? "https://www.google.com/maps/search/?api=1&query=" + shop.coords
     : shop.address ? "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent((brand.name ? brand.name + ", " : "") + shop.address) : "";
   const headerPhoto = CUISINE_PHOTO[brand.cuisine] || CUISINE_PHOTO.other;
-  const priceText = it => it.price !== "" && it.price != null ? money(num(it.price)) : "";
+  const priceText = it => hasPrice(it) ? money(num(it.price)) : "";
 
   if (data && view === "links") {
     return <LinksPage brand={brand} shop={shop} mapUrl={mapUrl} photo={headerPhoto} onMenu={openMenu} />;
@@ -211,6 +213,7 @@ export default function PhoneMenu() {
                       </div>
                       {(it.description || it.tagline) && <div className="desc">{it.description || it.tagline}</div>}
                       {off ? <div className="actions"><span className="na-tag">Not available today</span></div>
+                        : ordering && !hasPrice(it) ? <div className="actions"><span className="na-tag">Ask staff for the price</span></div>
                         : ordering && <div className="actions"><QtyControl q={cart[`${ci}-${ii}`] || 0} onChange={d => change(`${ci}-${ii}`, d)} /></div>}
                     </div>
                   </div>
@@ -269,7 +272,7 @@ export default function PhoneMenu() {
                   <>
                     <div className="recs-h">✨ Goes well with your order</div>
                     <div className="recs">
-                      {recs.map(r => { const key = `${r.c}-${r.i}`, it = itemAt(key); if (!it) return null; return (
+                      {recs.map(r => { const key = `${r.c}-${r.i}`, it = itemAt(key); if (!it || !hasPrice(it) || it.available === false) return null; return (
                         <div key={key} className="rec">
                           <img src={dishPhoto(it, brand.cuisine)} alt="" loading="lazy" onError={hideBroken} />
                           <div className="rn"><VegDot item={it} />{it.name}</div>

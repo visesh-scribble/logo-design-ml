@@ -53,18 +53,25 @@ ORDERS = []
 ORDERS_LOCK = threading.Lock()
 
 
+LATEST_MENU_SLUGS = ("", "m")   # m.html (no link name) shows the latest published menu
+MENU_GONE = "This menu is no longer available. Please scan the QR code again."
+
+
 def parse_price(p):
-    try:
-        return float(str(p).replace(",", "").strip())
-    except ValueError:
-        return 0.0
+    """The first number in a price: "Rs. 75" -> 75.0, "180/-" -> 180.0, "1,250" -> 1250.0; no number -> 0.0."""
+    m = re.search(r"\d+(?:\.\d+)?", str(p if p is not None else "").replace(",", ""))
+    return float(m.group()) if m else 0.0
 
 
 def resolve_menu(slug):
-    """(published menu, its slug) for a page name; unknown names fall back to the latest published menu."""
+    """(published menu, its slug) for a page name, or (None, "") if no menu has that name.
+    Only m.html (no name) falls back to the latest published menu: an unknown name must never
+    reach another restaurant's menu or kitchen."""
     slug = str(slug or "")
     if slug in PUBLISHED_BY_SLUG:
         return PUBLISHED_BY_SLUG[slug], slug
+    if slug not in LATEST_MENU_SLUGS:
+        return None, ""
     data = PUBLISHED_MENU["data"]
     return data, slugify((data or {}).get("brand", {}).get("name", "")) if data else ""
 
@@ -73,7 +80,7 @@ def build_order(payload):
     """Validates a cart against the published menu and recomputes prices server-side."""
     published, slug = resolve_menu(payload.get("slug", ""))
     if not published:
-        raise ValueError("No menu published")
+        raise ValueError(MENU_GONE)
     cats = published.get("menu", {}).get("categories", [])
     lines = []
     for entry in payload.get("items", []):
@@ -86,6 +93,8 @@ def build_order(payload):
         if item.get("available") is False:
             raise ValueError(f"{item.get('name', 'A dish')} is not available right now. Please remove it from your cart.")
         price = parse_price(item.get("price", 0))
+        if price <= 0:
+            raise ValueError(f"{item.get('name', 'A dish')} has no price yet. Please ask the staff, or remove it from your cart.")
         lines.append({"name": item.get("name", ""), "qty": qty, "price": price, "subtotal": round(price * qty, 2)})
     if not lines:
         raise ValueError("Your cart is empty")
@@ -324,12 +333,13 @@ class RestaurantStudioHandler(SimpleHTTPRequestHandler):
 
         if path == "/api/published-menu":
             slug = urllib.parse.parse_qs(url.query).get("slug", [""])[0]
-            if slug in PUBLISHED_BY_SLUG:
-                self.send_json_response({"success": True, "data": PUBLISHED_BY_SLUG[slug]})
-            elif PUBLISHED_MENU["data"] is None:
-                self.send_json_response({"success": False, "error": "No menu published yet"}, status=404)
+            data, _ = resolve_menu(slug)
+            if data:
+                self.send_json_response({"success": True, "data": data})
+            elif slug not in LATEST_MENU_SLUGS:
+                self.send_json_response({"success": False, "error": MENU_GONE}, status=404)
             else:
-                self.send_json_response({"success": True, "data": PUBLISHED_MENU["data"]})
+                self.send_json_response({"success": False, "error": "No menu published yet"}, status=404)
             return
 
         # Link picker: is this online menu link free? -> { link (cleaned), available, suggestion }

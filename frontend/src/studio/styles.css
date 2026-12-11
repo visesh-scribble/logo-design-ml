@@ -2157,15 +2157,15 @@ html{background:var(--p-deep)}
 .wiz-hint{color:var(--muted)}
 .wiz-hint kbd{background:#fff;border-color:var(--line-2);color:var(--ink-2)}
 
-/* ---------- buttons: yellow pill (like the poster's call to action) ---------- */
+/* ---------- buttons: brown pill (the poster's call to action) ---------- */
 .btn-next,.ui-btn-primary,.ms-btn-primary,.ms-row-primary,.login-btn{
-  background:linear-gradient(180deg,#FFD54A,var(--p-yellow) 55%,var(--p-yellow-2))!important;border-color:transparent!important;color:var(--p-deep)!important;
-  box-shadow:0 8px 18px -8px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.5)}
+  background:linear-gradient(180deg,#8B5A2B,#6F4E37 55%,#5A3E2B)!important;border-color:transparent!important;color:#fff!important;
+  box-shadow:0 8px 18px -8px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.18)}
 .btn-next:hover,.ui-btn-primary:hover,.ms-btn-primary:hover,.ms-row-primary:hover,.login-btn:hover{
-  background:linear-gradient(180deg,#FFDB5E,#F8C935 55%,#EDB01C)!important;filter:none}
+  background:linear-gradient(180deg,#9A6634,#7B573D 55%,#654530)!important;filter:none}
 .btn-next{border-radius:999px;font-family:var(--font-display);font-size:1rem;font-weight:800;letter-spacing:0;padding:.85rem 1.9rem}
 .btn-next:hover{transform:translateY(-1px)}
-.ms-row-primary small{color:rgba(15,31,61,.75)!important}
+.ms-row-primary small{color:rgba(255,255,255,.8)!important}
 .ui-btn,.ms-btn,.v-pick{border-radius:999px;font-family:var(--font-display);font-weight:700;background:var(--cream);border:1.5px solid #E7D3A0;color:var(--p-green)}
 .ui-btn:hover,.ms-btn:hover,.v-pick:hover{border-color:var(--p-yellow)}
 /* Back: a cream pill */

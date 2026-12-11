@@ -2,6 +2,7 @@
 // Components read from it with useStudio(selector) and re-render on their own when it changes.
 import { create } from "zustand";
 import { immer } from "zustand/middleware/immer";
+import { persist, createJSONStorage } from "zustand/middleware";
 import { REFERENCE_SAMPLES } from "../shared/logos.js";
 import { CUISINE_PRESETS, iconForCustomCuisine, MY_LOGO_DEFAULTS, DEFAULT_LOGO, interpretStyleWords } from "../shared/brand.js";
 import { STEP_DEFS, wizFlow, NO_GOALS, hasMenuGoal } from "./steps.js";
@@ -214,7 +215,32 @@ function nextStep(d) {
   return true;
 }
 
-export const useStudio = create(immer((set, get) => ({
+// ---------- keep the owner's work when the page is refreshed ----------
+// Only their choices and their menu are saved, never pop-ups, errors or who is logged in (that comes from the server).
+const SAVED_KEYS = [
+  "step", "goals", "inputs", "brand", "brandTouched", "cuisineSelect", "cuisinePicked", "customCuisineInput",
+  "hasLogo", "reference", "styleText", "paletteManual", "styleManual", "myLogo", "wantMenu", "hasMenu",
+  "menuUploaded", "selectedStyles", "variantSeed", "selectedLogo", "menu", "aiAdded", "msTab", "menuZoom",
+  "menuZoomMode", "dashboard", "editingSlug", "runId", "upsellDone"
+];
+const SAVE_KEY = "gs-studio-draft";
+// A big uploaded logo or photo can fill the browser's storage: then the draft just isn't saved, the app keeps working
+const safeLocalStorage = {
+  getItem: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
+  setItem: (k, v) => { try { localStorage.setItem(k, v); } catch { /* storage full or blocked */ } },
+  removeItem: (k) => { try { localStorage.removeItem(k); } catch { /* blocked */ } }
+};
+// Saved dishes keep their ids ("d17"): new dishes must count on from the highest one, not from 0 again
+function continueUids(state) {
+  for (const c of state?.menu?.categories || []) {
+    for (const it of c.items || []) {
+      const n = Number(String(it.uid || "").replace(/^d/, ""));
+      if (n > uidCounter) uidCounter = n;
+    }
+  }
+}
+
+export const useStudio = create(persist(immer((set, get) => ({
   ...initialState,
 
   // ---------- wizard navigation ----------
@@ -332,7 +358,10 @@ export const useStudio = create(immer((set, get) => ({
   closeDashboard: () => set(d => { d.dashboard = false; }),
   openManage: (slug) => set(d => { d.manageSlug = slug; d.modal = "manage"; }),
   // Logged out: back to a clean studio (the Welcome page shows)
-  resetAfterLogout: () => set({ ...JSON.parse(JSON.stringify(initialState)), authChecked: true, owner: null }),
+  resetAfterLogout: () => {
+    set({ ...JSON.parse(JSON.stringify(initialState)), authChecked: true, owner: null });
+    useStudio.persist.clearStorage();   // the next person on this phone starts clean
+  },
   // "Edit menu" on a published menu: load it into the studio and open the menu editor
   loadPublishedMenu: (slug, data) => set(d => {
     const brand = data.brand || {};
@@ -399,7 +428,25 @@ export const useStudio = create(immer((set, get) => ({
     });
     return { dishes, tags };
   }
-})));
+})), {
+  name: SAVE_KEY,
+  version: 1,
+  storage: createJSONStorage(() => safeLocalStorage),
+  partialize: (s) => Object.fromEntries(SAVED_KEYS.filter(k => k in s).map(k => [k, s[k]])),
+  // New settings added in later versions of the app keep their defaults when an older draft is loaded
+  merge: (saved, current) => {
+    const s = saved || {};
+    return {
+      ...current, ...s,
+      goals: { ...current.goals, ...s.goals },
+      inputs: { ...current.inputs, ...s.inputs },
+      brand: { ...current.brand, ...s.brand },
+      reference: { ...current.reference, ...s.reference },
+      menu: s.menu ? { ...current.menu, ...s.menu, shop: { ...current.menu.shop, ...s.menu.shop } } : current.menu
+    };
+  },
+  onRehydrateStorage: () => (state) => continueUids(state)
+}));
 
 // Handy selectors
 export const stepDef = (s) => STEP_DEFS[s.step];
