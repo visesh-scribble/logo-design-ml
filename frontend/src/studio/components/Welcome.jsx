@@ -172,7 +172,7 @@ const HOW = [
   { lead: "Print or live the menu and", key: "take orders.", art: [Tablet, ShoppingBag] }
 ];
 
-// Page 1: one poster ("Make your Smart Cafe in 3 Steps") and Get Started.
+// Page 1: one poster ("Make your Cafe Smart in 3 Steps") and Get Started.
 function Intro({ onStart }) {
   return (
     <div className="wl wl-home">
@@ -183,7 +183,7 @@ function Intro({ onStart }) {
             <ChefHat className="gp-hat" aria-hidden="true" />
             <h1 id="gpHowTitle" className="gp-title gp-title-how">
               <span className="gp-make">Make your</span>
-              <span className="gp-big">Smart Cafe</span>
+              <span className="gp-big">Cafe Smart</span>
               <span className="gp-ribbon">in 3 Steps.</span>
             </h1>
             <p className="gp-tag">Simple • Fast • Smart</p>
