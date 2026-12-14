@@ -75,7 +75,7 @@ const VARIANT_FONTS = {
   condensed: { display: "'Oswald', sans-serif",             sans: "'Inter', sans-serif" },
   elegant:   { display: "'Cormorant Garamond', serif",      sans: "'Montserrat', sans-serif" }
 };
-export const VARIANT_NAMES = ["Signature", "Light and classic", "Modern", "Bold reverse", "Clean on white"];
+export const VARIANT_NAMES = ["Signature", "Classic", "Modern", "Bold", "Elegant"];
 
 function variantBrand(brand, v, seed) {
   const b = Object.assign({}, brand);
@@ -87,16 +87,36 @@ function variantBrand(brand, v, seed) {
     if (keys[i] === brand.icon) i = (i + 1) % keys.length;
     return keys[i];
   };
-  // Every variation keeps the colours the user picked; only the type, symbol and layout of colour change.
-  if (v === 1) { b.bgColor = "#faf6ee"; b.accentColor = brand.bgColor; fonts = "classic"; b.icon = pickIcon(seed); }
+  // Every variation keeps the colours the owner picked (main, background, text); only the font and symbol change.
+  if (v === 1) { fonts = "classic"; b.icon = pickIcon(seed); }
   else if (v === 2) { b.icon = pickIcon(3); fonts = "modern"; }
-  else if (v === 3) { b.bgColor = brand.primaryColor; b.primaryColor = brand.bgColor; b.accentColor = brand.bgColor; b.icon = pickIcon(6); fonts = "condensed"; }
-  else if (v === 4) { b.bgColor = "#ffffff"; b.accentColor = brand.primaryColor; fonts = "elegant"; }
+  else if (v === 3) { b.icon = pickIcon(6); fonts = "condensed"; }
+  else if (v === 4) { fonts = "elegant"; }
   if (seed && v === 0) fonts = Object.keys(VARIANT_FONTS)[seed % 4];
   // A font mood the person asked for (from their reference notes / typed style) wins on the Signature logo
   if (v === 0 && brand.fontPref && VARIANT_FONTS[brand.fontPref]) fonts = brand.fontPref;
   return { brand: b, fonts };
 }
+
+// A frame / ornament per version, drawn just after the background (behind the artwork), in the owner's main colour.
+// Kept outside ~30px of the edge so it never touches the widest artwork (the Emblem's outer ring, r=215).
+const corner = (P, sx, sy) => {   // one L-shaped bracket + a small diamond, mirrored by sx/sy (1 or -1) around the centre
+  const t = (x, y) => `${250 + sx * (x - 250)},${250 + sy * (y - 250)}`;
+  return `<polyline points="${t(18, 92)} ${t(18, 18)} ${t(92, 18)}" fill="none" stroke="${P}" stroke-width="3" stroke-linecap="round"/>
+    <polygon points="${t(40, 32)} ${t(48, 40)} ${t(40, 48)} ${t(32, 40)}" fill="${P}"/>`;
+};
+const VARIANT_DECOR = [
+  () => "",                                                                   // Signature: the style as designed
+  (P) => `<rect x="16" y="16" width="468" height="468" rx="10" fill="none" stroke="${P}" stroke-width="6"/>
+    <rect x="27" y="27" width="446" height="446" rx="6" fill="none" stroke="${P}" stroke-width="2" opacity=".8"/>`,       // Classic: double frame
+  (P) => `<rect x="16" y="16" width="468" height="468" rx="76" fill="none" stroke="${P}" stroke-width="3" opacity=".7"/>
+    <rect x="210" y="2" width="80" height="10" rx="5" fill="${P}"/>`,                                                      // Modern: rounded tile + top pill
+  (P) => `<rect x="8" y="8" width="484" height="484" rx="12" fill="none" stroke="${P}" stroke-width="16"/>
+    <g fill="${P}"><rect x="8" y="8" width="40" height="40"/><rect x="452" y="8" width="40" height="40"/>
+    <rect x="8" y="452" width="40" height="40"/><rect x="452" y="452" width="40" height="40"/></g>`,                      // Bold: thick border
+  (P) => `<rect x="28" y="28" width="444" height="444" fill="none" stroke="${P}" stroke-width="1" opacity=".6"/>
+    ${corner(P, 1, 1)}${corner(P, -1, 1)}${corner(P, 1, -1)}${corner(P, -1, -1)}`                                         // Elegant: corner flourishes
+];
 
 export function variantSVG(baseIdx, v, seed, brand) {
   const base = BASE_LOGOS[baseIdx];
@@ -110,6 +130,12 @@ export function variantSVG(baseIdx, v, seed, brand) {
       if (/^'(Montserrat|Plus Jakarta Sans|Space Grotesk|Inter|Oswald)/.test(fam)) return `font-family="${f.sans}"`;
       return m;
     });
+  }
+  // Each version gets its own frame so the 5 look different even when the style draws its own artwork (mascot, lettermark)
+  const decor = VARIANT_DECOR[v];
+  if (decor) {
+    svg = svg.replace(/<rect width="500" height="500"[^>]*?rx="14"\/>/, m =>
+      (v === 2 ? m.replace('rx="14"', 'rx="90"') : m) + decor(cfg.brand.primaryColor));
   }
   return svg;
 }
