@@ -373,6 +373,46 @@ def _cos(a, b):
     return sum(x * b.get(t, 0.0) for t, x in a.items())
 
 
+# Which courses complement which: a prior used before there are enough orders to learn from
+_COURSE_WORDS = [
+    ("dessert", ("dessert", "sweet", "cake", "pastry", "ice cream", "icecream", "kulfi", "halwa",
+                 "gulab", "brownie", "pudding", "sundae", "mithai", "payasam", "kheer")),
+    ("drink", ("beverage", "drink", "juice", "shake", "smoothie", "coffee", "tea", "chai", "mocktail",
+               "cocktail", "lassi", "soda", "cooler", "latte", "lemonade", "mojito", "water")),
+    ("side", ("side", "salad", "raita", "fries", "dip", "sauce", "papad", "pickle", "extra", "add-on", "addon")),
+    ("bread_rice", ("bread", "roti", "naan", "paratha", "kulcha", "chapati", "rice", "pulao")),
+    ("starter", ("starter", "appetizer", "appetiser", "snack", "soup", "tikka", "kebab", "kabab",
+                 "chaat", "pakora", "momo", "small plate", "finger")),
+    ("main", ("main", "biryani", "curry", "gravy", "burger", "pizza", "pasta", "noodle", "thali",
+              "masala", "entree", "entrée", "combo", "meal", "sandwich", "wrap", "roll", "grill")),
+]
+
+PAIRING = {
+    "dessert":    {"drink": 1.0, "dessert": 0.5, "starter": 0.1, "side": 0.0, "bread_rice": 0.0, "main": 0.0},
+    "drink":      {"dessert": 0.9, "starter": 0.8, "side": 0.4, "main": 0.3, "bread_rice": 0.1, "drink": 0.2},
+    "starter":    {"main": 0.8, "drink": 0.8, "side": 0.4, "bread_rice": 0.3, "dessert": 0.3, "starter": 0.3},
+    "main":       {"side": 1.0, "bread_rice": 1.0, "drink": 0.8, "dessert": 0.6, "starter": 0.4, "main": 0.1},
+    "side":       {"main": 0.9, "drink": 0.6, "starter": 0.4, "bread_rice": 0.4, "dessert": 0.3, "side": 0.2},
+    "bread_rice": {"main": 1.0, "side": 0.8, "drink": 0.5, "dessert": 0.3, "starter": 0.2, "bread_rice": 0.1},
+}
+
+
+def course_of(category_name, item=None):
+    """Map a category (falling back to the dish name) to a course: starter, main, side, ..., or other."""
+    for text in (category_name, (item or {}).get("name", "")):
+        t = str(text or "").lower()
+        for course, words in _COURSE_WORDS:
+            if any(re.search(r"\b" + re.escape(w), t) for w in words):
+                return course
+    return "other"
+
+
+def _pair_weight(a, b):
+    if a == "other" or b == "other":
+        return 0.3
+    return PAIRING.get(a, {}).get(b, 0.3)
+
+
 def recommend(categories, cart_keys, orders, k=3):
     """
     categories: the published menu's categories.
@@ -406,6 +446,7 @@ def recommend(categories, cart_keys, orders, k=3):
     w_collab = n_orders / (n_orders + 5.0)              # trust orders more as they pile up
 
     vecs = _tfidf([features(x["item"], categories[x["cat"]].get("name", "")) for x in items])
+    courses = [course_of(categories[x["cat"]].get("name", ""), x["item"]) for x in items]
 
     scored = []
     for j, x in enumerate(items):
@@ -413,18 +454,20 @@ def recommend(categories, cart_keys, orders, k=3):
             continue
         collab = max(pair[items[a]["name"]][x["name"]] / (count[items[a]["name"]] + 2.0) for a in in_cart)
         sim = max(_cos(vecs[a], vecs[j]) for a in in_cart)
-        # "Goes well with" means complementing the cart: favour other sections over near-duplicates
-        content = sim * (0.4 if x["cat"] in cart_cats else 1.0) + (0.15 if x["cat"] not in cart_cats else 0.0)
+        # "Goes well with" means complementing the cart: which courses go together
+        # (dessert -> drinks, main -> sides/breads/drinks), damping near-duplicates in the same section
+        pairing = max(_pair_weight(courses[a], courses[j]) for a in in_cart)
+        content = sim * (0.4 if x["cat"] in cart_cats else 1.0) + 0.35 * pairing
         popularity = count[x["name"]] / (n_orders + 5.0)
         score = w_collab * collab + (1 - w_collab) * content + 0.15 * popularity
         reason = ("Often ordered together" if w_collab * collab >= (1 - w_collab) * content and collab > 0
                   else "Popular here" if popularity > 0.3
                   else "Pairs well with your order")
-        scored.append((score, j, reason))
+        scored.append((score, popularity, sim, j, reason))
 
-    scored.sort(key=lambda s: -s[0])
+    scored.sort(key=lambda s: (-s[0], -s[1], -s[2]))
     out, used_cats = [], Counter()
-    for score, j, reason in scored:
+    for score, _pop, _sim, j, reason in scored:
         x = items[j]
         if used_cats[x["cat"]] >= 2:                     # keep suggestions varied
             continue
