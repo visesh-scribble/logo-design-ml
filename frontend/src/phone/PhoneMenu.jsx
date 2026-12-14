@@ -1,6 +1,7 @@
 // Phone menu: what customers see after scanning the QR code. They add dishes to a cart and order to their table.
 import { useEffect, useRef, useState } from "react";
-import { CUISINE_PHOTOS as CUISINE_PHOTO } from "../shared/photos.js";
+import { Search, ShoppingCart } from "lucide-react";
+import { CUISINE_PHOTOS as CUISINE_PHOTO, RESTAURANT_PHOTO, unsplash } from "../shared/photos.js";
 import LinksPage from "./LinksPage.jsx";
 
 // The first number in a price, as the server reads it: "Rs. 75" -> 75, "180/-" -> 180, no number -> 0
@@ -66,7 +67,7 @@ function VegDot({ item }) {
 const hideBroken = e => { e.currentTarget.style.visibility = "hidden"; };
 
 function QtyControl({ q, onChange }) {
-  if (!q) return <button className="add" onClick={() => onChange(1)}>+ ADD</button>;
+  if (!q) return <button className="add-btn" onClick={() => onChange(1)} aria-label="Add to cart">+</button>;
   return (
     <span className="qty">
       <button onClick={() => onChange(-1)} aria-label="Remove one">−</button><span>{q}</span><button onClick={() => onChange(1)} aria-label="Add one">+</button>
@@ -87,6 +88,8 @@ export default function PhoneMenu() {
   const [recs, setRecs] = useState([]);
   const recsFor = useRef("");
   const tableRef = useRef(null);
+  const [q, setQ] = useState("");              // dish search
+  const [activeCat, setActiveCat] = useState(0);
   // "links" = the link page shown after scanning; "#menu" in the address opens the menu straight away
   const [view, setView] = useState(location.hash === "#menu" ? "menu" : "links");
   useEffect(() => {
@@ -106,7 +109,7 @@ export default function PhoneMenu() {
         // The menu's own colour choice (Menu colours in the studio) wins over the brand colour
         const menuColour = menu.colorMode === "custom" && menu.customColor ? menu.customColor : brand.primaryColor;
         if (menuColour) root.setProperty("--brand", menuColour);
-        if (brand.bgColor) { root.setProperty("--bg", brand.bgColor); document.querySelector("meta[name=theme-color]")?.setAttribute("content", brand.bgColor); }
+        if (brand.bgColor) root.setProperty("--bg", brand.bgColor);   // the page bars stay white (D Menus look)
         document.title = (brand.name || "Our") + " Menu";
         if (!(menu.categories || []).length) throw new Error("This menu has no items yet.");
         setData(res.data);
@@ -154,6 +157,30 @@ export default function PhoneMenu() {
     return () => clearInterval(t);
   }, [placed, sheetOpen, orderStatus]);
 
+  // Sidebar tile / pill of the category being read lights up while scrolling
+  useEffect(() => {
+    if (!data || view !== "menu") return;
+    const secs = [...document.querySelectorAll("main section[data-ci]")];
+    if (!secs.length || !("IntersectionObserver" in window)) return;
+    const io = new IntersectionObserver(entries => {
+      const hit = entries.filter(e => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+      if (hit) setActiveCat(Number(hit.target.dataset.ci));
+    }, { rootMargin: "-90px 0px -60% 0px" });
+    secs.forEach(s => io.observe(s));
+    return () => io.disconnect();
+  }, [data, view, q]);
+
+  // Keep the active pill in view in the sideways-scrolling strip (phones)
+  useEffect(() => {
+    document.querySelector(`#catNav [data-ci="${activeCat}"]`)?.scrollIntoView({ block: "nearest", inline: "center" });
+  }, [activeCat]);
+
+  const goToCat = (ci, e) => {
+    e?.preventDefault();
+    setActiveCat(ci);
+    document.getElementById("cat" + ci)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
   const openCart = () => { setPlaced(null); recsFor.current = ""; setSheetOpen(true); };
   const closeCart = () => setSheetOpen(false);
 
@@ -181,60 +208,102 @@ export default function PhoneMenu() {
   const mapUrl = shop.mapLink ? (/^https?:\/\//i.test(shop.mapLink) ? shop.mapLink : "https://" + shop.mapLink)
     : shop.coords ? "https://www.google.com/maps/search/?api=1&query=" + shop.coords
     : shop.address ? "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent((brand.name ? brand.name + ", " : "") + shop.address) : "";
-  const headerPhoto = CUISINE_PHOTO[brand.cuisine] || CUISINE_PHOTO.other;
   const priceText = it => hasPrice(it) ? money(num(it.price)) : "";
 
   if (data && view === "links") {
-    return <LinksPage brand={brand} shop={shop} mapUrl={mapUrl} photo={headerPhoto} onMenu={openMenu} />;
+    return <LinksPage brand={brand} shop={shop} mapUrl={mapUrl} onMenu={openMenu} />;
   }
 
-  return (
-    <>
-      <header style={data ? { backgroundImage: `linear-gradient(180deg, rgba(0,0,0,.35), rgba(0,0,0,.75)), url(https://images.unsplash.com/${headerPhoto}?w=${window.innerWidth > 900 ? 1800 : 900}&q=70&auto=format&fit=crop)` } : undefined}>
-        {data && <a className="back-home" href="#" onClick={e => { e.preventDefault(); location.hash = ""; }}>‹ Home</a>}
-        <h1 id="brandName">{brand.name || "Menu"}</h1><p id="tagline">{brand.tagline || ""}</p>
-      </header>
-      <nav id="catNav">{data && cats.map((c, i) => <a key={i} href={"#cat" + i}>{c.name}</a>)}</nav>
-      <main id="menu">
-        {error ? <p className="msg">Menu not available.<br />{error}</p>
-          : !data ? <p className="msg">Loading menu…</p>
-          : cats.map((c, ci) => (
-            <section key={ci} id={"cat" + ci}>
-              <h2>{c.name}</h2>
-              {(c.items || []).map((it, ii) => {
-                const off = it.available === false;            // switched off by the owner (e.g. sold out today)
-                return (
-                  <div key={ii} className={"item" + (off ? " unavailable" : "")}>
-                    <img src={dishPhoto(it, brand.cuisine)} alt={it.name} loading="lazy" onError={hideBroken} />
-                    <div className="info">
-                      <div className="row">
-                        <span className="name"><VegDot item={it} />{it.name}</span>
-                        <span className="price">{priceText(it)}</span>
-                      </div>
-                      {(it.description || it.tagline) && <div className="desc">{it.description || it.tagline}</div>}
-                      {off ? <div className="actions"><span className="na-tag">Not available today</span></div>
-                        : ordering && !hasPrice(it) ? <div className="actions"><span className="na-tag">Ask staff for the price</span></div>
-                        : ordering && <div className="actions"><QtyControl q={cart[`${ci}-${ii}`] || 0} onChange={d => change(`${ci}-${ii}`, d)} /></div>}
-                    </div>
-                  </div>
-                );
-              })}
-            </section>
-          ))}
-      </main>
-      {data && (shop.address || shop.phone || shop.hours || shop.extra) && (
-        <aside id="shopInfo" className="shop">
-          <h2>Visit us</h2>
-          {shop.address && <p>📍 {shop.address}</p>}
-          {shop.phone && <p>📞 <a href={"tel:" + shop.phone.replace(/[^\d+]/g, "")}>{shop.phone}</a></p>}
-          {shop.hours && <p>🕒 {shop.hours}</p>}
-          {shop.extra && <p>ℹ️ {shop.extra}</p>}
-          {mapUrl && <a className="maps" href={mapUrl} target="_blank" rel="noopener noreferrer">Open in Google Maps</a>}
-        </aside>
-      )}
+  // Search: dish name / description contains the typed text (case ignored); categories with no match are hidden
+  const needle = q.trim().toLowerCase();
+  const matches = it => !needle || `${it.name || ""} ${it.description || ""} ${it.tagline || ""}`.toLowerCase().includes(needle);
+  const shown = cats.map((c, ci) => ({ c, ci, items: (c.items || []).map((it, ii) => ({ it, ii })).filter(({ it }) => matches(it)) }))
+    .filter(g => g.items.length);
 
-      {ordering && <button id="cartBar" className={count > 0 ? "show" : ""} onClick={openCart}>
-        <span id="cartCount">{count} item{count > 1 ? "s" : ""} · {data ? money(total) : ""}</span><span>View Cart ›</span>
+  return (
+    <div className="pos">
+      {/* Restaurant photo behind the menu, slightly blurred */}
+      <div className="pos-bg" aria-hidden="true" style={{ backgroundImage: `url(${unsplash(RESTAURANT_PHOTO, window.innerWidth > 900 ? 1600 : 800)})` }} />
+      {/* Category sidebar (laptops / tablets) */}
+      <aside className="pos-side">
+        {data && cats.map((c, ci) => (
+          <a key={ci} href={"#cat" + ci} className={"cat-tile" + (ci === activeCat ? " active" : "")} onClick={e => goToCat(ci, e)}>
+            <img src={dishPhoto((c.items || [])[0] || { name: c.name }, brand.cuisine)} alt="" loading="lazy" onError={hideBroken} />
+            <span className="cat-name">{c.name}</span>
+          </a>
+        ))}
+      </aside>
+
+      <div className="pos-main">
+        <div className="pos-head">
+          {data && <a className="back-home" href="#" onClick={e => { e.preventDefault(); location.hash = ""; }} aria-label="Back to home">‹</a>}
+          <label className="search-box">
+            <Search aria-hidden="true" />
+            <input type="search" placeholder="Search delicious food..." value={q} onChange={e => setQ(e.target.value)} aria-label="Search dishes" />
+          </label>
+          <div className="pos-brand">
+            <div id="brandName">{brand.name || "Menu"}</div>
+            {brand.tagline && <small id="tagline">{brand.tagline}</small>}
+          </div>
+        </div>
+
+        {/* Category pills (phones) */}
+        <nav id="catNav">{data && cats.map((c, ci) => (
+          <a key={ci} data-ci={ci} href={"#cat" + ci} className={ci === activeCat ? "active" : ""} onClick={e => goToCat(ci, e)}>{c.name}</a>
+        ))}</nav>
+
+        <main id="menu">
+          {error ? <p className="msg">Menu not available.<br />{error}</p>
+            : !data ? <p className="msg">Loading menu…</p>
+            : !shown.length ? <p className="msg">No dishes match “{q}”.</p>
+            : shown.map(({ c, ci, items }) => (
+              <section key={ci} id={"cat" + ci} data-ci={ci}>
+                <h4 className="category-header">{c.name}</h4>
+                <div className="recipe-grid">
+                  {items.map(({ it, ii }) => {
+                    const off = it.available === false;            // switched off by the owner (e.g. sold out today)
+                    const key = `${ci}-${ii}`;
+                    return (
+                      <div key={ii} className={"recipe-card" + (off ? " unavailable" : "")}>
+                        <div className="recipe-img-box">
+                          <img src={dishPhoto(it, brand.cuisine)} alt={it.name} loading="lazy" onError={hideBroken} />
+                          <VegDot item={it} />
+                          {off && <div className="out-of-stock">Not available today</div>}
+                        </div>
+                        <div className="recipe-info">
+                          <h5 className="recipe-title">{it.name}</h5>
+                          {(it.description || it.tagline) && <p className="recipe-desc">{it.description || it.tagline}</p>}
+                          <div className="recipe-bottom">
+                            <span className="recipe-price">{priceText(it)}</span>
+                            {!off && ordering && (hasPrice(it)
+                              ? <QtyControl q={cart[key] || 0} onChange={d => change(key, d)} />
+                              : <span className="na-tag">Ask staff</span>)}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+            ))}
+
+          {data && (shop.address || shop.phone || shop.hours || shop.extra) && (
+            <aside id="shopInfo" className="shop">
+              <h2 className="section-heading">Visit us</h2>
+              {shop.address && <p>📍 {shop.address}</p>}
+              {shop.phone && <p>📞 <a href={"tel:" + shop.phone.replace(/[^\d+]/g, "")}>{shop.phone}</a></p>}
+              {shop.hours && <p>🕒 {shop.hours}</p>}
+              {shop.extra && <p>ℹ️ {shop.extra}</p>}
+              {mapUrl && <a className="btn-outline" href={mapUrl} target="_blank" rel="noopener noreferrer">Open in Google Maps</a>}
+            </aside>
+          )}
+        </main>
+      </div>
+
+      {ordering && <button id="cartBar" className={count > 0 ? "show" : ""} onClick={openCart} aria-label={`View cart, ${count} items`}>
+        <ShoppingCart aria-hidden="true" /><span>View Cart</span>
+        <span className="cart-count">{count}</span>
+        <span id="cartCount">{data ? money(total) : ""}</span>
       </button>}
 
       {ordering && <div id="sheetBg" className={"sheet-bg" + (sheetOpen ? " show" : "")} onClick={e => { if (e.target === e.currentTarget) closeCart(); }}>
@@ -300,6 +369,6 @@ export default function PhoneMenu() {
           )}
         </div>
       </div>}
-    </>
+    </div>
   );
 }

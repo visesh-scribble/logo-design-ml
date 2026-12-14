@@ -1,0 +1,232 @@
+/* =========================================================
+   D MENUS THEME (team lead's reference: restaurant.dmenus.com)
+   White pages on light grey, Playfair Display headings underlined in red,
+   Poppins pill buttons whose outline ring grows on hover, white cards with
+   a soft shadow, red #ff3b30 for actions and selections.
+   Loaded last from main.jsx; delete that import line to go back to the green poster theme.
+   Menu boards, logos, mockups and QR codes keep their own colours.
+   ========================================================= */
+:root,:root[data-theme="dark"],:root[data-theme="light"]{
+  color-scheme:light;
+  --paper:#F3F4F6;
+  --surface:#FFFFFF;
+  --surface-2:#F9FAFB;
+  --cream:#FFFFFF;
+  --ink:#1F2937;
+  --ink-2:#374151;
+  --muted:#6B7280;
+  --line:#E5E7EB;
+  --line-2:#D1D5DB;
+  --accent:#FF3B30;
+  --accent-hover:#E0352B;
+  --accent-soft:rgba(255,59,48,.10);
+  --accent-2:#FF3B30;
+  --accent-3:#FF3B30;
+  --on-accent:#FFFFFF;
+  --gold:#FF3B30;
+  --ok:#FF3B30;
+  --p-green:#1F2937;     /* headings, labels */
+  --p-deep:#111827;      /* dark panels */
+  --p-yellow:#FF3B30;    /* highlights */
+  --p-yellow-2:#E0352B;
+  --p-tan:#FF3B30;
+  --ring:0 0 0 2px #fff,0 0 0 4px var(--accent);
+  --shadow-1:0 4px 6px -1px rgba(0,0,0,.10);
+  --shadow-2:0 10px 24px -12px rgba(0,0,0,.22);
+  --font-script:'Playfair Display',Georgia,serif;
+  --font-display:'Playfair Display',Georgia,serif;
+  --font-ui:'Poppins',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-body:'Open Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --r:15px;
+  --r-btn:50px;
+  --glass:#FFFFFF;
+  --bg-tint:linear-gradient(rgba(243,244,246,.62),rgba(243,244,246,.62));   /* light wash over the restaurant photo */
+  --studio-bg:#F3F4F6;
+  --studio-border:#E5E7EB;
+  --studio-border-hover:#D1D5DB;
+  --studio-accent:#FF3B30;
+  --studio-accent-hover:#E0352B;
+}
+
+/* ---------- page: plain light grey ---------- */
+html{background:#F3F4F6}
+/* ---------- page: the restaurant photo (--bg-photo in styles.css), softly blurred under a light wash ---------- */
+.app-body{background:transparent;color:var(--ink);font-family:var(--font-ui)}
+.app-body::before{filter:blur(4px)}
+.app-body::after{display:none}
+/* titles that sit straight on the page get a frosted white panel so they read over the photo */
+.page-head,#tab-menu .ms-head,#tab-logos:not(.wiz-single) .q-head,
+#tab-logos.wiz-single .studio-card.q-shell,#tab-goals .studio-card.q-shell:not(.sc){
+  background:rgba(255,255,255,.78);border:1px solid rgba(255,255,255,.9);border-radius:15px;
+  padding:clamp(1rem,2.5vw,1.5rem) clamp(1rem,3vw,1.75rem);box-shadow:var(--shadow-1);
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#tab-logos.wiz-single .studio-card.q-shell .q-head,#tab-goals .studio-card.q-shell .q-head{background:transparent;border:0;box-shadow:none;padding:0;-webkit-backdrop-filter:none;backdrop-filter:none}
+.poster-tag{display:table;margin-left:auto;margin-right:auto;padding:.4rem 1.2rem .2rem;border-radius:15px;background:rgba(255,255,255,.7)}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#CBD5E1;border-radius:10px}
+::-webkit-scrollbar-thumb:hover{background:#94A3B8}
+
+/* ---------- top bar: white, shadow like the scrolled D Menus navbar ---------- */
+.app-bar,.app-bar:is(*){background:rgba(255,255,255,.96);border-bottom:1px solid var(--line);box-shadow:0 1px 20px rgba(57,57,57,.18);
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.brandmark{font-family:var(--font-display);font-weight:700;color:var(--ink)}
+.brandmark svg{background:var(--accent);color:#fff}
+.segs i{background:#E5E7EB}
+.segs i.done{background:var(--accent)}
+.segs i.cur{background:var(--ink)}
+.stepper-meta{color:var(--ink-2);font-family:var(--font-ui);font-weight:600;text-transform:uppercase;font-size:.78rem;letter-spacing:.03em}
+.stepper-meta .sep{background:var(--line-2)}
+.ab-label{color:var(--muted)}
+.ab-name{color:var(--ink);font-family:var(--font-ui);font-weight:600}
+.ab-mini{border-color:var(--line-2)}
+.acct-btn{color:var(--ink);border-color:var(--line-2);background:#fff}
+.acct-btn.is-in,.acct-btn:hover{color:#fff;border-color:var(--accent);background:var(--accent)}
+
+/* ---------- titles: Playfair, dark, underlined in red ---------- */
+.page-title,.q-title,#tab-logos:not(.wiz-single) .q-title{
+  font-family:var(--font-display);font-weight:600;color:var(--ink);text-shadow:none;letter-spacing:0;
+  font-size:clamp(1.9rem,3.6vw,2.4rem);line-height:1.2;
+  text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:8px}
+.title-hi{color:var(--accent)}
+.eyebrow,.eyebrow:is(*){color:var(--accent);background:var(--accent-soft);transform:none;box-shadow:none;border-radius:50px;
+  font-family:var(--font-ui);font-style:normal;font-weight:600;font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;padding:.4em 1.1em}
+.q-sub,.q-sub span{color:var(--ink-2);font-family:var(--font-body);font-weight:400}
+.btn-text{color:var(--ink);font-family:var(--font-ui)}
+.dash-back,.wl-back{color:var(--ink);font-family:var(--font-ui)}
+.gs-hint{color:var(--accent)}
+.gs-dots button,.cc-dots button{background:#D1D5DB}
+.gs-dots button.on,.cc-dots button[aria-current=true]{background:var(--accent)}
+.poster-tag{color:var(--ink);text-shadow:none;font-family:var(--font-display);font-weight:600}
+.poster-tag::after{border-bottom-color:var(--accent)}
+#tab-goals:not(.gs) .sc-eyebrow{color:var(--accent);font-family:var(--font-ui)}
+#tab-goals:not(.gs) .sc-lead{color:var(--ink-2);font-family:var(--font-body)}
+#tab-goals:not(.gs) :is(.sc,.sc-wrap,section) > hr,#tab-goals:not(.gs) .sc{border-color:var(--line)}
+#tab-logos .v-head{border-color:var(--line)}
+#tab-logos .v-head h3{font-family:var(--font-display);font-weight:600;color:var(--ink)}
+#tab-logos .v-head span{color:var(--muted)}
+
+/* ---------- cards: white, radius 15, soft shadow; red ring when picked ---------- */
+.studio-card,.studio-card:hover,.ms-panel,
+.goal-chip,.my-choice,.style-card,.cuisine-tile,.ms-tpl,.v-card,.dl-item,.dlp-group,.dlp-prev,.made,.online-ready,
+#tab-logos.wiz-single .wiz-qwrap:not(.hidden),.pm,.cel-card,.acct-menu,.wl-card{
+  background:#fff;border:1px solid var(--line);border-radius:15px;box-shadow:var(--shadow-1);color:var(--ink)}
+.goal-chip,.my-choice,.style-card,.cuisine-tile,.ms-tpl,.dl-item,.ms-row{transition:transform .2s,border-color .2s,box-shadow .2s}
+.goal-chip:hover,.my-choice:hover,.style-card:hover,.cuisine-tile:hover,.ms-tpl:hover,.dl-item:hover,
+.logo-presentation-card:hover{border-color:rgba(255,59,48,.35);transform:translateY(-5px);box-shadow:var(--shadow-2)}
+.goal-chip.on,.my-choice.selected,.style-card.selected,.cuisine-tile.sel,.ms-tpl.sel,.v-card.selected{
+  border-color:var(--accent);background:linear-gradient(var(--accent-soft),var(--accent-soft)),#fff;box-shadow:0 0 0 1px var(--accent),var(--shadow-2)}
+.goal-txt b,.my-choice-title,.style-card-title,.cuisine-label,.dl-item b{font-family:var(--font-ui);font-weight:600;color:var(--ink);letter-spacing:0}
+.goal-txt small,.my-choice-sub,.dl-item small{color:var(--muted);font-family:var(--font-body);font-weight:400}
+.goal-pick-big .goal-txt,.gp-step-txt{border-left-color:var(--line)}
+#tab-design .dz-sec,.ref-notes,.dash-card{border:1px solid var(--line);border-radius:15px;box-shadow:var(--shadow-1)}
+.online-ready{box-shadow:0 0 0 2px var(--accent)}
+.ms-row{border-radius:12px}
+.ms-row:hover{border-color:var(--accent)}
+
+/* round icons: red with white icons */
+.goal-ico,.my-choice-icon,.ms-ico,.online-ico,.dl-item .ms-ico,.goal-chip.on .goal-ico{
+  background:var(--accent);color:#fff;box-shadow:0 4px 10px -4px rgba(255,59,48,.55)}
+.goal-pick .goal-chip .goal-check,.goal-pick .goal-chip.on .goal-check{background:var(--ink)}
+
+/* price tags */
+.goal-pill{font-family:var(--font-ui);font-weight:600;font-size:.9rem}
+.goal-pill::before{background:var(--ink)}
+.goal-pill.paid{color:#fff;background:var(--accent);border:0;font-family:var(--font-ui);font-weight:600}
+.goal-pill.used{background:#F3F4F6;color:var(--ink-2);font-family:var(--font-ui)}
+.goal-pill.premium{background:var(--ink);border-color:var(--accent);font-family:var(--font-ui)}
+
+/* ---------- inputs: grey fill, red focus ---------- */
+#tab-logos .wiz-q > label{font-family:var(--font-ui);font-weight:600;color:var(--ink)!important}
+#tab-logos .wiz-q input[type=text]{background:#F9FAFB;border:1px solid var(--line);border-radius:10px;font-family:var(--font-ui);font-weight:500;box-shadow:none}
+#tab-logos .wiz-q input[type=text]:focus,.wl-phone:focus-within,.wl-otp-box:focus,.wa-input:focus{
+  background:#fff;border-color:var(--accent);box-shadow:0 0 0 3px rgba(255,59,48,.15)}
+#tab-logos .wiz-q input[type=text]::placeholder{color:#9CA3AF}
+.my-input,.ms-field,.wa-input,.wl-phone,.wl-otp-box{border-color:var(--line);border-radius:10px;font-family:var(--font-ui)}
+.my-input:focus,.ms-field:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(255,59,48,.15)}
+.wl-phone span{background:#F3F4F6;color:var(--ink)}
+.wl-phone.ok{border-color:var(--accent)}
+.wl-phone-ok{fill:var(--accent)}
+.wl-hint.ok{color:var(--accent)}
+.wiz-hint kbd{background:#fff;border-color:var(--line-2);color:var(--ink-2)}
+
+/* ---------- buttons: red pill, ring grows on hover (D Menus .btn-default) ---------- */
+.btn-next,.ui-btn-primary,.ms-btn-primary,.ms-row-primary,.login-btn{
+  background:var(--accent)!important;color:#fff!important;border-color:transparent!important;box-shadow:none;
+  outline:2px solid var(--accent);outline-offset:0;transition:outline-offset .3s,background .2s}
+.btn-next:hover,.ui-btn-primary:hover,.ms-btn-primary:hover,.ms-row-primary:hover,.login-btn:hover{
+  background:var(--accent)!important;outline-offset:4px;transform:none;filter:none}
+.btn-next{border-radius:50px;font-family:var(--font-ui);font-size:.9rem;font-weight:600;text-transform:uppercase;letter-spacing:.03em;padding:.8rem 1.9rem}
+.ms-row-primary{outline-offset:0}
+.ms-row-primary small{color:rgba(255,255,255,.85)!important}
+.ms-row-primary .ms-ico{background:rgba(255,255,255,.25)!important;box-shadow:none}
+/* outline pills: red border + text, fill red on hover (D Menus .btn-outline-default) */
+.ui-btn,.ms-btn,.v-pick,.dash-go,.cc-arrow{
+  background:#fff;border:1px solid var(--accent);color:var(--accent);border-radius:24px;font-family:var(--font-ui);font-weight:500;transition:background .3s,color .3s}
+.ui-btn,.ms-btn,.dash-go{text-transform:uppercase;font-size:.75rem;letter-spacing:.02em}
+.ui-btn:hover,.ms-btn:hover,.v-pick:hover,.dash-go:hover,.cc-arrow:hover{background:var(--accent);color:#fff;border-color:var(--accent)}
+.ui-btn:hover svg,.ms-btn:hover svg{color:#fff}
+.ms-head-actions .ms-zoom,.ms-head-actions button{background:#fff;color:var(--ink);border-color:var(--line)}
+#wizBack.btn-text{display:inline-flex;align-items:center;background:#fff;color:var(--ink);border:1px solid var(--ink);border-radius:50px;box-shadow:none;
+  font-family:var(--font-ui);font-weight:600;text-transform:uppercase;font-size:.8rem;letter-spacing:.03em}
+#wizBack.btn-text:hover{background:var(--ink);color:#fff}
+
+/* ---------- bottom bar: white ---------- */
+.app-foot:not(.inline){background:rgba(255,255,255,.97);border-top:1px solid var(--line);box-shadow:0 -1px 20px rgba(57,57,57,.12)}
+.foot-msg{color:var(--ink-2);font-family:var(--font-ui);font-weight:500}
+.app-foot.inline{background:transparent;border:0;box-shadow:none}
+
+/* ---------- menu studio + downloads ---------- */
+.ms-tabs{background:#F9FAFB;border-bottom:1px solid var(--line)}
+.ms-tab{font-family:var(--font-ui)}
+.ms-tab[aria-selected=true]{background:#fff;color:var(--accent)}
+.ms-tab[aria-selected=true] svg{color:var(--accent)}
+.ms-canvas{border:1px solid var(--line);border-radius:15px}
+.dl-section{border-radius:20px;background:#111827;border:0;border-top:4px solid var(--accent);color:#fff;box-shadow:var(--shadow-2)}
+.dl-section h2{font-family:var(--font-display);font-weight:600}
+.dlp-group-head h2,.made h2{font-family:var(--font-display);font-weight:600;color:var(--ink)}
+.made-check{background:var(--accent)}
+
+/* card headings: Playfair */
+.wa-panel h2,.dash-card h2,.ms-panel-head b,.mm-head h3{font-family:var(--font-display);font-weight:600;letter-spacing:0;color:var(--ink)}
+.wa-panel-sub,.wa-hint,.wa-done-txt{font-family:var(--font-body)}
+.wa-label{font-family:var(--font-ui);font-weight:600;color:var(--ink)}
+.wa-input{border:1px solid var(--line);border-radius:10px;background:#F9FAFB}
+
+/* ---------- pop-ups ---------- */
+.pm,.cel-card,.wl-card{border-radius:20px}
+.pm h3,.cel-title,.wl-card-title{font-family:var(--font-display);font-weight:600;font-size:1.8rem;color:var(--ink)}
+.pm-badge{color:#fff;background:var(--accent);font-family:var(--font-ui);font-style:normal;font-weight:600;text-transform:uppercase;letter-spacing:.05em;border-radius:50px;transform:none}
+.goal-badge,.wl-demo,.ms-premium-hint,.acct-menu .acct-plan,.pm-why,.ocr-left.out{
+  color:#C81E14!important;background:#FFF1F0;border-color:#FFC9C5}
+.acct-menu{border-radius:15px}
+
+/* tailwind colour classes in the app's own panels (warm orange/amber -> red) */
+[class*="text-[#c2410c]"],[class*="text-[#b45309]"],[class*="text-[#9a3412]"],[class*="text-[#78350f]"],[class*="hover:text-[#c2410c]"]:hover{color:var(--accent)!important}
+[class*="border-[#c2410c]"],[class*="hover:border-[#c2410c]"]:hover{border-color:var(--accent)!important}
+[class*="bg-[#c2410c]"]{background-color:var(--accent)!important}
+
+/* ---------- welcome + login ---------- */
+.wl .brandmark,.wl-mini{color:var(--ink)}
+.wl-mini{font-family:var(--font-ui)}
+.wl-sub,.wl-lab{color:var(--ink-2);font-family:var(--font-body)}
+/* the "3 steps" poster becomes the dark D Menus landing card: black, red highlights, Playfair title */
+.gp{--gp-green:#1F2937;--gp-green-2:#374151;--gp-deep:#000;--gp-ink:#1F2937;--gp-yellow:#FF3B30;--gp-yellow-2:#E0352B;--gp-cream:#FFFFFF;
+  background:linear-gradient(170deg,rgba(0,0,0,.72),rgba(0,0,0,.88)),linear-gradient(135deg,#2a2a2a,#0a0a0a);
+  border:0;box-shadow:0 30px 60px -28px rgba(0,0,0,.6);font-family:var(--font-ui)}
+.gp::before,.gp::after{display:none}
+.gp-title{font-family:var(--font-display);font-weight:600;text-transform:uppercase;letter-spacing:.02em;line-height:1.05;text-shadow:none}
+.gp-title-how{color:#fff}
+.gp-ribbon{color:#fff;background:var(--accent);font-family:var(--font-ui);font-style:normal;font-weight:600;text-transform:uppercase;letter-spacing:.04em;
+  font-size:.8rem;border-radius:50px;transform:none;box-shadow:none;padding:.5em 1.2em}
+.gp-tag{font-family:var(--font-body);font-weight:400}
+.gp-step{background:#fff;border-radius:15px}
+.gp-num{background:var(--accent);color:#fff;font-family:var(--font-ui);font-weight:700;box-shadow:none}
+.gp-step-txt{font-family:var(--font-body)}
+.gp-step-txt b,.gp-art svg:last-child{color:var(--accent);font-family:var(--font-ui);font-weight:600}
+.gp-foot{font-family:var(--font-display);font-weight:600;background:transparent;border-top:1px solid rgba(255,255,255,.18)}
+.gp-cup{background:#fff;color:var(--accent);box-shadow:0 0 0 4px var(--accent),0 0 0 10px rgba(255,255,255,.12)}
+
+@media (prefers-reduced-motion:reduce){
+  .btn-next,.ui-btn-primary,.ms-btn-primary,.login-btn{transition:none}
+}

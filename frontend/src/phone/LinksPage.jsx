@@ -1,6 +1,7 @@
 // Link page: the first thing customers see after scanning the QR code.
-// Logo + name + tagline, a row of round icons, then one big button per link (menu, call, maps, socials...).
-import { Utensils, Phone, MapPin, Globe, Clock, ChevronRight } from "lucide-react";
+// Logo + "Welcome to <name>", a pill View Menu button, then the call / maps / social icons in the footer.
+import { Utensils, Phone, MapPin, Globe, Clock } from "lucide-react";
+import { RESTAURANT_PHOTO, unsplash } from "../shared/photos.js";
 
 // lucide has no brand icons, so these three are drawn here
 const Svg = ({ children }) => <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">{children}</svg>;
@@ -31,43 +32,46 @@ export function buildLinks(shop, mapUrl) {
   ].filter(Boolean);
 }
 
-export default function LinksPage({ brand, shop, mapUrl, photo, onMenu }) {
-  const links = buildLinks(shop, mapUrl);
-  const initial = (brand.name || "M").trim().charAt(0).toUpperCase();
-  const linkProps = l => l.menu
-    ? { href: "#menu", onClick: e => { e.preventDefault(); onMenu(); } }
-    : { href: l.href, target: l.key === "call" ? undefined : "_blank", rel: "noopener noreferrer" };
+// Landing page in the D Menus style: full-screen photo under a dark overlay, a big outlined echo of the
+// name behind the title, one pill "View Menu" button, and the contact/social icons in the footer.
+export default function LinksPage({ brand, shop, mapUrl, onMenu }) {
+  const others = buildLinks(shop, mapUrl).filter(l => !l.menu);
+  const name = brand.name || "Our Restaurant";
+  const initial = name.trim().charAt(0).toUpperCase();
+  const photoUrl = unsplash(RESTAURANT_PHOTO, window.innerWidth > 900 ? 1800 : 900);
 
   return (
-    <div className="lp" style={{ backgroundImage: `linear-gradient(180deg, rgba(0,0,0,.55), rgba(0,0,0,.8)), url(https://images.unsplash.com/${photo}?w=${window.innerWidth > 900 ? 1800 : 900}&q=70&auto=format&fit=crop)` }}>
-      <div className="lp-card">
-        <div className="lp-logo" aria-hidden="true">{initial}</div>
-        <h1>{brand.name || "Our Restaurant"}</h1>
-        {brand.tagline && <p className="lp-tag">{brand.tagline}</p>}
-
-        {links.length > 2 && (
-          <div className="lp-icons">
-            {links.filter(l => !l.menu).map(l => <a key={l.key} {...linkProps(l)} aria-label={l.label} title={l.label}><l.Icon /></a>)}
+    <section className="lp">
+      {/* Restaurant photo, softly blurred, under the dark overlay */}
+      <div className="lp-bg" aria-hidden="true" style={{ backgroundImage: `url(${photoUrl})` }} />
+      <div className="lp-overlay" aria-hidden="true" />
+      <div className="lp-center">
+        <div className="lp-content">
+          <div className="lp-logo" aria-hidden="true">{initial}</div>
+          <div className="lp-title">
+            <h3 className="lp-echo" aria-hidden="true">Welcome to {name}</h3>
+            <h1>Welcome to {name}</h1>
           </div>
-        )}
-
-        <div className="lp-list">
-          {links.map(l => (
-            <a key={l.key} className={"lp-btn" + (l.menu ? " lp-main" : "")} {...linkProps(l)}>
-              <span className="lp-ico"><l.Icon /></span>
-              <span className="lp-lab">{l.label}</span>
-              <ChevronRight className="lp-chev" aria-hidden="true" />
-            </a>
-          ))}
+          {brand.tagline && <p className="lp-tag">{brand.tagline}</p>}
+          <a href="#menu" className="btn-pill lp-go" onClick={e => { e.preventDefault(); onMenu(); }}>View Menu</a>
         </div>
-
+      </div>
+      <footer className="lp-foot">
         {(shop.hours || shop.address) && (
           <div className="lp-info">
-            {shop.hours && <p><Clock aria-hidden="true" />{shop.hours}</p>}
-            {shop.address && <p><MapPin aria-hidden="true" />{shop.address}</p>}
+            {shop.hours && <span><Clock aria-hidden="true" />{shop.hours}</span>}
+            {shop.address && <span><MapPin aria-hidden="true" />{shop.address}</span>}
           </div>
         )}
-      </div>
-    </div>
+        {others.length > 0 && (
+          <div className="lp-icons">
+            {others.map(l => (
+              <a key={l.key} href={l.href} target={l.key === "call" ? undefined : "_blank"} rel="noopener noreferrer" aria-label={l.label} title={l.label}><l.Icon /></a>
+            ))}
+          </div>
+        )}
+        <p>Copyright © {new Date().getFullYear()} {name}. All Rights Reserved.</p>
+      </footer>
+    </section>
   );
 }
