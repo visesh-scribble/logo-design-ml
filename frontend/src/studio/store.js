@@ -107,6 +107,14 @@ function syncBrandFromInputs(d) {
   d.brand.estYear = d.inputs.estYear.trim() || "EST. 2024";
 }
 
+// "#fdf4ff" -> true: a light colour, so text on it must be dark
+function isLightHex(hex) {
+  const m = /^#?([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(String(hex || ""));
+  if (!m) return false;
+  const [r, g, b] = m.slice(1).map(x => parseInt(x, 16));
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.6;
+}
+
 function applyCuisine(d) {
   const c = d.cuisineSelect;
   d.brand.cuisine = c;
@@ -286,6 +294,12 @@ export const useStudio = create(persist(immer((set, get) => ({
     if (manual) { d.paletteManual = true; useThemeOnMenu(d); }
   }),
   setCustomColor: (hex) => set(d => { d.brand.primaryColor = hex; d.paletteManual = true; useThemeOnMenu(d); }),
+  // Custom background: the logo's main background colour. The light/dark text colour follows it so text stays readable.
+  setCustomBg: (hex) => set(d => {
+    d.brand.bgColor = hex;
+    d.brand.accentColor = isLightHex(hex) ? "#1f2937" : "#ffffff";
+    d.paletteManual = true; useThemeOnMenu(d);
+  }),
   setReference: (patch) => set(d => { Object.assign(d.reference, patch); d.error = ""; }),
   setStyleText: (v) => set(d => { d.styleText = v; d.error = ""; }),
   setIcon: (icon) => set(d => { d.brand.icon = icon; }),

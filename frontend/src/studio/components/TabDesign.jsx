@@ -129,6 +129,8 @@ export default function TabDesign() {
   const ref = s.hasLogo === "reference" ? s.reference : null;
   const b = s.brand;
   const same = (p, bg) => p.toLowerCase() === String(b.primaryColor).toLowerCase() && bg.toLowerCase() === String(b.bgColor).toLowerCase();
+  // Colours that match no ready-made theme = the owner's own (Custom tile shows as picked)
+  const isCustom = !PALETTES.some(([p, bg]) => same(p, bg)) && !(ref && ref.palette && same(ref.palette.primary, ref.palette.bg));
   // A style the typed words point to (shown as a hint until a card is clicked)
   const words = interpretStyleWords((ref ? ref.notes + " " : "") + s.styleText);
   const shownStyle = s.styleManual ? s.selectedStyles[0] : (words.style ?? s.selectedStyles[0]);
@@ -154,10 +156,18 @@ export default function TabDesign() {
         <div className="pal-grid">
           {ref && ref.palette && swatch("ref", ref.palette.primary, ref.palette.bg, ref.palette.accent, "From your reference")}
           {PALETTES.map(([p, bg, a, t]) => swatch(p, p, bg, a, t))}
-          <label className="pal pal-custom" title="Pick your own main colour">
-            <input type="color" value={b.primaryColor} onChange={e => s.setCustomColor(e.target.value)} aria-label="Your own main colour" />
+          {/* Custom: main colour + background colour, picked separately */}
+          <div className={"pal pal-custom pal-custom2" + (isCustom ? " on" : "")} title="Pick your own colours">
+            <label className="pc-pick">
+              <input type="color" value={b.primaryColor} onChange={e => s.setCustomColor(e.target.value)} aria-label="Your own main colour" />
+              <span>Main</span>
+            </label>
+            <label className="pc-pick">
+              <input type="color" value={b.bgColor} onChange={e => s.setCustomBg(e.target.value)} aria-label="Your own background colour" />
+              <span>Background</span>
+            </label>
             <span className="pal-name">Custom color</span>
-          </label>
+          </div>
         </div>
       </section>
 

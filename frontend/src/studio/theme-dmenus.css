@@ -230,3 +230,21 @@ html{background:#F3F4F6}
 @media (prefers-reduced-motion:reduce){
   .btn-next,.ui-btn-primary,.ms-btn-primary,.login-btn{transition:none}
 }
+
+/* ---------- Colour theme: Custom tile with two pickers (main colour + background) ---------- */
+.pal-custom2{grid-column:span 2;cursor:default;gap:.8rem}
+.pc-pick{display:flex;flex-direction:column;align-items:center;gap:.2rem;cursor:pointer;font:500 .68rem var(--font-ui);color:var(--muted)}
+.pc-pick input{box-shadow:inset 0 0 0 1px rgba(0,0,0,.12),0 0 0 1px var(--line)}
+
+/* ---------- PHONES: the logo screens fit on one screen again (theme sizes above are for laptops) ---------- */
+@media (max-width:640px){
+  :is(#tab-mylogo,#tab-design) .page-head,#tab-logos:not(.wiz-single) .q-head{padding:.7rem .9rem;margin-bottom:.6rem}
+  :is(#tab-mylogo,#tab-design) .page-title,#tab-logos:not(.wiz-single) .q-title{font-size:1.4rem;line-height:1.2;text-underline-offset:5px;text-decoration-thickness:1.5px}
+  :is(#tab-mylogo,#tab-design,#tab-logos) .eyebrow{display:none}            /* the top bar already shows "Step 4 of 10" */
+  #tab-design .page-head .q-sub{display:none}                              /* the section headings say what to do */
+  .app-main:has(#tab-mylogo,#tab-design,#tab-logos) .poster-tag{display:none}
+  /* colours in 2 rows: the Custom tile takes one cell; two small labelled circles, no "Custom color" text */
+  #tab-design .pal-custom2{grid-column:auto;gap:.35rem;justify-content:center;padding:.3rem}
+  #tab-design .pal-custom2 .pal-name{display:none}
+  #tab-design .pc-pick{font-size:.55rem;gap:.1rem}
+}
