@@ -248,3 +248,24 @@ html{background:#F3F4F6}
   #tab-design .pal-custom2 .pal-name{display:none}
   #tab-design .pc-pick{font-size:.55rem;gap:.1rem}
 }
+
+/* ---------- "What would you like to create?": a visible "○ Select" / "✓ Selected" on every card ---------- */
+.goal-pick .goal-chip .goal-check,.goal-pick .goal-chip.on .goal-check{
+  position:static;top:auto;left:auto;right:auto;transform:none;order:9;margin-left:auto;flex:none;
+  width:auto;height:auto;display:inline-flex;align-items:center;gap:.35rem;padding:.3rem .7rem .3rem .35rem;
+  border:1.5px solid var(--line-2);border-radius:50px;background:#fff;color:var(--ink-2);
+  font:600 .75rem var(--font-ui);transition:background .2s,border-color .2s,color .2s}
+.goal-pick .goal-chip .goal-pill{order:8}
+.goal-pick .gc-box{width:18px;height:18px;border-radius:50%;border:2px solid var(--line-2);background:#fff;display:grid;place-items:center;color:var(--accent);flex:none}
+.goal-pick .gc-box svg{width:12px;height:12px;stroke-width:3.5}
+.goal-pick .goal-chip:hover .goal-check{border-color:var(--accent);color:var(--accent)}
+.goal-pick .goal-chip.on .goal-check{background:var(--accent);border-color:var(--accent);color:#fff}
+.goal-pick .goal-chip.on .gc-box{border-color:#fff}
+@media (max-width:640px){
+  .goal-pick .goal-chip .goal-check,.goal-pick .goal-chip.on .goal-check{padding:0;border:0;background:none;gap:0}
+  .goal-pick .gc-txt{display:none}
+  .goal-pick .gc-box{width:26px;height:26px}
+  .goal-pick .gc-box svg{width:15px;height:15px}
+  .goal-pick .goal-chip.on .gc-box{background:var(--accent);border-color:var(--accent);color:#fff}
+  .goal-pick .goal-chip:hover .goal-check{color:inherit}
+}

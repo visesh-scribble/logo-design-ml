@@ -34,7 +34,11 @@ export default function GoalPicker({ big = false }) {
                 : used(key)
                   ? <span className="goal-pill used">{(owner.limits || {})[key] ?? 3} free used</span>
                   : !premium && <span className="goal-pill">Free</span>}
-              <span className="goal-check" aria-hidden="true">{on && <Check />}</span>
+              {/* Always visible, so it's clear the card can be tapped: "○ Select" -> "✓ Selected" */}
+              <span className="goal-check" aria-hidden="true">
+                <span className="gc-box">{on && <Check />}</span>
+                <span className="gc-txt">{on ? "Selected" : "Select"}</span>
+              </span>
             </button>
           );
         })}

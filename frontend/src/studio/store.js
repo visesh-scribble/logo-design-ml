@@ -192,7 +192,7 @@ function freeUsed(d, kind) {
 function nextStep(d) {
   const k = d.step;
   const fail = (msg) => { d.error = msg; return false; };
-  if (k === "goals" && !Object.values(d.goals).some(Boolean)) return fail("Pick at least one thing to create.");
+  if (k === "goals" && !Object.values(d.goals).some(Boolean)) return fail("Please select at least one option to continue.");
   if (k === "name" && !d.inputs.name.trim()) return fail("Please enter your restaurant name first.");
   if (k === "goals") {                                 // the goals answer the old "want a menu?" question
     d.editingSlug = "";                                // a new design run = a new online menu (never overwrites the last one)
@@ -268,7 +268,7 @@ export const useStudio = create(persist(immer((set, get) => ({
     g[key] = !g[key];
     if (key === "onlineorder" && g.onlineorder) g.onlinemenu = true;
     if (key === "onlinemenu" && !g.onlinemenu) g.onlineorder = false;
-    d.error = Object.values(g).some(Boolean) ? "" : "Pick at least one thing to create.";
+    d.error = Object.values(g).some(Boolean) ? "" : "Please select at least one option to continue.";
   }),
 
   // ---------- brand ----------

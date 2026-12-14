@@ -4,7 +4,7 @@
 //                              └ no:                    design > logos ─┘
 // No logo goal: goals > name > design (colours only) > tagline > [menu steps] > download
 export const STEP_DEFS = {
-  goals:    { panel: "goals", title: "What would you like to create?", sub: "Choose one or more. We'll only ask what's needed.", phase: "Start" },
+  goals:    { panel: "goals", title: "What would you like to create?", sub: "Tap to select what you'd like to make. You can pick more than one.", phase: "Start" },
   name:     { panel: "q", q: 1, title: "What's your restaurant called?", sub: "This name appears on your logo and menus.", phase: "Brand" },
   haslogo:  { panel: "mylogo", sub2: "ask", title: "Do you have a logo?", sub: "Upload yours, share one you like, or let us design one.", phase: "Logo" },
   upload:   { panel: "mylogo", sub2: "upload", title: "Upload your logo", sub: "PNG, JPG or SVG.", phase: "Logo" },
