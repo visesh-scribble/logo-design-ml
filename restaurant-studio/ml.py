@@ -377,32 +377,81 @@ def _cos(a, b):
 _COURSE_WORDS = [
     ("dessert", ("dessert", "sweet", "cake", "pastry", "ice cream", "icecream", "kulfi", "halwa",
                  "gulab", "brownie", "pudding", "sundae", "mithai", "payasam", "kheer")),
-    ("drink", ("beverage", "drink", "juice", "shake", "smoothie", "coffee", "tea", "chai", "mocktail",
-               "cocktail", "lassi", "soda", "cooler", "latte", "lemonade", "mojito", "water")),
-    ("side", ("side", "salad", "raita", "fries", "dip", "sauce", "papad", "pickle", "extra", "add-on", "addon")),
-    ("bread_rice", ("bread", "roti", "naan", "paratha", "kulcha", "chapati", "rice", "pulao")),
+    ("drink", ("beverage", "drink", "juice", "shake", "milkshake", "smoothie", "coffee", "tea", "chai",
+               "mocktail", "cocktail", "lassi", "soda", "cooler", "latte", "lemonade", "mojito", "water")),
+    ("side", ("side", "salad", "raita", "fries", "chips", "wedges", "dip", "sauce", "papad", "pickle",
+              "extra", "add-on", "addon")),
+    ("bread_rice", ("bread", "roti", "naan", "paratha", "parotta", "porotta", "appam", "puttu", "idiyappam",
+                    "pathiri", "kulcha", "chapati", "chapathi", "phulka", "rice", "pulao")),
     ("starter", ("starter", "appetizer", "appetiser", "snack", "soup", "tikka", "kebab", "kabab",
                  "chaat", "pakora", "momo", "small plate", "finger")),
     ("main", ("main", "biryani", "curry", "gravy", "burger", "pizza", "pasta", "noodle", "thali",
-              "masala", "entree", "entrée", "combo", "meal", "sandwich", "wrap", "roll", "grill")),
+              "masala", "entree", "entrée", "combo", "meal", "sandwich", "wrap", "roll", "grill",
+              "breakfast", "fast food", "dosa", "idli", "uttapam", "shawarma", "roast", "fry", "stew")),
+]
+
+# Dishes that are a meal in themselves even though their name holds a side's word ("Veg Fried Rice")
+_MAIN_DISHES = ("biryani", "fried rice", "noodle", "pasta", "pizza", "burger", "thali", "combo",
+                "meal", "shawarma", "dosa", "idli", "uttapam")
+
+# Dish-level pairings, used in both directions: (cart dish words, suggested dish words, weight, extra)
+# extra: a_course / b_course limit the courses each side may be; a_not / b_not words rule a dish out.
+_CURRY = ("roast", "fry", "curry", "masala", "stew", "chukka", "varutha", "kurma", "korma", "gravy",
+          "butter chicken", "kadai", "kadhai", "chettinad", "pepper chicken", "mappas", "moilee")
+_MAINS_COURSES = {"main", "starter", "side", "other"}
+DISH_PAIRS = [
+    (_CURRY, ("parotta", "porotta", "paratha", "appam", "naan", "roti", "chapati", "chapathi", "kulcha",
+              "puttu", "idiyappam", "pathiri", "phulka", "bread"), 1.0,
+     {"a_course": _MAINS_COURSES, "b_course": {"bread_rice"}, "a_not": ("dosa", "idli", "uttapam", "biryani")}),
+    (_CURRY, ("rice", "pulao"), 0.7,
+     {"a_course": _MAINS_COURSES, "b_course": {"bread_rice"}, "a_not": ("dosa", "idli", "uttapam", "biryani")}),
+    (("biryani",), ("raita", "salad", "lime", "lemon", "soda", "cola", "pepsi", "coke", "sprite",
+                    "buttermilk", "mojito"), 1.0, {}),
+    (("biryani",), ("gulab", "ice cream", "kulfi", "phirni", "payasam"), 0.6, {"oneway": True}),
+    (("burger", "pizza", "sandwich", "shawarma", "wrap", "hot dog", "nugget"), ("fries", "chips", "wedges"), 1.0, {}),
+    (("burger", "pizza", "sandwich", "shawarma", "wrap", "hot dog", "nugget"),
+     ("shake", "milkshake", "cola", "coke", "pepsi", "soda", "mojito", "lime"), 0.85, {"b_course": {"drink"}}),
+    (("dosa", "idli", "vada", "uttapam", "upma", "pongal", "poori", "puri"), ("coffee", "tea", "chai"), 1.0,
+     {"b_course": {"drink"}}),
+    (("dosa", "idli", "uttapam"), ("vada",), 0.7, {}),
+    (("cake", "brownie", "pastry", "muffin", "cookie", "waffle", "pancake"),
+     ("coffee", "latte", "cappuccino", "espresso"), 1.0, {"b_course": {"drink"}}),
+    (("cake", "brownie", "pastry", "muffin", "waffle", "pancake"), ("ice cream", "scoop", "sundae"), 0.8, {}),
+    (("cake", "brownie", "pastry", "muffin", "cookie"), ("tea", "chai"), 0.7, {"b_course": {"drink"}}),
+    (("cake", "brownie", "pastry", "muffin", "cookie"), ("shake", "milkshake"), 0.6, {"b_course": {"drink"}}),
+    (("fried rice", "noodle", "hakka", "chowmein", "schezwan"), ("chilli", "manchurian", "65", "dragon"), 1.0, {}),
+    (("fries", "nugget", "momo", "pakora", "samosa", "puff", "cutlet"),
+     ("tea", "chai", "coffee", "cola", "shake", "milkshake"), 0.6, {"b_course": {"drink"}}),
+    (_CURRY + ("biryani", "chilli", "schezwan", "tikka", "65"), ("lime", "lemon", "lassi", "buttermilk", "mojito"), 0.8,
+     {"a_course": _MAINS_COURSES, "b_course": {"drink"}}),
 ]
 
 PAIRING = {
     "dessert":    {"drink": 1.0, "dessert": 0.5, "starter": 0.1, "side": 0.0, "bread_rice": 0.0, "main": 0.0},
     "drink":      {"dessert": 0.9, "starter": 0.8, "side": 0.4, "main": 0.3, "bread_rice": 0.1, "drink": 0.2},
     "starter":    {"main": 0.8, "drink": 0.8, "side": 0.4, "bread_rice": 0.3, "dessert": 0.3, "starter": 0.3},
-    "main":       {"side": 1.0, "bread_rice": 1.0, "drink": 0.8, "dessert": 0.6, "starter": 0.4, "main": 0.1},
+    # breads/sides suit only some mains (curries, burgers): DISH_PAIRS raises those, the prior stays modest
+    "main":       {"drink": 0.8, "dessert": 0.7, "side": 0.5, "bread_rice": 0.4, "starter": 0.4, "main": 0.1},
     "side":       {"main": 0.9, "drink": 0.6, "starter": 0.4, "bread_rice": 0.4, "dessert": 0.3, "side": 0.2},
     "bread_rice": {"main": 1.0, "side": 0.8, "drink": 0.5, "dessert": 0.3, "starter": 0.2, "bread_rice": 0.1},
 }
 
 
+def _has(text, words):
+    t = str(text or "").lower()
+    return any(re.search(r"\b" + re.escape(w), t) for w in words)
+
+
 def course_of(category_name, item=None):
-    """Map a category (falling back to the dish name) to a course: starter, main, side, ..., or other."""
-    for text in (category_name, (item or {}).get("name", "")):
-        t = str(text or "").lower()
+    """A dish's course (starter, main, side, bread_rice, dessert, drink or other).
+    The dish name decides first, so Kerala Parotta listed under "Main Course" is still a bread;
+    the section name is the fallback."""
+    name = (item or {}).get("name", "")
+    if _has(name, _MAIN_DISHES):
+        return "main"
+    for text in (name, category_name):
         for course, words in _COURSE_WORDS:
-            if any(re.search(r"\b" + re.escape(w), t) for w in words):
+            if _has(text, words):
                 return course
     return "other"
 
@@ -411,6 +460,21 @@ def _pair_weight(a, b):
     if a == "other" or b == "other":
         return 0.3
     return PAIRING.get(a, {}).get(b, 0.3)
+
+
+def _dish_pair(a_name, a_course, b_name, b_course):
+    """Weight of the strongest dish-level rule linking two dishes, in either direction (0 if none)."""
+    best = 0.0
+    for a_words, b_words, w, ex in DISH_PAIRS:
+        directions = [((a_name, a_course), (b_name, b_course))]
+        if not ex.get("oneway"):                         # "oneway": only suggest b for a, not a for b
+            directions.append(((b_name, b_course), (a_name, a_course)))
+        for (n1, c1), (n2, c2) in directions:
+            if (_has(n1, a_words) and _has(n2, b_words)
+                    and c1 in ex.get("a_course", (c1,)) and c2 in ex.get("b_course", (c2,))
+                    and not _has(n1, ex.get("a_not", ())) and not _has(n2, ex.get("b_not", ()))):
+                best = max(best, w)
+    return best
 
 
 def recommend(categories, cart_keys, orders, k=3):
@@ -447,35 +511,49 @@ def recommend(categories, cart_keys, orders, k=3):
 
     vecs = _tfidf([features(x["item"], categories[x["cat"]].get("name", "")) for x in items])
     courses = [course_of(categories[x["cat"]].get("name", ""), x["item"]) for x in items]
+    cart_has_main = any(courses[a] == "main" for a in in_cart)
 
     scored = []
     for j, x in enumerate(items):
         if j in cart_set or not x["name"]:
             continue
         collab = max(pair[items[a]["name"]][x["name"]] / (count[items[a]["name"]] + 2.0) for a in in_cart)
+        if courses[j] == "main" and cart_has_main and collab == 0:
+            continue                                     # one main is enough unless orders say otherwise
         sim = max(_cos(vecs[a], vecs[j]) for a in in_cart)
         # "Goes well with" means complementing the cart: which courses go together
-        # (dessert -> drinks, main -> sides/breads/drinks), damping near-duplicates in the same section
+        # (dessert -> drinks, main -> sides/breads/drinks), plus known dish pairings
+        # (beef roast -> parotta, burger -> fries, cake -> coffee); near-duplicates are damped
         pairing = max(_pair_weight(courses[a], courses[j]) for a in in_cart)
-        content = sim * (0.4 if x["cat"] in cart_cats else 1.0) + 0.35 * pairing
+        rule, partner = max(((_dish_pair(items[a]["name"], courses[a], x["name"], courses[j]), a) for a in in_cart),
+                            key=lambda r: r[0])
+        damp = 0.4 if x["cat"] in cart_cats and courses[j] in {courses[a] for a in in_cart} else 1.0
+        content = sim * damp + 0.35 * max(pairing, rule) + 0.15 * rule
         popularity = count[x["name"]] / (n_orders + 5.0)
         score = w_collab * collab + (1 - w_collab) * content + 0.15 * popularity
         reason = ("Often ordered together" if w_collab * collab >= (1 - w_collab) * content and collab > 0
+                  else f"Goes great with {items[partner]['item'].get('name', '')}" if rule >= 0.6
                   else "Popular here" if popularity > 0.3
                   else "Pairs well with your order")
-        scored.append((score, popularity, sim, j, reason))
+        fits = max(pairing, rule) >= 0.5 or collab > 0
+        scored.append((score, popularity, sim, j, reason, fits))
 
     scored.sort(key=lambda s: (-s[0], -s[1], -s[2]))
-    out, used_cats = [], Counter()
-    for score, _pop, _sim, j, reason in scored:
-        x = items[j]
-        if used_cats[x["cat"]] >= 2:                     # keep suggestions varied
-            continue
-        used_cats[x["cat"]] += 1
-        out.append({"c": x["c"], "i": x["i"], "name": x["item"].get("name", ""),
-                    "price": x["item"].get("price", ""), "score": round(score, 3), "reason": reason})
-        if len(out) == k:
-            break
+    # Keep suggestions varied: first one good fit per course (bread + drink + dessert, not two
+    # drinks), then fill any slots left by score, at most 2 from one section
+    out, taken, used_courses, used_cats = [], set(), set(), Counter()
+    for first_pass in (True, False):
+        for score, _pop, _sim, j, reason, fits in scored:
+            x = items[j]
+            if j in taken or used_cats[x["cat"]] >= 2 or (first_pass and (courses[j] in used_courses or not fits)):
+                continue
+            taken.add(j)
+            used_courses.add(courses[j])
+            used_cats[x["cat"]] += 1
+            out.append({"c": x["c"], "i": x["i"], "name": x["item"].get("name", ""),
+                        "price": x["item"].get("price", ""), "score": round(score, 3), "reason": reason})
+            if len(out) == k:
+                return out
     return out
 
 
