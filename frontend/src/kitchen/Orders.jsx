@@ -114,7 +114,7 @@ export default function Orders() {
     <>
       <header>
         <div>
-          <h1>🍽️ Orders</h1>
+          <h1 className="k-title"><img className="k-logo" src="/brand/dmenus-mark.png" alt="dmenus" />Orders</h1>
           {me && <div className="who">{names || "No menu published yet"}</div>}
         </div>
         {me && (

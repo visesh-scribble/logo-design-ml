@@ -207,3 +207,7 @@ body::before { content: ""; position: fixed; inset: -24px; z-index: -1; pointer-
 .empty { justify-self: center; background: rgba(255, 255, 255, .8); border-radius: 15px; padding: 18px 24px; margin-top: 40px; }
 .day-head { background: rgba(255, 255, 255, .78); border-radius: 0 10px 10px 0; padding: 8px 12px; }
 .range-text span, .range-text { text-shadow: 0 1px 0 rgba(255, 255, 255, .8); }
+
+/* D Menus "d" mark next to the Orders title */
+header h1.k-title { display: flex; align-items: center; gap: 10px; }
+.k-logo { height: 34px; width: auto; }

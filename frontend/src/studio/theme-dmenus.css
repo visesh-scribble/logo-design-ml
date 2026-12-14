@@ -269,3 +269,13 @@ html{background:#F3F4F6}
   .goal-pick .goal-chip.on .gc-box{background:var(--accent);border-color:var(--accent);color:#fff}
   .goal-pick .goal-chip:hover .goal-check{color:inherit}
 }
+
+/* ---------- D Menus logo (public/brand): "d" mark + "dmenus" wordmark ---------- */
+.brandmark-logo{display:inline-flex;align-items:center;gap:.5rem}
+.brandmark .bm-mark,.brandmark img.bm-mark{width:auto;height:36px;background:none;flex:none}
+.brandmark .bm-word{height:20px;width:auto;flex:none}
+.wl-mini .bm-mark{height:18px;width:auto;vertical-align:-3px;margin-right:.35rem;background:none}
+@media (max-width:640px){
+  .brandmark .bm-mark{height:28px}
+  .brandmark .bm-word{height:15px}
+}

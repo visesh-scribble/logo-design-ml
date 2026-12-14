@@ -8,12 +8,8 @@ import {
 import { useStudio } from "../store.js";
 import { sendOtp, verifyOtp } from "../../shared/auth.js";
 
-const Brandmark = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M7 3v7a2 2 0 0 0 2 2v9M11 3v7a2 2 0 0 1-2 2M7 3v4M11 3v4" />
-    <path d="M17 21V12c-2.5-1.2-3.5-4-3-7 3 .5 4.5 3 4.5 6 0 .6 0 1-.1 1.5" />
-  </svg>
-);
+// the D Menus "d" mark (public/brand), used in the small "Logo & Menu Designer" label
+const Brandmark = () => <img className="bm-mark" src="/brand/dmenus-mark.png" alt="" />;
 
 const OTP_LEN = 4;
 const RESEND_AFTER = 30;                            // seconds before "Resend code" can be tapped again
@@ -176,7 +172,7 @@ const HOW = [
 function Intro({ onStart }) {
   return (
     <div className="wl wl-home">
-      <header className="wl-bar"><div className="brandmark"><Brandmark />D Menu</div></header>
+      <header className="wl-bar"><div className="brandmark"><span className="brandmark-logo"><img className="bm-mark" src="/brand/dmenus-mark.png" alt="" /><img className="bm-word" src="/brand/dmenus-word.png" alt="dmenus" /></span></div></header>
       <main className="wl-main wl-intro">
         <section className="gp gp-how" aria-labelledby="gpHowTitle">
           <header className="gp-head gp-head-how">
