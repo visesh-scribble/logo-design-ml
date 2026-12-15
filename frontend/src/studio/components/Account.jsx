@@ -1,7 +1,7 @@
 // Restaurant owner account: log in / sign up form, the login pop-up, and the account button in the top bar.
 // Owners must be logged in to publish their phone menu and to see their kitchen orders.
 import { useEffect, useRef, useState } from "react";
-import { UserRound, LogIn, LogOut, ChefHat, LayoutDashboard, ExternalLink, X, Crown, Check, List, Download } from "lucide-react";
+import { UserRound, LogIn, LogOut, ChefHat, LayoutDashboard, ExternalLink, X, Crown, Check, List, Download, CircleHelp } from "lucide-react";
 import { useCanInstall, installApp } from "../../shared/pwa.js";
 import { useStudio } from "../store.js";
 import { getMe, login, signup, logout } from "../../shared/auth.js";
@@ -163,6 +163,7 @@ export function AccountButton() {
           )}
           <button type="button" role="menuitem" onClick={() => { setOpen(false); useStudio.getState().openDashboard(); }}><LayoutDashboard aria-hidden="true" />Dashboard</button>
           <a role="menuitem" href="/orders.html" target="_blank" rel="noopener"><ChefHat aria-hidden="true" />Orders</a>
+          <button type="button" role="menuitem" onClick={() => { setOpen(false); useStudio.getState().openModal("help"); }}><CircleHelp aria-hidden="true" />Help &amp; tutorial</button>
           {canInstall && <button type="button" role="menuitem" onClick={() => { setOpen(false); installApp(); }}><Download aria-hidden="true" />Install app</button>}
           <button role="menuitem" type="button" onClick={doLogout}><LogOut aria-hidden="true" />Log out</button>
         </div>

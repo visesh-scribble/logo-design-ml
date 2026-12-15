@@ -3,9 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import {
   MessageCircle, ArrowLeft, CheckCircle2, Coffee, ShoppingBag,
-  ChefHat, Laptop, BookOpen, UtensilsCrossed, Tablet
+  ChefHat, Laptop, BookOpen, UtensilsCrossed, Tablet, PlayCircle
 } from "lucide-react";
 import { useStudio } from "../store.js";
+import HelpModal from "./HelpModal.jsx";
 import { sendOtp, verifyOtp } from "../../shared/auth.js";
 
 // the D Menus "d" mark (public/brand), used in the small "Logo & Menu Designer" label
@@ -170,6 +171,7 @@ const HOW = [
 
 // Page 1: one poster ("Make your Cafe Smart in 3 Steps") and Get Started.
 function Intro({ onStart }) {
+  const [help, setHelp] = useState(false);
   return (
     <div className="wl wl-home">
       <header className="wl-bar"><div className="brandmark"><span className="brandmark-logo"><img className="bm-mark" src="/brand/dmenus-mark.png" alt="" /><img className="bm-word" src="/brand/dmenus-word.png" alt="dmenus" /></span></div></header>
@@ -197,7 +199,10 @@ function Intro({ onStart }) {
           <p className="gp-foot">Go Digital. Grow Your Business!</p>
         </section>
         <button type="button" className="btn-next wl-start" onClick={onStart}>Get Started →</button>
+        <button type="button" className="wl-howto" onClick={() => setHelp(true)}>
+          <PlayCircle aria-hidden="true" />Watch how it works · FAQ</button>
       </main>
+      {help && <HelpModal onClose={() => setHelp(false)} />}
     </div>
   );
 }

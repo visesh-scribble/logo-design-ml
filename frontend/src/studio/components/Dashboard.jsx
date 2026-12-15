@@ -1,4 +1,4 @@
-import { ChefHat, Upload } from "lucide-react";
+import { ChefHat, Upload, CircleHelp } from "lucide-react";
 import { useStudio } from "../store.js";
 import { hasMenuGoal } from "../steps.js";
 import { PosterTitle } from "./ui.jsx";
@@ -36,6 +36,13 @@ export default function Dashboard() {
           <h2>Orders</h2>
           <p>See and manage the orders from your tables. Open it on a tablet at the counter.</p>
           <button type="button" className="online-btn" onClick={() => window.open("/orders.html", "_blank", "noopener")}>Open orders</button>
+        </section>
+
+        <section className="dash-card">
+          <span className="online-ico"><CircleHelp aria-hidden="true" /></span>
+          <h2>Tutorial &amp; FAQ</h2>
+          <p>Watch a short video on how it works, and find answers to common questions.</p>
+          <button type="button" className="online-btn" onClick={() => s.openModal("help")}>Watch tutorial</button>
         </section>
       </div>
 
