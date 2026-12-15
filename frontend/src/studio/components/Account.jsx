@@ -258,12 +258,13 @@ let premiumPending = null;
 
 // Opens the Premium pop-up. Resolves "active" (premium is on) or "noorder" (publish without ordering);
 // rejects with code PREMIUM_CANCELLED when the owner closes it.
-export function ensurePremium(reasons = [], dishes = 0, limit = 20, used = []) {
+// noAlt: hide "Publish without ordering" (e.g. when the pop-up comes from picking the Online Order goal).
+export function ensurePremium(reasons = [], dishes = 0, limit = 20, used = [], noAlt = false) {
   if (useStudio.getState().owner?.premium) return Promise.resolve("active");
   if (premiumPending) premiumPending.reject(cancelled());
   return new Promise((resolve, reject) => {
     premiumPending = { resolve, reject };
-    useStudio.setState({ premiumAsk: { reasons, dishes, limit, used } });
+    useStudio.setState({ premiumAsk: { reasons, dishes, limit, used, noAlt } });
   });
 }
 function cancelled() {
@@ -348,7 +349,7 @@ export function PremiumModal() {
   const [err, setErr] = useState("");
   const btnRef = useRef(null);
   const reasons = ask?.reasons || [];
-  const onlyOrdering = reasons.length === 1 && reasons[0] === "ordering";
+  const onlyOrdering = reasons.length === 1 && reasons[0] === "ordering" && !ask?.noAlt;
   // used: names for every reason ([...]) or per reason ({ logo: [...], menucard: [...] })
   const usedFor = k => (Array.isArray(ask?.used) ? ask.used : (ask?.used || {})[k] || []).join(", ");
   const limits = useStudio(s => s.owner?.limits) || {};

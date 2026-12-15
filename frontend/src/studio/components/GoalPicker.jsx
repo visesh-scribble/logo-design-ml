@@ -1,5 +1,6 @@
 import { PenTool, BookOpen, Smartphone, ShoppingBag, Check } from "lucide-react";
 import { useStudio } from "../store.js";
+import { ensurePremium } from "./Account.jsx";
 
 // "What do you want to create?" — multi-select. The wizard only shows the steps for what is picked.
 export const GOAL_OPTIONS = [
@@ -17,6 +18,14 @@ export default function GoalPicker({ big = false }) {
   // Free plan: 3 logos, 3 menu cards, 3 online menus per account. A used-up one says so.
   const used = key => !!owner && !premium && key !== "onlineorder"
     && ((owner.usage || {})[key] || []).length >= ((owner.limits || {})[key] ?? 3);
+  // Online Order is premium only: without premium, tapping it opens the Premium pop-up instead of selecting it.
+  // It is selected only if premium gets activated there. Unselecting is always allowed.
+  const pick = async key => {
+    if (key !== "onlineorder" || premium || goals.onlineorder) { toggleGoal(key); return; }
+    try {
+      if (await ensurePremium(["ordering"], 0, 20, [], true) === "active") toggleGoal(key);
+    } catch { /* closed the pop-up: stays unselected */ }
+  };
   return (
     <div className={"goal-pick" + (big ? " goal-pick-big" : "")}>
       <p className={"goal-pick-q" + (big ? " sr-only" : "")} id="goalPickLabel">What would you like to create? <span>Pick one or more</span></p>
@@ -25,7 +34,7 @@ export default function GoalPicker({ big = false }) {
           const on = !!goals[key];
           return (
             <button key={key} type="button" id={"goal-" + key} role="checkbox" aria-checked={on ? "true" : "false"}
-              className={"goal-chip" + (on ? " on" : "")} onClick={() => toggleGoal(key)}>
+              className={"goal-chip" + (on ? " on" : "")} onClick={() => pick(key)}>
               <span className="goal-ico"><Icon aria-hidden="true" /></span>
               <span className="goal-txt"><b>{label}</b><small>{sub}</small></span>
               {/* Price on the right: Free while free uses are left, the monthly price for the paid one */}
