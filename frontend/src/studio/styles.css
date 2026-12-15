@@ -1204,13 +1204,19 @@ html{background:var(--paper)}
 .goal-pick-big .goal-check{top:50%;right:.9rem;transform:translateY(-50%);width:22px;height:22px}
 @media (max-width:560px){.goal-pick-big .goal-grid{grid-template-columns:minmax(0,1fr)}.goal-pick-big .goal-chip{min-height:72px}}
 
-/* "Do you already have a logo?": three cards */
-.ask3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem;max-width:62rem;margin:0}
-@media (max-width:860px){.ask3{grid-template-columns:minmax(0,1fr);max-width:36rem}}
+/* "Do you already have a logo?": two cards (Yes / No) */
+.ask3{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;max-width:42rem;margin:0}
+@media (max-width:640px){.ask3{grid-template-columns:minmax(0,1fr);max-width:36rem}}
 
-/* reference: picture on the left, notes on the right */
-.ref-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:1.25rem;align-items:start;max-width:62rem}
-.ref-foot{grid-column:1/-1}
+/* "Choose a logo style": a logo they like (left) + describe your style (right) */
+.dz-own-grid{display:grid;grid-template-columns:minmax(0,15rem) minmax(0,1fr);gap:1rem;align-items:start}
+.dz-ref{display:flex;flex-direction:column;align-items:flex-start;gap:.35rem}
+.dz-ref .ref-drop{width:100%}
+.ref-drop.ref-drop-sm{min-height:150px;padding:.9rem;gap:.4rem}
+.ref-drop.ref-drop-sm img{max-height:110px}
+.ref-remove{font-size:.78rem;font-weight:600;color:var(--muted);text-decoration:underline;background:none;border:0;padding:0;cursor:pointer}
+.ref-remove:hover{color:var(--accent)}
+@media (max-width:640px){.dz-own-grid{grid-template-columns:minmax(0,1fr)}.ref-drop.ref-drop-sm{min-height:110px}.ref-drop.ref-drop-sm img{max-height:80px}}
 .ref-drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.6rem;min-height:300px;padding:1.25rem;text-align:center;cursor:pointer;
   background:var(--glass);border:1.5px dashed var(--line-2);border-radius:16px;transition:border-color .15s,background .15s;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 .ref-drop:hover,.ref-drop.over{border-color:var(--accent)}
@@ -1220,10 +1226,7 @@ html{background:var(--paper)}
 .ref-drop-empty svg{color:var(--accent)}
 .ref-drop-empty b{font-size:1rem;color:var(--ink)}
 .ref-drop-empty small,.ref-drop-note{font-size:.78rem;color:var(--muted)}
-.ref-notes{background:var(--glass);border:1px solid var(--line);border-radius:16px;padding:1.1rem;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
-.ref-notes textarea{resize:vertical;min-height:120px}
 .form-err{min-height:1em;margin:.5rem 0 0;font-size:.8rem;font-weight:600;color:#b91c1c}
-@media (max-width:760px){.ref-grid{grid-template-columns:minmax(0,1fr)}.ref-drop{min-height:200px}}
 
 /* "We'll use:" chips */
 .understood{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem;margin-top:.75rem}
@@ -1860,16 +1863,9 @@ html{background:var(--paper)}
   #tab-menustyle .mst-art{aspect-ratio:1/1}
 }
 
-/* phones: logo reference, upload and "Adjust your logo" fit on one screen */
+/* phones: upload and "Adjust your logo" fit on one screen */
 @media (max-width:640px){
   .app-main:has(#tab-mylogo){padding-top:12px;padding-bottom:12px}
-  #my-reference{gap:.6rem}
-  #my-reference .ref-drop{min-height:110px}
-  #my-reference .ref-drop-empty small{font-size:.72rem}
-  #my-reference .ref-drop img{max-height:90px}
-  #my-reference .ref-notes{padding:.75rem}
-  #my-reference #refNotes{height:4.2rem;min-height:4.2rem;resize:none}
-  #my-reference .ref-notes .ms-hint{font-size:.72rem;margin-top:.35rem}
   #my-upload #myDrop{padding:1.25rem}
   #my-upload #myThumb{width:110px;height:110px}
   /* Adjust your logo: smaller preview, settings in tabs */
@@ -1885,17 +1881,13 @@ html{background:var(--paper)}
 }
 @media (max-width:640px) and (max-height:700px){
   #my-modify #myPreview{width:96px}
-  #my-reference .ref-drop{min-height:90px}
 }
 @media (max-width:640px){
   #my-modify .my-ctrls .my-group{display:none}                    /* the tab already names the group */
   #my-modify .my-grid{grid-template-columns:minmax(0,8.5rem) minmax(0,1fr);gap:.8rem .9rem}   /* label beside its slider */
-  #my-reference .form-err:empty{display:none}
 }
 @media (max-width:640px) and (max-height:700px){
   #tab-mylogo .q-sub{display:none}
-  #my-reference .ref-notes .ms-hint{display:none}
-  #my-reference .ref-drop-empty small{display:none}
 }
 
 /* Free photo readings left (menu upload) */

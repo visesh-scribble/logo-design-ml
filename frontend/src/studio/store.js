@@ -44,8 +44,8 @@ const initialState = {
   cuisineSelect: "veg",        // value of the cuisine picker
   cuisinePicked: false,
   customCuisineInput: "",
-  hasLogo: null,               // true | "reference" | false; null = not answered yet
-  reference: { image: null, notes: "", palette: null },   // a logo they like + what they want
+  hasLogo: null,               // true | false; null = not answered yet
+  reference: { image: null, notes: "", palette: null },   // a logo they like (optional, on the design step)
   styleText: "",               // "describe your own style" on the design step
   paletteManual: false,        // picked a colour theme by hand (wins over words / reference)
   styleManual: false,          // clicked a logo style card by hand (wins over words)
@@ -163,10 +163,10 @@ function removeCustomLogo(d) {
   if (d.selectedLogo.kind === "custom") d.selectedLogo = DEFAULT_LOGO;
 }
 
-// Leaving "Choose your logo": turn the reference notes + typed style into style, symbol, font and colours.
+// Leaving "Choose your logo": turn the typed style into style, symbol, font and colours.
 // Anything the person picked by hand wins. Returns false when no style could be chosen.
 function applyDesignWords(d) {
-  const text = (d.hasLogo === "reference" ? d.reference.notes + " " : "") + d.styleText;
+  const text = d.styleText;
   const w = interpretStyleWords(text);
   if (!d.styleManual) {
     if (w.style != null) d.selectedStyles = [w.style];
@@ -202,7 +202,6 @@ function nextStep(d) {
     d.upsellDone = {};
   }
   if (k === "upload" && !d.myLogo) return fail("Upload your logo to continue, or go back and choose No.");
-  if (k === "reference" && !d.reference.image && !d.reference.notes.trim()) return fail("Upload a logo you like, or type what you want in your logo.");
   if (k === "design" && d.goals.logo && !applyDesignWords(d)) return fail("Pick a logo style, or describe the style you want.");
   if (k === "logos" && d.selectedLogo.kind !== "variant") return fail("Click a logo to choose it.");
   if (k === "menuupload" && !d.menuUploaded) return fail("Upload your menu to continue, or go back and choose No.");
@@ -449,7 +448,13 @@ export const useStudio = create(persist(immer((set, get) => ({
   partialize: (s) => Object.fromEntries(SAVED_KEYS.filter(k => k in s).map(k => [k, s[k]])),
   // New settings added in later versions of the app keep their defaults when an older draft is loaded
   merge: (saved, current) => {
-    const s = saved || {};
+    const s = { ...(saved || {}) };
+    // Older drafts: "I have a logo reference" is now part of "No, create one for me"
+    if (s.hasLogo === "reference") {
+      s.hasLogo = false;
+      if (s.reference && s.reference.notes && !String(s.styleText || "").trim()) s.styleText = s.reference.notes;
+    }
+    if (s.step === "reference") s.step = "design";
     return {
       ...current, ...s,
       goals: { ...current.goals, ...s.goals },

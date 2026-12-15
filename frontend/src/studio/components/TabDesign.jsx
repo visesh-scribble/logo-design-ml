@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Palette, Shapes, PenLine, X } from "lucide-react";
+import { Palette, Shapes, PenLine, X, Image as ImageIcon } from "lucide-react";
 import { useMediaQuery, PosterTitle } from "./ui.jsx";
 import { useStudio } from "../store.js";
 import { STEP_DEFS } from "../steps.js";
 import { BASE_LOGOS } from "../../shared/logos.js";
-import { PALETTES, presetSVG, stripNum, interpretStyleWords } from "../../shared/brand.js";
+import { PALETTES, presetSVG, stripNum, interpretStyleWords, readImageFile, paletteFromImage } from "../../shared/brand.js";
 import { Eyebrow } from "./WizardFooter.jsx";
-import { UnderstoodChips } from "./TabMyLogo.jsx";
+import { UnderstoodChips, useDrop } from "./TabMyLogo.jsx";
 
 // One logo style shown big. Arrows, ← → keys or a swipe move between the 7; "Use this style" picks it.
 function StylePreview({ i, brand, selected, onClose, onMove, onUse }) {
@@ -120,19 +120,61 @@ function StyleCards({ shownStyle, onPick, onUse, brand }) {
   );
 }
 
+// "A logo you like" (optional): its colours become a colour theme, and it goes in the design brief
+function RefDrop() {
+  const ref = useStudio(s => s.reference);
+  const setReference = useStudio(s => s.setReference);
+  const setPalette = useStudio(s => s.setPalette);
+  const paletteManual = useStudio(s => s.paletteManual);
+  const [msg, setMsg] = useState("");
+  const onFile = file => {
+    setMsg("");
+    if (!file) return;
+    readImageFile(file).then(({ dataUrl }) => {
+      setReference({ image: dataUrl, palette: null });
+      return paletteFromImage(dataUrl).then(pal => {
+        setReference({ palette: pal });
+        if (pal && !paletteManual) setPalette(pal.primary, pal.bg, pal.accent, false);
+      });
+    }).catch(e => setMsg(e.message));
+  };
+  const [over, dropProps] = useDrop(onFile);
+  return (
+    <div className="dz-ref">
+      <label id="refDrop" htmlFor="refFile" {...dropProps} className={"ref-drop ref-drop-sm" + (over ? " over" : "") + (ref.image ? " has" : "")}>
+        <input id="refFile" type="file" accept="image/*" className="hidden" onChange={e => { onFile(e.target.files && e.target.files[0]); e.target.value = ""; }} />
+        {ref.image ? (
+          <>
+            <img src={ref.image} alt="A logo you like" />
+            <span className="ref-drop-note">Click to change</span>
+          </>
+        ) : (
+          <span className="ref-drop-empty">
+            <ImageIcon className="w-6 h-6" aria-hidden="true" />
+            <b>Upload a logo you like</b>
+            <small>Click or drag a picture. We use its colours.</small>
+          </span>
+        )}
+      </label>
+      {ref.image && <button type="button" className="ref-remove" onClick={() => setReference({ image: null, palette: null })}>Remove picture</button>}
+      {msg && <p className="form-err" role="alert">{msg}</p>}
+    </div>
+  );
+}
+
 // "CHOOSE YOUR LOGO": colour theme + sample logo styles + describe your own style, on one screen.
 // Without a logo goal it is only the colour theme (used on the menu).
 export default function TabDesign() {
   const s = useStudio();
   const def = STEP_DEFS.design;
   const logo = s.goals.logo;
-  const ref = s.hasLogo === "reference" ? s.reference : null;
+  const ref = logo && s.reference.image ? s.reference : null;   // a logo they like, uploaded below
   const b = s.brand;
   const same = (p, bg) => p.toLowerCase() === String(b.primaryColor).toLowerCase() && bg.toLowerCase() === String(b.bgColor).toLowerCase();
   // Colours that match no ready-made theme = the owner's own (Custom tile shows as picked)
   const isCustom = !PALETTES.some(([p, bg]) => same(p, bg)) && !(ref && ref.palette && same(ref.palette.primary, ref.palette.bg));
   // A style the typed words point to (shown as a hint until a card is clicked)
-  const words = interpretStyleWords((ref ? ref.notes + " " : "") + s.styleText);
+  const words = interpretStyleWords(s.styleText);
   const shownStyle = s.styleManual ? s.selectedStyles[0] : (words.style ?? s.selectedStyles[0]);
 
   const swatch = (key, primary, bg, accent, title) => (
@@ -182,11 +224,16 @@ export default function TabDesign() {
 
       {logo && (
         <section className="dz-sec" aria-labelledby="dzOwn">
-          <div className="dz-head"><span className="dz-ico"><PenLine /></span><h2 id="dzOwn">Describe your own style</h2>
+          <div className="dz-head"><span className="dz-ico"><PenLine /></span><h2 id="dzOwn">Describe your style, or share a logo you like</h2>
             <span className="dz-note">Optional</span></div>
-          <textarea id="styleText" rows={3} className="ms-field" value={s.styleText} onChange={e => s.setStyleText(e.target.value)}
-            placeholder="e.g. Round badge, gold on black, chef hat, elegant script" aria-labelledby="dzOwn" />
-          <UnderstoodChips text={(ref ? ref.notes + " " : "") + s.styleText} palette={ref && ref.palette} />
+          <div className="dz-own-grid">
+            <RefDrop />
+            <div>
+              <textarea id="styleText" rows={4} className="ms-field" value={s.styleText} onChange={e => s.setStyleText(e.target.value)}
+                placeholder="e.g. Round badge, gold on black, chef hat, elegant script" aria-labelledby="dzOwn" />
+              <UnderstoodChips text={s.styleText} palette={ref && ref.palette} />
+            </div>
+          </div>
         </section>
       )}
     </div>

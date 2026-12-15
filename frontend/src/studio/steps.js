@@ -1,15 +1,14 @@
 // ONE-QUESTION-PER-SCREEN WIZARD
-// Flow: goals > name > haslogo ┬ yes:       upload > modify ─────────────┐
-//                              ├ reference: reference > design > logos ─┤> tagline > [menu steps] > download
-//                              └ no:                    design > logos ─┘
+// Flow: goals > name > haslogo ┬ yes: upload > modify ─┐
+//                              └ no:  design > logos ──┴> tagline > [menu steps] > download
+// ("no" can also share a logo they like, on the design step)
 // No logo goal: goals > name > design (colours only) > tagline > [menu steps] > download
 export const STEP_DEFS = {
-  goals:    { panel: "goals", title: "What would you like to create?", sub: "Tap to select what you'd like to make. You can pick more than one.", phase: "Start" },
+  goals:    { panel: "goals", title: "Tap to select what you'd like to make", sub: "", phase: "Start" },
   name:     { panel: "q", q: 1, title: "What's your restaurant called?", sub: "This name appears on your logo and menus.", phase: "Brand" },
-  haslogo:  { panel: "mylogo", sub2: "ask", title: "Do you have a logo?", sub: "Upload yours, share one you like, or let us design one.", phase: "Logo" },
+  haslogo:  { panel: "mylogo", sub2: "ask", title: "Do you have a logo?", sub: "Upload yours, or let us design one for you.", phase: "Logo" },
   upload:   { panel: "mylogo", sub2: "upload", title: "Upload your logo", sub: "PNG, JPG or SVG.", phase: "Logo" },
   modify:   { panel: "mylogo", sub2: "modify", title: "Adjust your logo", sub: "Changes appear in the preview as you go.", phase: "Logo" },
-  reference:{ panel: "mylogo", sub2: "reference", title: "Share a logo you like", sub: "We'll use its colours and your notes.", phase: "Logo" },
   design:   { panel: "design", title: "Choose a logo style", sub: "Pick colours and a style, or describe what you want.", phase: "Style" },
   logos:    { panel: "logos", title: "Choose your logo", sub: "Select the one you like best.", phase: "Logo" },
   tagline:  { panel: "q", q: 2, title: "Add a tagline", sub: "A short line under your name. Optional.", phase: "Brand" },
@@ -31,7 +30,6 @@ export function wizFlow(s) {
   if (g.logo) {
     f.push("haslogo");
     if (s.hasLogo === true) f.push("upload", "modify");
-    else if (s.hasLogo === "reference") f.push("reference", "design", "logos");
     else f.push("design", "logos");
   } else {
     f.push("design");                       // colour theme for the menu

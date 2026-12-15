@@ -16,7 +16,7 @@ export default function TabGoals() {
       <div>
         <Eyebrow />
         <h1 className="display q-title"><PosterTitle text={def.title} /></h1>
-        <p className="q-sub">{def.sub}</p>
+        {def.sub && <p className="q-sub">{def.sub}</p>}
       </div>
     </div>
   );

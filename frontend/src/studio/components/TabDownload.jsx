@@ -36,10 +36,10 @@ export default function TabDownload() {
   const dlLogo = (fn, ext) => withFree("logo", s.brand.name, () => fn(svg, logoFile(ext)));
 
   const hasMenu = (g.menucard || g.onlinemenu || g.onlineorder) && s.menu.categories.length > 0;
-  const hasRef = g.logo && s.hasLogo === "reference" && (s.reference.image || s.reference.notes.trim());
+  const hasRef = g.logo && s.hasLogo === false && !!s.reference.image;   // shared a logo they like on the design step
   const brief = () => downloadBriefPNG({
-    brand: s.brand, reference: s.reference, logoSvg: svg,
-    chips: interpretStyleWords(s.reference.notes + " " + s.styleText).chips,
+    brand: s.brand, reference: { ...s.reference, notes: s.styleText }, logoSvg: svg,
+    chips: interpretStyleWords(s.styleText).chips,
     filename: `${base}_design_brief.png`
   });
 
@@ -67,7 +67,7 @@ export default function TabDownload() {
   const menuSize = `${dishes} dish${dishes === 1 ? "" : "es"} in ${s.menu.categories.length} section${s.menu.categories.length === 1 ? "" : "s"}`;
   const made = [
     g.logo && [PenTool, "Logo", s.selectedLogo.kind === "custom" ? "Your own logo, adjusted" : logo.title],
-    hasRef && [FileText, "Design brief", "Your reference and notes for a designer"],
+    hasRef && [FileText, "Design brief", "The logo you liked and your notes, for a designer"],
     g.menucard && hasMenu && [BookOpen, "Menu card", menuSize + ", for print and TV"],
     g.onlinemenu && hasMenu && [Smartphone, "Online menu", "A QR menu customers open on their phones"],
     g.onlineorder && hasMenu && [ShoppingBag, "Online ordering", "Table orders that go to your Orders screen"]
@@ -135,7 +135,7 @@ export default function TabDownload() {
             </section>
           )}
 
-          {hasRef && group("Design brief", "Your reference, notes and colours in one page", <>
+          {hasRef && group("Design brief", "The logo you liked, your notes and colours in one page", <>
             <DownloadItem id="dlBrief" Icon={FileText} title="Design brief (PNG)" sub="Share it with a designer or printer" onClick={brief} />
           </>)}
 

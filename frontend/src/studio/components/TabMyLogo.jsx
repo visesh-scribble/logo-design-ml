@@ -1,12 +1,12 @@
 import { useState } from "react";
-import { Upload, Sparkles, Image as ImageIcon } from "lucide-react";
+import { Upload, Sparkles } from "lucide-react";
 import { useStudio } from "../store.js";
 import { STEP_DEFS } from "../steps.js";
 import { MY_LOGO_DEFAULTS, buildCustomLogoSVG, whiteToTransparent, readImageFile, paletteFromImage, interpretStyleWords } from "../../shared/brand.js";
 import WizardFooter, { Eyebrow } from "./WizardFooter.jsx";
 import { Svg, useMediaQuery, PosterTitle } from "./ui.jsx";
 
-// Live "what we understood" chips for reference notes / typed style
+// Live "what we understood" chips for the typed style (+ colours from a logo they like)
 export function UnderstoodChips({ text, palette }) {
   const w = interpretStyleWords(text);
   if (!w.chips.length && !palette) return null;
@@ -33,14 +33,13 @@ function AskLogo() {
   return (
     <div id="my-ask" className="ask3">
       {card("askYes", true, Upload, "Yes, I have a logo", "Upload it and adjust size, colours, shape and more.")}
-      {card("askRef", "reference", ImageIcon, "I have a logo reference", "Upload a logo you like and type the features you want.")}
-      {card("askNo", false, Sparkles, "No, create one for me", "Pick colours and a style, or describe it, and we create 5 logos.")}
+      {card("askNo", false, Sparkles, "No, create one for me", "Pick colours and a style, describe it, or share a logo you like. We create 5 logos.")}
     </div>
   );
 }
 
 // Shared drop-zone behaviour (click or drag a file)
-function useDrop(onFile) {
+export function useDrop(onFile) {
   const [over, setOver] = useState(false);
   return [over, {
     onDragEnter: e => { e.preventDefault(); setOver(true); },
@@ -48,55 +47,6 @@ function useDrop(onFile) {
     onDragLeave: e => { e.preventDefault(); setOver(false); },
     onDrop: e => { e.preventDefault(); e.stopPropagation(); setOver(false); onFile(e.dataTransfer && e.dataTransfer.files[0]); }
   }];
-}
-
-// "I have a logo reference": a picture they like + the features they want
-function ReferenceLogo() {
-  const ref = useStudio(s => s.reference);
-  const setReference = useStudio(s => s.setReference);
-  const setPalette = useStudio(s => s.setPalette);
-  const paletteManual = useStudio(s => s.paletteManual);
-  const [msg, setMsg] = useState("");
-  const onFile = file => {
-    setMsg("");
-    readImageFile(file).then(({ dataUrl }) => {
-      setReference({ image: dataUrl });
-      return paletteFromImage(dataUrl).then(pal => {
-        setReference({ palette: pal });
-        if (pal && !paletteManual) setPalette(pal.primary, pal.bg, pal.accent, false);
-      });
-    }).catch(e => setMsg(e.message));
-  };
-  const [over, dropProps] = useDrop(onFile);
-  return (
-    <div id="my-reference" className="ref-grid">
-      <label id="refDrop" htmlFor="refFile" {...dropProps} className={"ref-drop" + (over ? " over" : "") + (ref.image ? " has" : "")}>
-        <input id="refFile" type="file" accept="image/*" className="hidden" onChange={e => { onFile(e.target.files && e.target.files[0]); e.target.value = ""; }} />
-        {ref.image ? (
-          <>
-            <img src={ref.image} alt="Your logo reference" />
-            <span className="ref-drop-note">Click to choose a different picture</span>
-          </>
-        ) : (
-          <span className="ref-drop-empty">
-            <ImageIcon className="w-7 h-7" aria-hidden="true" />
-            <b>Upload a logo you like</b>
-            <small>Click or drag a picture here. PNG, JPG, SVG or WebP, up to 10 MB.</small>
-          </span>
-        )}
-      </label>
-      <div className="ref-notes">
-        <label htmlFor="refNotes" className="ms-lab">What do you want in your logo?</label>
-        <textarea id="refNotes" rows={5} className="ms-field" value={ref.notes}
-          placeholder="e.g. Round badge, gold and black, chef hat, elegant script font"
-          onChange={e => setReference({ notes: e.target.value })} />
-        <p className="ms-hint">Mention a shape, colours, a symbol and a feeling. You can fine-tune everything on the next screen.</p>
-        <UnderstoodChips text={ref.notes} palette={ref.palette} />
-        <p className="form-err" role="alert">{msg}</p>
-      </div>
-      <div className="ref-foot"><WizardFooter inline /></div>
-    </div>
-  );
 }
 
 function UploadLogo() {
@@ -276,7 +226,6 @@ export default function TabMyLogo() {
       </div>
       {def.sub2 === "ask" && <AskLogo />}
       {def.sub2 === "upload" && <UploadLogo />}
-      {def.sub2 === "reference" && <ReferenceLogo />}
       {def.sub2 === "modify" && <ModifyLogo />}
     </div>
   );

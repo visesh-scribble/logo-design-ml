@@ -54,9 +54,12 @@ html{background:#F3F4F6}
 .app-body{background:transparent;color:var(--ink);font-family:var(--font-ui)}
 .app-body::before{filter:blur(4px)}
 .app-body::after{display:none}
-/* titles that sit straight on the page get a frosted white panel so they read over the photo */
+/* titles that sit straight on the page get a frosted white panel so they read over the photo.
+   The :hover forms are listed too: an older theme rule in styles.css removes the panel on hover,
+   which moved the content out from under the mouse and made the card flicker. */
 .page-head,#tab-menu .ms-head,#tab-logos:not(.wiz-single) .q-head,
-#tab-logos.wiz-single .studio-card.q-shell,#tab-goals .studio-card.q-shell:not(.sc){
+#tab-logos.wiz-single .studio-card.q-shell,#tab-logos.wiz-single .studio-card.q-shell:hover,
+#tab-goals .studio-card.q-shell:not(.sc),#tab-goals .studio-card.q-shell:not(.sc):hover{
   background:rgba(255,255,255,.78);border:1px solid rgba(255,255,255,.9);border-radius:15px;
   padding:clamp(1rem,2.5vw,1.5rem) clamp(1rem,3vw,1.75rem);box-shadow:var(--shadow-1);
   -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
@@ -278,4 +281,24 @@ html{background:#F3F4F6}
 @media (max-width:640px){
   .brandmark .bm-mark{height:28px}
   .brandmark .bm-word{height:15px}
+}
+
+/* ---------- smooth scrolling on laptops ----------
+   Panels that scroll with the page must not use backdrop-filter: the blurred photo behind them is a fixed layer,
+   so Chrome re-blurs it under every moving panel on every scroll frame and the card text shivers (Windows laptops).
+   The photo is already blurred, so a slightly more solid panel looks the same. The photo gets its own GPU layer. */
+.app-body::before{will-change:transform;transform:translateZ(0)}
+.app-main :is(.studio-card,.page-head,.q-head,.ms-head,.dz-sec,.ref-drop,.dash-card){-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.page-head,#tab-menu .ms-head,#tab-logos:not(.wiz-single) .q-head,
+#tab-logos.wiz-single .studio-card.q-shell,#tab-logos.wiz-single .studio-card.q-shell:hover,
+#tab-goals .studio-card.q-shell:not(.sc),#tab-goals .studio-card.q-shell:not(.sc):hover{background:rgba(255,255,255,.86)}
+
+/* ---------- step 1: a picked card is dark green (not red) ---------- */
+.goal-pick .goal-chip.on,.goal-pick .goal-chip.on:hover{
+  border-color:#166534;background:#ecfdf3;box-shadow:0 0 0 1px #166534,var(--shadow-2)}
+.goal-pick .goal-chip.on .goal-check,.goal-pick .goal-chip.on:hover .goal-check{background:#166534;border-color:#166534;color:#fff}
+.goal-pick .goal-chip.on .gc-box{color:#166534}
+@media (max-width:640px){
+  .goal-pick .goal-chip.on .goal-check,.goal-pick .goal-chip.on:hover .goal-check{background:none;border:0}
+  .goal-pick .goal-chip.on .gc-box{background:#166534;border-color:#166534;color:#fff}
 }

@@ -86,7 +86,7 @@ function Studio() {
   const linkAsk = useStudio(s => s.linkAsk);
   const dashboard = useStudio(s => s.dashboard);
   const def = STEP_DEFS[step];
-  const inlineFooter = dashboard || def.panel === "q" || def.panel === "goals" || (def.panel === "mylogo" && (def.sub2 === "upload" || def.sub2 === "reference")) || (def.panel === "menuask" && def.sub2 === "upload");
+  const inlineFooter = dashboard || def.panel === "q" || def.panel === "goals" || (def.panel === "mylogo" && def.sub2 === "upload") || (def.panel === "menuask" && def.sub2 === "upload");
 
   useMenuFileDrop();                                  // drop a menu file anywhere on the page
   useEffect(() => { window.scrollTo({ top: 0, behavior: "smooth" }); }, [step, dashboard]);
