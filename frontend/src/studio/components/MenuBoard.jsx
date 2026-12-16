@@ -261,6 +261,10 @@ export default function MenuBoard() {
   // TEMPLATE 3: TAKEAWAY TRIFOLD (Hongkong Chinese)
   // ----------------------------------------------------
   if (template === "chinese") {
+    // only details the owner has filled in are shown, never sample ones
+    const address = (s.menu.shop.address || "").trim();
+    const phone = (s.menu.shop.phone || "").trim();
+    const website = (s.menu.shop.website || "").trim();
     return (
       <div id={boardId} className={"menu-board-container w-full trifold-chinese-bg p-6 rounded-2xl shadow-2xl relative" + tint.className} style={tint.style}>
         <div className="grid grid-cols-4 gap-6">
@@ -281,8 +285,8 @@ export default function MenuBoard() {
               <button className="mb-ac-bg w-full py-2 bg-[#991b1b] text-white font-black text-sm rounded-lg shadow-lg uppercase tracking-wider">ORDER NOW</button>
               <div className="text-[10px] text-[#78350f] text-center font-bold space-y-0.5">
                 <div>SAFE HOME DELIVERY</div>
-                <div className="text-[#991b1b]">CONTACT : {s.menu.shop.phone.trim() || "+999 999 9999"}</div>
-                <div>WWW.WEBSITE.ORG</div>
+                {phone && <div className="text-[#991b1b]">CONTACT : {phone}</div>}
+                {website && <div className="break-words">{website}</div>}
               </div>
             </div>
           </div>
@@ -306,10 +310,12 @@ export default function MenuBoard() {
             ))}
           </div>
         </div>
-        <div className="mb-ac-bg mt-6 bg-[#991b1b] text-white text-center text-xs font-bold py-2 rounded-xl flex items-center justify-center space-x-2">
-          <span>= VISIT US AT =</span>
-          <Editable className="font-normal" value={s.menu.shop.address.trim() || "42, Street Down Town, City, Country"} />
-        </div>
+        {address && (
+          <div className="mb-ac-bg mt-6 bg-[#991b1b] text-white text-center text-xs font-bold py-2 rounded-xl flex items-center justify-center space-x-2">
+            <span>= VISIT US AT =</span>
+            <Editable className="font-normal" value={address} />
+          </div>
+        )}
         <ShopStrip />
       </div>
     );
