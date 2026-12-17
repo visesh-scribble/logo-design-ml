@@ -92,6 +92,7 @@ function variantBrand(brand, v, seed) {
   else if (v === 2) { b.icon = pickIcon(3); fonts = "modern"; }
   else if (v === 3) { b.icon = pickIcon(6); fonts = "condensed"; }
   else if (v === 4) { fonts = "elegant"; }
+  if (brand.plain) b.icon = brand.icon;        // server-made logos keep the symbol the owner asked for
   if (seed && v === 0) fonts = Object.keys(VARIANT_FONTS)[seed % 4];
   // A font mood the person asked for (from their reference notes / typed style) wins on the Signature logo
   if (v === 0 && brand.fontPref && VARIANT_FONTS[brand.fontPref]) fonts = brand.fontPref;

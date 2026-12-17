@@ -30,6 +30,7 @@ import server      # noqa: E402
 class AllowTests(unittest.TestCase):
     def setUp(self):
         server._HITS.clear()
+        server._HITS_SWEPT[0] = 0.0      # other test files use the real clock
 
     def test_limit_then_free_again_after_the_window(self):
         limit, window = server.RATE_LIMITS["order_min"]

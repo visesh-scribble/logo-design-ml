@@ -1,5 +1,6 @@
 // Downloads, QR codes and menu-file parsing. Same behaviour as the original app.js.
 import QRCode from "qrcode";
+import { jpegToPdfParts } from "./pdf.js";
 
 export function saveBlobAs(blob, filename) {
   const url = URL.createObjectURL(blob);
@@ -45,35 +46,12 @@ export function downloadSVGasPDF(svg, filename) {
   svgToCanvas(svg, 2048, "#ffffff").then(c => saveBlobAs(canvasToPdfBlob(c), filename));
 }
 
-// Canvas -> a one-page PDF with the picture filling the page (JPEG inside, no library needed).
-// The page is the picture's size at 150 dpi, so a 2048 px logo prints about 35 cm wide.
+// Canvas -> a one-page PDF with the picture filling the page
 export function canvasToPdfBlob(canvas, quality = 0.92) {
   const bin = atob(canvas.toDataURL("image/jpeg", quality).split(",")[1]);
   const jpg = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) jpg[i] = bin.charCodeAt(i);
-  const w = canvas.width, h = canvas.height;
-  const pw = +(w * 72 / 150).toFixed(2), ph = +(h * 72 / 150).toFixed(2);
-  const draw = `q ${pw} 0 0 ${ph} 0 0 cm /Im0 Do Q`;
-  const enc = new TextEncoder();
-  const parts = [], offsets = [];
-  let len = 0;
-  const push = p => { const b = typeof p === "string" ? enc.encode(p) : p; parts.push(b); len += b.length; };
-  push("%PDF-1.4\n%\xE2\xE3\xCF\xD3\n");
-  const obj = (n, body, stream) => {
-    offsets[n] = len;
-    push(`${n} 0 obj\n${body}\n`);
-    if (stream) { push("stream\n"); push(stream); push("\nendstream\n"); }
-    push("endobj\n");
-  };
-  obj(1, "<< /Type /Catalog /Pages 2 0 R >>");
-  obj(2, "<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-  obj(3, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pw} ${ph}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`);
-  obj(4, `<< /Type /XObject /Subtype /Image /Width ${w} /Height ${h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>`, jpg);
-  obj(5, `<< /Length ${draw.length} >>`, draw);
-  const xref = len;
-  push(`xref\n0 6\n0000000000 65535 f \n${[1, 2, 3, 4, 5].map(n => String(offsets[n]).padStart(10, "0") + " 00000 n \n").join("")}`);
-  push(`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
-  return new Blob(parts, { type: "application/pdf" });
+  return new Blob(jpegToPdfParts(jpg, canvas.width, canvas.height), { type: "application/pdf" });
 }
 
 // ---------- QR codes ----------

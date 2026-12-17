@@ -26,6 +26,7 @@ TMP = tempfile.mkdtemp(prefix="gs-wa-test-")
 os.environ["DATA_DIR"] = TMP
 os.environ["MONGO_URL"] = ""
 os.environ["WHATSAPP_API_KEY"] = "test-token"
+os.environ["DEMO_LOGIN"] = "1"          # these tests log in with the demo code
 for k in ("WHATSAPP_TEMPLATE", "WHATSAPP_TEMPLATE_LANG", "WHATSAPP_TEMPLATE_FIELDS", "WHATSAPP_BRAND", "PUBLIC_URL"):
     os.environ.pop(k, None)
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

@@ -19,10 +19,15 @@ export async function getMe() {
   }
 }
 
+// What this server has switched on: { phone_login, demo_premium }. Both count as off when it can't be reached.
+export async function getServerStatus() {
+  try { return await (await fetch("/api/status")).json(); } catch { return {}; }
+}
+
 export const login = (email, password) => post("/api/auth/login", { email, password });
 export const signup = (email, password) => post("/api/auth/signup", { email, password });
 export const logout = () => post("/api/auth/logout");
 
-// WhatsApp number login (demo: no message is sent, the code is 1234)
+// WhatsApp number login (demo, only when the server has DEMO_LOGIN=1: no message is sent, the code is 1234)
 export const sendOtp = (phone) => post("/api/auth/otp/send", { phone });
 export const verifyOtp = (phone, otp) => post("/api/auth/otp/verify", { phone, otp });

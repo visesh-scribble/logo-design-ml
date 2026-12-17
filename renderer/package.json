@@ -1,0 +1,9 @@
+{
+  "name": "dmenu-renderer",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Draws D Menu logos and menu cards as PNG, JPG or PDF. No packages to install: it uses the Chrome on this computer.",
+  "engines": { "node": ">=22" },
+  "scripts": { "start": "node server.mjs", "test": "node --test tests/*.test.mjs" }
+}

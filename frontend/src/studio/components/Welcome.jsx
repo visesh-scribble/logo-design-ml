@@ -1,4 +1,5 @@
-// FIRST PAGE: "Logo & Menu Designer" + log in with a WhatsApp number and OTP.
+// FIRST PAGE: "Logo & Menu Designer" + log in with a WhatsApp number and OTP, or with email and password
+// when the server has no WhatsApp login.
 // Nobody reaches the studio without logging in. After login the studio opens on "Select everything you want to create".
 import { useEffect, useRef, useState } from "react";
 import {
@@ -7,7 +8,8 @@ import {
 } from "lucide-react";
 import { useStudio } from "../store.js";
 import HelpModal from "./HelpModal.jsx";
-import { sendOtp, verifyOtp } from "../../shared/auth.js";
+import { AuthForm } from "./Account.jsx";
+import { sendOtp, verifyOtp, getServerStatus } from "../../shared/auth.js";
 
 // the D Menus "d" mark (public/brand), used in the small "Logo & Menu Designer" label
 const Brandmark = () => <img className="bm-mark" src="/brand/dmenus-mark.png" alt="" />;
@@ -210,6 +212,8 @@ function Intro({ onStart }) {
 // Two pages: 1) the project title page with "Get started", 2) the login page on its own
 export default function Welcome() {
   const [page, setPage] = useState("intro");        // "intro" | "login"
+  const [byPhone, setByPhone] = useState(null);     // is WhatsApp login on? null = still asking the server
+  useEffect(() => { getServerStatus().then(s => setByPhone(!!s.phone_login)); }, []);
 
   if (page === "intro") return <Intro onStart={() => setPage("login")} />;
 
@@ -221,9 +225,12 @@ export default function Welcome() {
       <main className="wl-main wl-login">
         <section className="studio-card wl-card" aria-labelledby="wlCardTitle">
           <p className="wl-mini"><Brandmark />Logo &amp; Menu Designer</p>
-          <h1 id="wlCardTitle" className="wl-card-title">Start with your WhatsApp Number</h1>
-          <p className="wl-sub">We'll send a 4-digit code on WhatsApp. No password needed.</p>
-          <WhatsAppLogin />
+          <h1 id="wlCardTitle" className="wl-card-title">{byPhone === false ? "Start with your email" : "Start with your WhatsApp Number"}</h1>
+          {byPhone && <>
+            <p className="wl-sub">We'll send a 4-digit code on WhatsApp. No password needed.</p>
+            <WhatsAppLogin />
+          </>}
+          {byPhone === false && <AuthForm onDone={me => useStudio.setState({ owner: me })} />}
         </section>
       </main>
     </div>

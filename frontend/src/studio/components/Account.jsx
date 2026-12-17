@@ -1,10 +1,10 @@
 // Restaurant owner account: log in / sign up form, the login pop-up, and the account button in the top bar.
 // Owners must be logged in to publish their phone menu and to see their kitchen orders.
 import { useEffect, useRef, useState } from "react";
-import { UserRound, LogIn, LogOut, ChefHat, LayoutDashboard, ExternalLink, X, Crown, Check, List, Download, CircleHelp } from "lucide-react";
+import { UserRound, LogIn, LogOut, ChefHat, LayoutDashboard, ExternalLink, X, Crown, Check, List, Download, CircleHelp, ShieldCheck } from "lucide-react";
 import { useCanInstall, installApp } from "../../shared/pwa.js";
 import { useStudio } from "../store.js";
-import { getMe, login, signup, logout } from "../../shared/auth.js";
+import { getMe, login, signup, logout, getServerStatus } from "../../shared/auth.js";
 
 // A published menu ({ brand, menu, ... }) by its link name
 // Load a live online menu into the editor (account menu + dashboard "Edit menu")
@@ -164,6 +164,7 @@ export function AccountButton() {
           <button type="button" role="menuitem" onClick={() => { setOpen(false); useStudio.getState().openDashboard(); }}><LayoutDashboard aria-hidden="true" />Dashboard</button>
           <a role="menuitem" href="/orders.html" target="_blank" rel="noopener"><ChefHat aria-hidden="true" />Orders</a>
           <button type="button" role="menuitem" onClick={() => { setOpen(false); useStudio.getState().openModal("help"); }}><CircleHelp aria-hidden="true" />Help &amp; tutorial</button>
+          <button type="button" role="menuitem" onClick={() => { setOpen(false); useStudio.getState().openModal("privacy"); }}><ShieldCheck aria-hidden="true" />Privacy</button>
           {canInstall && <button type="button" role="menuitem" onClick={() => { setOpen(false); installApp(); }}><Download aria-hidden="true" />Install app</button>}
           <button role="menuitem" type="button" onClick={doLogout}><LogOut aria-hidden="true" />Log out</button>
         </div>
@@ -354,6 +355,8 @@ export function PremiumModal() {
   const usedFor = k => (Array.isArray(ask?.used) ? ask.used : (ask?.used || {})[k] || []).join(", ");
   const limits = useStudio(s => s.owner?.limits) || {};
   const freeN = k => limits[k] ?? 3;
+  const [canActivate, setCanActivate] = useState(null);   // null = still asking the server
+  useEffect(() => { getServerStatus().then(s => setCanActivate(!!s.demo_premium)); }, []);
 
   useEffect(() => {
     btnRef.current?.focus();
@@ -397,12 +400,12 @@ export function PremiumModal() {
           <li><Check aria-hidden="true" />Orders screen and daily reports</li>
         </ul>
         {err && <p className="pm-err" role="alert">{err}</p>}
-        <button ref={btnRef} type="button" className="btn-next pm-go" onClick={activate} disabled={busy}>
+        {canActivate !== false && <button ref={btnRef} type="button" className="btn-next pm-go" onClick={activate} disabled={busy || canActivate === null}>
           {busy ? "Activating…" : "Activate premium (demo)"}
-        </button>
+        </button>}
         {onlyOrdering && <button type="button" className="pm-alt" onClick={() => endPremiumAsk("noorder")} disabled={busy}>Publish without ordering (free)</button>}
         <button type="button" className="pm-cancel" onClick={() => endPremiumAsk("cancel")} disabled={busy}>Cancel</button>
-        <p className="pm-note">Demo: no money is charged. Premium stays on for 30 days.</p>
+        {canActivate !== null && <p className="pm-note">{canActivate ? "Demo: no money is charged. Premium stays on for 30 days." : "Premium can't be bought here yet."}</p>}
       </div>
     </div>
   );

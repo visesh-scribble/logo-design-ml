@@ -36,6 +36,10 @@ export const ICONS = {
 export function getInitials(name) {
   if (!name) return "GB";
   const clean = name.replace(/&#\d+;/g, " ").replace(/[^a-zA-Z0-9\s]/g, "").trim();
+  if (!clean) {                              // Malayalam, Hindi, Arabic...: the first letter with its vowel sign (two would not fit)
+    const first = (w) => typeof Intl !== "undefined" && Intl.Segmenter ? [...new Intl.Segmenter().segment(w)][0].segment : [...w][0];
+    return name.replace(/&#\d+;/g, " ").trim().split(/\s+/).filter(w => /^\p{L}/u.test(w)).slice(0, 1).map(first).join("");
+  }
   const words = clean.split(/\s+/).filter(w => !["and", "with", "the", "of", "in"].includes(w.toLowerCase()));
   if (words.length >= 2) {
     return (words[0][0] + words[1][0]).toUpperCase();
@@ -125,8 +129,8 @@ const RAW_TEMPLATES = [
         <text x="250" y="305" font-family="'Montserrat', sans-serif" font-size="13" font-weight="700" fill="${brand.accentColor}" text-anchor="middle" letter-spacing="5">
           ${brand.tagline.toUpperCase()}
         </text>
-        <text x="250" y="340" font-family="'Cinzel', serif" font-size="11" fill="${brand.primaryColor}" text-anchor="middle" letter-spacing="3" opacity="0.8">
-          — ${brand.estYear} —
+        <text x="250" y="${brand.plain ? 368 : 340}" font-family="'Cinzel', serif" font-size="11" fill="${brand.primaryColor}" text-anchor="middle" letter-spacing="3" opacity="0.8">
+          ${brand.estYear && `— ${brand.estYear} —`}
         </text>
       </svg>`
   },
@@ -150,12 +154,12 @@ const RAW_TEMPLATES = [
         <text x="250" y="295" font-family="'Oswald', 'Montserrat', sans-serif" font-size="38" font-weight="700" fill="${brand.accentColor}" text-anchor="middle" letter-spacing="2">
           ${brand.name.toUpperCase()}
         </text>
-        <rect x="160" y="320" width="180" height="26" rx="13" fill="${brand.primaryColor}"/>
+        ${brand.tagline && `<rect x="160" y="320" width="180" height="26" rx="13" fill="${brand.primaryColor}"/>`}
         <text x="250" y="337" font-family="'Montserrat', sans-serif" font-size="10" font-weight="800" fill="${brand.bgColor}" text-anchor="middle" letter-spacing="2">
           ${brand.tagline.toUpperCase()}
         </text>
         <text x="250" y="380" font-family="'Space Grotesk', sans-serif" font-size="11" font-weight="600" fill="${brand.primaryColor}" text-anchor="middle" letter-spacing="3">
-          AUTHENTIC CRAFT • ${brand.estYear}
+          ${brand.estYear && `${brand.plain ? "" : "AUTHENTIC CRAFT • "}${brand.estYear}`}
         </text>
       </svg>`
   },
@@ -180,12 +184,12 @@ const RAW_TEMPLATES = [
         <!-- Enclosed Curved Text -->
         <text fill="${brand.primaryColor}" font-family="'Montserrat', sans-serif" font-size="14" font-weight="800" letter-spacing="5">
           <textPath href="#topSealCurve" startOffset="50%" text-anchor="middle">
-            ★ ${brand.tagline.toUpperCase()} ★
+            ${brand.tagline && `★ ${brand.tagline.toUpperCase()} ★`}
           </textPath>
         </text>
         <text fill="${brand.primaryColor}" font-family="'Montserrat', sans-serif" font-size="13" font-weight="700" letter-spacing="5">
           <textPath href="#bottomSealCurve" startOffset="50%" text-anchor="middle">
-            • ${brand.estYear} •
+            ${brand.estYear && `• ${brand.estYear} •`}
           </textPath>
         </text>
         <!-- Center Emblem Icon -->
@@ -226,7 +230,7 @@ const RAW_TEMPLATES = [
           ${brand.tagline.toUpperCase()}
         </text>
         <text x="250" y="400" font-family="'Space Grotesk', sans-serif" font-size="10" font-weight="700" fill="${brand.accentColor}" text-anchor="middle" letter-spacing="3" opacity="0.6">
-          CONCEPTUAL KITCHEN • ${brand.estYear}
+          ${brand.estYear && `${brand.plain ? "" : "CONCEPTUAL KITCHEN • "}${brand.estYear}`}
         </text>
       </svg>`
   },
@@ -269,7 +273,7 @@ const RAW_TEMPLATES = [
           ${brand.tagline.toUpperCase()}
         </text>
         <text x="250" y="395" font-family="'Caveat', cursive" font-size="18" font-weight="700" fill="${brand.accentColor}" text-anchor="middle" opacity="0.9">
-          Made with Love • ${brand.estYear}
+          ${brand.estYear && `${brand.plain ? "" : "Made with Love • "}${brand.estYear}`}
         </text>
       </svg>`
   }

@@ -5,6 +5,7 @@ Standard library only.
 
 import hashlib
 import hmac
+import os
 import re
 import secrets
 import threading
@@ -23,7 +24,8 @@ _FAILS_LOCK = threading.Lock()
 MAX_FAILS, FAIL_WINDOW = 10, 15 * 60
 
 
-# WhatsApp login: DEMO ONLY. No message is sent and every number uses this code.
+# WhatsApp login: DEMO ONLY. No message is sent and every number uses this code, so anyone can log in as anyone.
+# It works only with DEMO_LOGIN=1, for testing on your own computer. Never set that on the live site.
 # Replace with a real WhatsApp / SMS OTP provider (send a random code, store its hash with an expiry) before going live.
 DEMO_OTP = "1234"
 
@@ -43,8 +45,12 @@ def pretty_phone(digits):
     return "+" + digits
 
 
+def phone_login_on():
+    return os.environ.get("DEMO_LOGIN", "").strip() == "1"
+
+
 def check_otp(code):
-    return hmac.compare_digest(str(code or "").strip(), DEMO_OTP)
+    return phone_login_on() and hmac.compare_digest(str(code or "").strip(), DEMO_OTP)
 
 
 def normalize_email(email):

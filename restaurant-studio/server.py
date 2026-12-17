@@ -20,11 +20,14 @@ import re
 import base64
 import secrets
 
+import designs
 import ml
+import muse
 import whatsapp
 from datetime import datetime, timedelta, timezone
 from storage import get_store, now_iso
 import auth
+import oauth
 
 # Menu published for the QR code / phone page (kept in memory while the server runs)
 PUBLISHED_MENU = {"data": None}
@@ -32,7 +35,7 @@ PUBLISHED_MENU = {"data": None}
 # (one shared page, m.html, loads the menu for that name; old /spice-garden.html links redirect)
 PUBLISHED_BY_SLUG = {}
 # App pages, folders and routes a menu link must never take over
-RESERVED_PAGES = {"index", "m", "orders", "api", "assets", "icons", "wa-media", "offline"}
+RESERVED_PAGES = {"index", "m", "orders", "api", "assets", "icons", "wa-media", "offline", "render", "design-file", "oauth", "mcp"}
 
 
 def slugify(name):
@@ -172,6 +175,11 @@ def owner_usage(owner):
     return {"logo": made(u.get("logo")), "menucard": made(u.get("menucard")), "ocr": int(u.get("ocr") or 0)}
 
 
+def demo_premium_on():
+    """DEMO_PREMIUM=1: "Activate premium" works without paying. For testing only, never on the live site."""
+    return os.environ.get("DEMO_PREMIUM", "").strip() == "1"
+
+
 def owner_premium(owner):
     until = (owner or {}).get("plan_until") or ""
     return bool(until) and until > datetime.now(timezone.utc).isoformat()
@@ -203,6 +211,12 @@ def claim_made(owner, kind, name, run, check_only=False):
     return None
 
 
+def free_left(owner, kind):
+    """How many new logos / menu cards the free plan still allows; None with Premium."""
+    owner = STORE.get_owner(owner["id"])
+    return None if owner_premium(owner) else max(0, FREE_LIMITS[kind] - len(owner_usage(owner)[kind]))
+
+
 # WhatsApp sending: pictures are kept for a day in data/wa-media so WhatsApp can fetch them by link
 WA_MEDIA_DIR = os.path.join(os.environ.get("DATA_DIR") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "data"), "wa-media")
 WA_MAX_BYTES = 5 * 1024 * 1024        # WhatsApp's image limit
@@ -228,6 +242,7 @@ def wa_note_send(owner_id, sent):
 
 # Request size limits: anything bigger is refused (413) before it is read into memory
 SMALL_BODY = 64 * 1024               # orders, logins, status changes: tiny JSON
+MCP_BODY = 512 * 1024                # one message from Muse: at most a 200-dish menu
 TEXT_BODY = 2 * 1024 * 1024          # pasted / uploaded menu text, menu tagging
 MENU_BODY = 8 * 1024 * 1024          # publishing a menu (may carry an uploaded logo picture)
 MAX_CART_LINES = 100
@@ -239,6 +254,8 @@ RATE_LIMITS = {
     "order_shop": (60, 60),          # one restaurant: 60 orders a minute, even if the sender keeps changing address
     "login":      (20, 15 * 60),     # logins / signups / codes from one address
     "heavy":      (30, 60),          # menu reading and ML: costly for the server
+    "token":      (1200, 60),        # Muse's servers swapping codes for tokens: many owners behind one address
+    "mcp":        (40, 60),          # one owner's requests through Muse (counted per owner, not per address)
     "post":       (120, 60),         # every other POST
 }
 _HITS = {}                           # (bucket, key) -> [times]
@@ -295,6 +312,27 @@ def wa_clean_old_media():
 
 def dish_count(data):
     return sum(len(c.get("items") or []) for c in ((data or {}).get("menu") or {}).get("categories") or [])
+
+
+def email_login(email, password, signup):
+    """(owner, "", 200), or (None, what went wrong, HTTP status). Used by the website and by "Connect D Menu"."""
+    email, password = auth.normalize_email(email), str(password or "")
+    if signup:
+        problem = auth.validate_signup(email, password)
+        if problem:
+            return None, problem, 400
+        try:
+            return STORE.get_owner(STORE.create_owner(email, *auth.hash_password(password))), "", 200
+        except ValueError:
+            return None, "An account with this email already exists. Please log in.", 409
+    if auth.too_many_fails(email):
+        return None, "Too many attempts. Please wait 15 minutes and try again.", 429
+    owner = STORE.get_owner_by_email(email)
+    if not owner or not auth.check_password(password, owner["pw_hash"], owner["salt"]):
+        auth.record_fail(email)
+        return None, "Wrong email or password.", 401
+    auth.clear_fails(email)
+    return owner, "", 200
 
 
 def owner_info(handler, owner):
@@ -357,6 +395,10 @@ class RestaurantStudioHandler(SimpleHTTPRequestHandler):
         p = urllib.parse.urlparse(self.path).path
         if p.startswith("/assets/"):
             self.send_header("Cache-Control", "public, max-age=31536000, immutable")
+        elif p in oauth.PATHS or p == "/mcp":
+            self.send_header("Cache-Control", "no-store")
+        elif p.startswith(designs.LINK):
+            self.send_header("Cache-Control", "private, no-store")      # private files: never kept by anyone in between
         elif not p.startswith("/api/"):
             self.send_header("Cache-Control", "no-cache")
         super().end_headers()
@@ -376,7 +418,8 @@ class RestaurantStudioHandler(SimpleHTTPRequestHandler):
         path = url.path
 
         if path == "/api/status":
-            self.send_json_response({"status": "online", "pandas_available": HAS_PANDAS, "port": PORT})
+            self.send_json_response({"status": "online", "pandas_available": HAS_PANDAS, "port": PORT,
+                                     "phone_login": auth.phone_login_on(), "demo_premium": demo_premium_on()})
             return
 
         if path == "/api/published-menu":
@@ -429,6 +472,32 @@ class RestaurantStudioHandler(SimpleHTTPRequestHandler):
                 self.send_json_response({"success": False, "error": "Order not found"}, status=404)
             return
 
+        if path == "/mcp" and oauth.client():
+            self.send_mcp(405, None, Allow="POST")
+            return
+
+        # "Connect D Menu" for Muse (oauth.py)
+        if path == "/oauth/authorize" and oauth.client():
+            self.handle_authorize(url.query)
+            return
+        if path.startswith("/.well-known/oauth-") and oauth.client():
+            base = public_base_url(self)
+            if path == "/.well-known/oauth-authorization-server":
+                self.send_json_response(oauth.server_info(base))
+                return
+            if path in ("/.well-known/oauth-protected-resource", "/.well-known/oauth-protected-resource/mcp"):
+                self.send_json_response(oauth.resource_info(base))
+                return
+
+        # Privacy pop-up: which apps are connected to this account
+        if path == "/api/connections":
+            owner = self.require_owner()
+            if owner:
+                self.send_json_response({"success": True, "has_password": bool(owner.get("pw_hash")), "connections": [
+                    {"id": g["id"], "name": g["name"], "since": g["created_at"], "can_change": oauth.WRITE in g["scope"].split()}
+                    for g in STORE.list_grants(owner["id"])]})
+            return
+
         if path == "/api/samples":
             samples = self.get_available_samples()
             self.send_json_response({"samples": samples})
@@ -459,6 +528,23 @@ class RestaurantStudioHandler(SimpleHTTPRequestHandler):
             self.wfile.write(data)
             return
 
+        # A finished logo / menu card behind its private link (works for an hour)
+        if path.startswith(designs.LINK):
+            found = designs.open_file(path[len(designs.LINK):])
+            if not found:
+                self.send_error(404)
+                return
+            content, kind, file_name = found
+            self.send_response(200)
+            self.send_header("Content-Type", kind)
+            self.send_header("Content-Length", str(len(content)))
+            self.send_header("Content-Disposition", f'inline; filename="{file_name}"')
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("X-Robots-Tag", "noindex")
+            self.end_headers()
+            self.wfile.write(content)
+            return
+
         # /<hotel-name> (or /<hotel-name>/) -> the shared phone menu page; it loads that menu by name
         name = urllib.parse.unquote(path.strip("/"))
         if name and "/" not in name and "." not in name and name in PUBLISHED_BY_SLUG \
@@ -486,6 +572,28 @@ class RestaurantStudioHandler(SimpleHTTPRequestHandler):
         if not self.check_rate(path):
             return
 
+        if path in oauth.PATHS and oauth.client():
+            self.handle_oauth_post(path)
+            return
+
+        if path == "/mcp" and oauth.client():
+            self.handle_mcp()
+            return
+
+        if path == "/api/connections/remove":
+            body = self.read_json(SMALL_BODY)
+            owner = self.require_owner() if body is not None else None
+            if owner:
+                if STORE.delete_grant(str(body.get("id", "")), owner["id"]):
+                    self.send_json_response({"success": True})
+                else:
+                    self.send_json_response({"success": False, "error": "This app is already disconnected."}, status=404)
+            return
+
+        if path == "/api/account/delete":
+            self.handle_delete_account()
+            return
+
         if path in ("/api/auth/signup", "/api/auth/login"):
             self.handle_login(signup=path.endswith("signup"))
             return
@@ -494,11 +602,14 @@ class RestaurantStudioHandler(SimpleHTTPRequestHandler):
             self.handle_otp(verify=path.endswith("verify"))
             return
 
-        # DEMO: turns the premium plan on for PLAN_DAYS without taking money.
+        # DEMO (needs DEMO_PREMIUM=1): turns the premium plan on for PLAN_DAYS without taking money.
         # With a payment provider (e.g. Razorpay) this happens only after the provider confirms the payment.
         if path == "/api/plan/activate":
             owner = self.require_owner()
             if not owner:
+                return
+            if not demo_premium_on():
+                self.send_json_response({"success": False, "error": "Premium can't be bought here yet."}, status=503)
                 return
             current = owner.get("plan_until") or ""
             start = max(datetime.now(timezone.utc), datetime.fromisoformat(current)) if owner_premium(owner) else datetime.now(timezone.utc)
@@ -1006,7 +1117,9 @@ class RestaurantStudioHandler(SimpleHTTPRequestHandler):
         ip = client_ip(self)
         if path == "/api/orders":
             buckets, error = ("order_min", "order_hour"), "Too many orders from this phone. Please wait a minute or ask the staff."
-        elif path.startswith("/api/auth/"):
+        elif path in ("/oauth/token", "/oauth/revoke", "/mcp"):
+            buckets, error = ("token",), "Too many requests. Please wait a minute and try again."
+        elif path.startswith("/api/auth/") or path in ("/oauth/authorize", "/api/account/delete"):
             buckets, error = ("login",), "Too many attempts. Please wait 15 minutes and try again."
         elif path.startswith(("/api/parse-", "/api/ml/")):
             buckets, error = ("heavy",), "Too many requests. Please wait a minute and try again."
@@ -1015,7 +1128,10 @@ class RestaurantStudioHandler(SimpleHTTPRequestHandler):
         if all(allow(b, ip) for b in buckets):
             return True
         self.close_connection = True          # the body was not read, so this connection can't be reused
-        self.send_json_response({"success": False, "error": error}, status=429)
+        if path == "/oauth/authorize":
+            self.send_page(oauth.error_page(error), status=429)
+        else:
+            self.send_json_response({"success": False, "error": error}, status=429)
         return False
 
     def read_body(self, max_bytes):
@@ -1060,37 +1176,187 @@ class RestaurantStudioHandler(SimpleHTTPRequestHandler):
         payload = self.read_json(SMALL_BODY)
         if payload is None:
             return
-        email = auth.normalize_email(payload.get("email"))
-        password = str(payload.get("password") or "")
-        if signup:
-            problem = auth.validate_signup(email, password)
-            if problem:
-                self.send_json_response({"success": False, "error": problem}, status=400)
-                return
-            pw_hash, salt = auth.hash_password(password)
-            try:
-                owner_id = STORE.create_owner(email, pw_hash, salt)
-            except ValueError:
-                self.send_json_response({"success": False, "error": "An account with this email already exists. Please log in."}, status=409)
-                return
-            owner = STORE.get_owner(owner_id)
-        else:
-            if auth.too_many_fails(email):
-                self.send_json_response({"success": False, "error": "Too many attempts. Please wait 15 minutes and try again."}, status=429)
-                return
-            owner = STORE.get_owner_by_email(email)
-            if not owner or not auth.check_password(password, owner["pw_hash"], owner["salt"]):
-                auth.record_fail(email)
-                self.send_json_response({"success": False, "error": "Wrong email or password."}, status=401)
-                return
-            auth.clear_fails(email)
+        owner, error, status = email_login(payload.get("email"), payload.get("password"), signup)
+        if not owner:
+            self.send_json_response({"success": False, "error": error}, status=status)
+            return
         token = auth.start_session(STORE, owner["id"])
         self.send_json_response({"success": True, **owner_info(self, owner)}, cookie=auth.session_cookie(self, token))
 
+    # ---------- "Connect D Menu" (oauth.py) ----------
+    def send_page(self, page, status=200, params=None):
+        body = page.encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        for k, v in oauth.page_headers(params).items():
+            self.send_header(k, v)
+        self.end_headers()
+        self.wfile.write(body)
+
+    def send_on(self, location, cookie=None):
+        self.send_response(303)
+        self.send_header("Location", location)
+        self.send_header("Content-Length", "0")
+        self.send_header("Referrer-Policy", "no-referrer")
+        if cookie:
+            self.send_header("Set-Cookie", cookie)
+        self.end_headers()
+
+    def read_form(self):
+        """The posted form as {name: value}, or None after sending 400 / 413."""
+        raw = self.read_body(SMALL_BODY)
+        return None if raw is None else oauth.one_each(raw.decode("utf-8", errors="replace"))
+
+    def handle_authorize(self, query=None):
+        """GET (query given): the login or Allow page. POST: a button on that page was pressed."""
+        base = public_base_url(self)
+        given = {}
+        try:
+            given = self.read_form() if query is None else oauth.one_each(query)
+            if given is None:
+                return
+            params = oauth.check_request(given, base)
+            owner = auth.current_owner(self, STORE)
+            session = auth.read_token(self)
+            if query is not None:
+                page = (oauth.consent_page(params, owner_info(self, owner)["label"], oauth.csrf(session, params)) if owner
+                        else oauth.login_page(params))
+                self.send_page(page, params=params)
+                return
+            host = (self.headers.get("X-Forwarded-Host") or self.headers.get("Host") or "").split(",")[0].strip()
+            origin = self.headers.get("Origin")
+            if origin and origin != base and urllib.parse.urlsplit(origin).netloc != host:
+                raise oauth.Stop("This request came from another website. Please go back and try again.")
+            again = "/oauth/authorize?" + urllib.parse.urlencode(params)
+            action = given.get("action")
+            if action in ("login", "signup"):
+                owner, error, status = email_login(given.get("email"), given.get("password"), action == "signup")
+                if owner:
+                    self.send_on(again, cookie=auth.session_cookie(self, auth.start_session(STORE, owner["id"])))
+                else:
+                    self.send_page(oauth.login_page(params, error, auth.normalize_email(given.get("email"))), status=status, params=params)
+                return
+            if not owner:
+                self.send_on(again)               # the login ran out while the page was open
+                return
+            if not oauth.csrf_ok(session, params, given.get("csrf", "")):
+                raise oauth.Stop("This page is out of date. Please go back and try again.")
+            if action == "switch":
+                auth.end_session(self, STORE)
+                self.send_on(again, cookie=auth.clear_cookie(self))
+            elif action == "allow":
+                self.send_on(oauth.back(params, base, code=oauth.new_code(STORE, owner, params, given.get("access"))))
+            elif action == "cancel":
+                self.send_on(oauth.back(params, base, error="access_denied"))
+            else:
+                raise oauth.Stop("This request isn't valid.")
+        except oauth.Stop as e:
+            self.send_page(oauth.error_page(str(e)), status=400)
+        except oauth.Refused as e:
+            self.send_on(oauth.back(given, base, error=e.code, **({"error_description": e.why} if e.why else {})))
+
+    def handle_oauth_post(self, path):
+        if path == "/oauth/authorize":
+            self.handle_authorize()
+            return
+        try:
+            form = self.read_form()
+            if form is None:
+                return
+            login = self.headers.get("Authorization") or ""
+            if path == "/oauth/token":
+                self.send_json_response(oauth.token(STORE, form, login, public_base_url(self)))
+            else:
+                oauth.revoke(STORE, form, login)
+                self.send_json_response({})
+        except oauth.Stop as e:
+            self.send_json_response({"error": "invalid_request", "error_description": str(e)}, status=400)
+        except oauth.Refused as e:
+            self.send_json_response({"error": e.code, **({"error_description": e.why} if e.why else {})}, status=e.status)
+
+    # ---------- the tools Muse uses (muse.py) ----------
+    def do_DELETE(self):
+        if urllib.parse.urlparse(self.path).path == "/mcp" and oauth.client():
+            self.send_mcp(405, None, Allow="POST")
+        else:
+            self.send_error(501, "Unsupported method")
+
+    def send_mcp(self, status, answer, **headers):
+        body = b"" if answer is None else json.dumps(answer).encode("utf-8")
+        self.send_response(status)
+        if body:
+            self.send_header("Content-Type", "application/json")
+        for k, v in headers.items():
+            self.send_header(k.replace("_", "-"), v)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def handle_mcp(self):
+        raw = self.read_body(MCP_BODY)
+        if raw is None:
+            return
+        base = public_base_url(self)
+        # Apps call this from their server, without an Origin. A web page may only do so if it is ours or the app's own.
+        origin = self.headers.get("Origin")
+        known = [base] + oauth.client()["redirect_uris"]
+        if origin is not None and origin not in {"%s://%s" % urllib.parse.urlsplit(u)[:2] for u in known}:
+            self.send_mcp(403, {"error": "This website may not use D Menu."})
+            return
+        where = f'resource_metadata="{base}/.well-known/oauth-protected-resource"'
+        access = oauth.check_access(STORE, self.headers.get("Authorization"), oauth.READ)
+        if not access:
+            self.send_mcp(401, {"error": "invalid_token", "error_description": "Please connect D Menu."},
+                          WWW_Authenticate=f'Bearer {where}, scope="{" ".join(oauth.SCOPES)}"'
+                                           + (', error="invalid_token"' if self.headers.get("Authorization") else ""))
+            return
+        if not allow("mcp", access["owner"]["id"]):
+            self.send_mcp(429, {"error": "Too many requests. Please wait a minute and try again."}, Retry_After="60")
+            return
+        try:
+            self.send_mcp(*muse.handle(raw, self.headers, {"store": STORE, "owner": access["owner"], "scope": access["scope"], "base": base,
+                                                           "claim": claim_made, "left": free_left}))
+        except oauth.NotAllowed as e:
+            self.send_mcp(403, {"error": "insufficient_scope", "error_description": str(e)},
+                          WWW_Authenticate=f'Bearer error="insufficient_scope", scope="{" ".join(oauth.SCOPES)}", {where}')
+
+    def handle_delete_account(self):
+        """Deletes the account with its menus, orders, designs and connections. { confirm: "DELETE", password? }"""
+        body = self.read_json(SMALL_BODY)
+        owner = self.require_owner() if body is not None else None
+        if not owner:
+            return
+        error = ""
+        if body.get("confirm") != "DELETE":
+            error = "Please type DELETE to confirm."
+        elif owner.get("pw_hash") and not email_login(owner["email"], body.get("password"), False)[0]:
+            error = "Wrong password, or too many attempts. Please try again."
+        if error:
+            self.send_json_response({"success": False, "error": error}, status=400)
+            return
+        with PUBLISH_LOCK:
+            slugs = owner_slugs(owner["id"])
+            for d in STORE.list_designs(owner["id"]):
+                designs.delete_files(d["id"])
+            STORE.delete_owner(owner["id"], slugs)
+            if any(s in PUBLISHED_BY_SLUG and PUBLISHED_BY_SLUG[s] == PUBLISHED_MENU["data"] for s in slugs):
+                PUBLISHED_MENU["data"] = None
+            for s in slugs:
+                PUBLISHED_BY_SLUG.pop(s, None)
+                MENU_OWNER.pop(s, None)
+            with ORDERS_LOCK:
+                ORDERS[:] = [o for o in ORDERS if o.get("slug") not in slugs]
+        self.send_json_response({"success": True}, cookie=auth.clear_cookie(self))
+
     def handle_otp(self, verify):
-        """WhatsApp number login. DEMO: no message is sent, the code is always auth.DEMO_OTP."""
+        """WhatsApp number login. DEMO: no message is sent, the code is always auth.DEMO_OTP.
+        Off unless DEMO_LOGIN=1."""
         payload = self.read_json(SMALL_BODY)
         if payload is None:
+            return
+        if not auth.phone_login_on():
+            self.send_json_response({"success": False, "error": "WhatsApp login isn't available yet. Please use your email and password."}, status=503)
             return
         phone = auth.normalize_phone(payload.get("phone"))
         if not phone:

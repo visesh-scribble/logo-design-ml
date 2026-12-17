@@ -7,6 +7,7 @@ Where published menus and orders are kept.
 Both stores have the same methods, so server.py doesn't care which one it gets.
 """
 
+import copy
 import json
 import os
 import sys
@@ -17,10 +18,22 @@ from datetime import datetime, timezone
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.environ.get("DATA_DIR") or os.path.join(HERE, "data")
 DATA_FILE = os.path.join(DATA_DIR, "state.json")
+MAX_DESIGNS = 100        # saved logos + menu cards per owner
+TOO_MANY_DESIGNS = f"You have {MAX_DESIGNS} saved designs, which is the most allowed. Please delete one you no longer need."
+
+
+def utc_now():
+    return datetime.now(timezone.utc)
 
 
 def now_iso():
-    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+    return utc_now().isoformat(timespec="seconds")
+
+
+def new_design(owner_id, kind, data):
+    """A saved logo ("logo") or menu card ("menucard"). data: the brand, logo and menu settings it is drawn from."""
+    now = now_iso()
+    return {"id": uuid.uuid4().hex, "owner_id": owner_id, "type": kind, "data": copy.deepcopy(data), "created_at": now, "updated_at": now}
 
 
 def load_env_file(path=os.path.join(HERE, ".env")):
@@ -61,13 +74,17 @@ class JsonStore:
         self.menu_owner = dict(state.get("menu_owner") or {})   # slug -> owner id
         self.owners = dict(state.get("owners") or {})           # owner id -> {id, email, pw_hash, salt, created_at}
         self.sessions = dict(state.get("sessions") or {})       # token hash -> {owner_id, expires}
+        self.designs = dict(state.get("designs") or {})         # design id -> see new_design
+        self.grants = dict(state.get("grants") or {})           # connected apps (see oauth.py): id -> {owner_id, name, scope, ...}
+        self.tokens = dict(state.get("tokens") or {})           # code / token hash -> {kind, owner_id, grant_id, scope, expires, ...}
 
     def _write(self):
         os.makedirs(DATA_DIR, exist_ok=True)
         tmp = DATA_FILE + ".tmp"
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump({"latest": self.latest, "menus": self.menus, "orders": self.orders, "menu_owner": self.menu_owner,
-                       "owners": self.owners, "sessions": self.sessions}, f)
+                       "owners": self.owners, "sessions": self.sessions, "designs": self.designs,
+                       "grants": self.grants, "tokens": self.tokens}, f)
         os.replace(tmp, DATA_FILE)
 
     def load(self):
@@ -146,6 +163,106 @@ class JsonStore:
             if self.sessions.pop(token_hash, None) is not None:
                 self._write()
 
+    # ----- connected apps (oauth.py) -----
+    def save_token(self, token_hash, doc, expires):
+        with self.lock:
+            now = utc_now().isoformat()
+            self.tokens = {k: v for k, v in self.tokens.items() if v["expires"] > now}   # drop expired ones
+            self.tokens[token_hash] = {**doc, "expires": expires.isoformat()}
+            self._write()
+
+    def get_token(self, token_hash):
+        doc = self.tokens.get(token_hash)
+        return dict(doc) if doc and doc["expires"] > utc_now().isoformat() else None
+
+    def use_code(self, token_hash):
+        """The code as it was before this call, and marks it used. None when unknown or expired."""
+        with self.lock:
+            doc = self.get_token(token_hash)
+            if not doc or doc["kind"] != "code":
+                return None
+            self.tokens[token_hash]["used"] = True
+            self._write()
+            return doc
+
+    def create_grant(self, grant):
+        with self.lock:
+            self.grants[grant["id"]] = dict(grant)
+            self._write()
+
+    def get_grant(self, grant_id):
+        g = self.grants.get(grant_id)
+        return dict(g) if g else None
+
+    def list_grants(self, owner_id):
+        with self.lock:
+            return [dict(g) for g in self.grants.values() if g["owner_id"] == owner_id]
+
+    def delete_grant(self, grant_id, owner_id):
+        """Disconnects the app: its tokens stop working at once."""
+        with self.lock:
+            g = self.grants.get(grant_id)
+            if not g or g["owner_id"] != owner_id:
+                return False
+            del self.grants[grant_id]
+            self.tokens = {k: v for k, v in self.tokens.items() if v["grant_id"] != grant_id}
+            self._write()
+            return True
+
+    def delete_owner(self, owner_id, slugs):
+        """Deletes the account and everything that belongs to it. slugs: the owner's online menus."""
+        with self.lock:
+            if any(s in self.menus and self.menus[s] == self.latest for s in slugs):
+                self.latest = None
+            for s in slugs:
+                self.menus.pop(s, None)
+                self.menu_owner.pop(s, None)
+            self.orders = [o for o in self.orders if o.get("slug") not in slugs]
+            for name in ("sessions", "designs", "grants", "tokens"):
+                setattr(self, name, {k: v for k, v in getattr(self, name).items() if v["owner_id"] != owner_id})
+            self.owners.pop(owner_id, None)
+            self._write()
+
+    # ----- saved designs: every call names the owner, so nobody can reach someone else's -----
+    def _design(self, design_id, owner_id):
+        d = self.designs.get(design_id)
+        return d if d and d["owner_id"] == owner_id else None
+
+    def create_design(self, owner_id, kind, data):
+        with self.lock:
+            if sum(d["owner_id"] == owner_id for d in self.designs.values()) >= MAX_DESIGNS:
+                raise ValueError(TOO_MANY_DESIGNS)
+            d = new_design(owner_id, kind, data)
+            self.designs[d["id"]] = d
+            self._write()
+            return copy.deepcopy(d)
+
+    def get_design(self, design_id, owner_id):
+        with self.lock:
+            return copy.deepcopy(self._design(design_id, owner_id))
+
+    def update_design(self, design_id, owner_id, data):
+        """The changed design, or None when this owner has no such design."""
+        with self.lock:
+            d = self._design(design_id, owner_id)
+            if d:
+                d.update(data=copy.deepcopy(data), updated_at=now_iso())
+                self._write()
+            return copy.deepcopy(d)
+
+    def list_designs(self, owner_id):
+        with self.lock:
+            mine = [copy.deepcopy(d) for d in self.designs.values() if d["owner_id"] == owner_id]
+        return sorted(mine, key=lambda d: d["updated_at"], reverse=True)
+
+    def delete_design(self, design_id, owner_id):
+        with self.lock:
+            if not self._design(design_id, owner_id):
+                return False
+            del self.designs[design_id]
+            self._write()
+            return True
+
     def next_order_id(self):
         with self.lock:
             return max((o.get("id", 0) for o in self.orders), default=0) + 1
@@ -165,7 +282,7 @@ class JsonStore:
 
 
 class MongoStore:
-    """MongoDB storage. Collections: menus, meta (which menu is the latest), orders, counters (order numbers)."""
+    """MongoDB storage. Collections: menus, meta (which menu is the latest), orders, counters (order numbers), designs, grants, tokens."""
 
     def __init__(self, url):
         try:
@@ -188,7 +305,11 @@ class MongoStore:
         self.db = db
         self.name = "MongoDB (database '" + db.name + "')"
         self.menus, self.meta, self.orders, self.counters = db.menus, db.meta, db.orders, db.counters
-        self.owners, self.sessions = db.owners, db.sessions
+        self.owners, self.sessions, self.designs = db.owners, db.sessions, db.designs
+        self.grants, self.tokens = db.grants, db.tokens
+        self.tokens.create_index("expires", expireAfterSeconds=0)     # Mongo deletes tokens once they expire
+        self.grants.create_index("owner_id")
+        self.designs.create_index([("owner_id", ASCENDING), ("updated_at", ASCENDING)])
         self.orders.create_index([("slug", ASCENDING), ("created_at", ASCENDING)])
         # sparse: owners who log in by phone have no email (and email owners have no phone)
         self._unique_sparse_index("email")
@@ -259,7 +380,7 @@ class MongoStore:
             raise ValueError("EMAIL_TAKEN")
         return oid
 
-    def _owner(self, doc):
+    def _owner(self, doc):      # also used for designs: "_id" becomes "id"
         if not doc:
             return None
         doc["id"] = doc.pop("_id")
@@ -306,6 +427,72 @@ class MongoStore:
 
     def delete_session(self, token_hash):
         self.sessions.delete_one({"_id": token_hash})
+
+    # ----- connected apps (oauth.py) -----
+    def save_token(self, token_hash, doc, expires):
+        self.tokens.replace_one({"_id": token_hash}, {**doc, "_id": token_hash, "expires": expires}, upsert=True)
+
+    def _live(self, doc):
+        """None for a token past its time: the TTL cleanup runs about once a minute, so check here too."""
+        if not doc:
+            return None
+        exp = doc["expires"]
+        exp = exp.replace(tzinfo=timezone.utc) if exp.tzinfo is None else exp
+        return self._clean(doc) if exp > utc_now() else None
+
+    def get_token(self, token_hash):
+        return self._live(self.tokens.find_one({"_id": token_hash}))
+
+    def use_code(self, token_hash):
+        """The code as it was before this call, and marks it used. None when unknown or expired."""
+        return self._live(self.tokens.find_one_and_update({"_id": token_hash, "kind": "code"}, {"$set": {"used": True}}))
+
+    def create_grant(self, grant):
+        self.grants.insert_one({**{k: v for k, v in grant.items() if k != "id"}, "_id": grant["id"]})
+
+    def get_grant(self, grant_id):
+        return self._owner(self.grants.find_one({"_id": grant_id}))
+
+    def list_grants(self, owner_id):
+        return [self._owner(g) for g in self.grants.find({"owner_id": owner_id}).sort("created_at", 1)]
+
+    def delete_grant(self, grant_id, owner_id):
+        """Disconnects the app: its tokens stop working at once."""
+        if not self.grants.delete_one({"_id": grant_id, "owner_id": owner_id}).deleted_count:
+            return False
+        self.tokens.delete_many({"grant_id": grant_id})
+        return True
+
+    def delete_owner(self, owner_id, slugs):
+        """Deletes the account and everything that belongs to it. slugs: the owner's online menus."""
+        slugs = list(slugs)
+        self.orders.delete_many({"slug": {"$in": slugs}})
+        self.meta.delete_one({"_id": "latest", "slug": {"$in": slugs}})
+        for c in (self.menus, self.designs, self.grants, self.tokens, self.sessions):
+            c.delete_many({"owner_id": owner_id})
+        self.owners.delete_one({"_id": owner_id})        # last, so a failure part-way can be tried again
+
+    # ----- saved designs: every query names the owner, so nobody can reach someone else's -----
+    def create_design(self, owner_id, kind, data):
+        if self.designs.count_documents({"owner_id": owner_id}) >= MAX_DESIGNS:
+            raise ValueError(TOO_MANY_DESIGNS)
+        d = new_design(owner_id, kind, data)
+        self.designs.insert_one({**{k: v for k, v in d.items() if k != "id"}, "_id": d["id"]})
+        return d
+
+    def get_design(self, design_id, owner_id):
+        return self._owner(self.designs.find_one({"_id": design_id, "owner_id": owner_id}))
+
+    def update_design(self, design_id, owner_id, data):
+        """The changed design, or None when this owner has no such design."""
+        return self._owner(self.designs.find_one_and_update({"_id": design_id, "owner_id": owner_id},
+                                                            {"$set": {"data": data, "updated_at": now_iso()}}, return_document=self._after))
+
+    def list_designs(self, owner_id):
+        return [self._owner(d) for d in self.designs.find({"owner_id": owner_id}).sort("updated_at", -1)]
+
+    def delete_design(self, design_id, owner_id):
+        return self.designs.delete_one({"_id": design_id, "owner_id": owner_id}).deleted_count > 0
 
     def next_order_id(self):
         doc = self.counters.find_one_and_update({"_id": "orders"}, {"$inc": {"seq": 1}}, upsert=True, return_document=self._after)

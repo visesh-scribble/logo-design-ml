@@ -17,6 +17,7 @@ import { AuthModal, AccountButton, ManageMenuModal, PremiumModal, LinkModal } fr
 import Welcome from "./components/Welcome.jsx";
 import Dashboard from "./components/Dashboard.jsx";
 import HelpModal from "./components/HelpModal.jsx";
+import PrivacyModal from "./components/PrivacyModal.jsx";
 import { getMe } from "../shared/auth.js";
 import { useMenuFileDrop } from "./components/menuFiles.js";
 
@@ -117,6 +118,7 @@ function Studio() {
       {modal === "auth" && <AuthModal />}
       {modal === "manage" && <ManageMenuModal />}
       {modal === "menus" && <MyMenusModal />}
+      {modal === "privacy" && <PrivacyModal />}
       {modal === "help" && <HelpModal onClose={useStudio.getState().closeModal} />}
       {/* Shown on top of whatever is open (e.g. the QR pop-up that is publishing) */}
       {premiumAsk && <PremiumModal />}

@@ -13,7 +13,8 @@ export default defineConfig({
       input: {
         index: resolve(__dirname, "index.html"),   // the studio wizard
         m: resolve(__dirname, "m.html"),           // phone menu (also served as /<slug>)
-        orders: resolve(__dirname, "orders.html")  // kitchen orders screen
+        orders: resolve(__dirname, "orders.html"), // kitchen orders screen
+        render: resolve(__dirname, "render.html")  // opened only by the drawing service (renderer/)
       }
     }
   },

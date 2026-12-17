@@ -357,9 +357,11 @@ export default function MenuBoard() {
             </div>
           ))}
         </div>
-        <div className="mt-12 pt-6 border-t border-[#e5ded5] text-center text-[10px] text-[#a8a29e] font-sans">
-          Consumer Advisory: Consumption of undercooked meat, poultry, eggs, or seafood may increase the risk of food-borne illnesses.
-        </div>
+        {!brand.plain && (
+          <div className="mt-12 pt-6 border-t border-[#e5ded5] text-center text-[10px] text-[#a8a29e] font-sans">
+            Consumer Advisory: Consumption of undercooked meat, poultry, eggs, or seafood may increase the risk of food-borne illnesses.
+          </div>
+        )}
         <ShopStrip />
       </div>
     );
