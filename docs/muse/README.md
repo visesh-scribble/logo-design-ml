@@ -1,0 +1,50 @@
+# D Menu on Muse: what is ready, and what the company must do
+
+Everything in this folder is a **draft**. Nothing has been sent to Meta or put online.
+
+| File | Who it is for | What it is |
+|---|---|---|
+| [privacy-policy.md](privacy-policy.md) | Everyone who uses D Menu | Says what data we keep. Meta requires a public link to it. |
+| [terms.md](terms.md) | Everyone who uses D Menu | The rules for using D Menu. |
+| [tool-guide.md](tool-guide.md) | Meta's reviewers | What each Muse tool does. |
+| [submission-answers.md](submission-answers.md) | The person who fills in Meta's form | Answers to copy, the data questions, and how to test. |
+
+Words in **[SQUARE BRACKETS]** must be filled in by the company. A lawyer should read the privacy policy and the terms before they go online.
+
+## 1. The company decides
+
+| Question | Why it matters |
+|---|---|
+| What is the legal company name, address, support email and grievance contact? | They go in the policy, the terms and Meta's form. |
+| How long do we keep customers' orders? | **Today they are kept until the owner deletes the account.** Meta says to keep data only as long as needed. |
+| When an owner disconnects Muse, may we keep the designs made there? | **Today they stay in the owner's D Menu account** until deleted. Meta asks for data to be deleted when access is removed, so a lawyer should confirm this is fine. |
+| Who runs the WhatsApp sending service, and how long does it keep phone numbers? | The policy must say so. |
+| Which service will send login codes? | Until then, owners who signed up with only a phone number can't log in on the live site. |
+| Should we add "Forgot password"? | There isn't one today. An owner who forgets the password needs help from support. |
+| Should the website's veg marks and untrue lines be fixed? | Dishes without a tag get a green veg mark. Some designs print "pure ghee" or "safe home delivery". Muse doesn't use those designs. |
+
+## 2. Find out at platform.muse.ai (after logging in)
+
+- [ ] Can a company from India apply, and what papers are needed? (The public pages don't say.)
+- [ ] Is there a fee, and how long does the review take? (The public pages don't say.)
+- [ ] What is Muse's return address for login? It goes in `MUSE_REDIRECT_URIS`.
+- [ ] Does Muse show pictures and open PDF links?
+- [ ] Which length limits, icon sizes and screenshots does the form ask for?
+
+## 3. Before going live (developer)
+
+- [ ] Fill in the brackets, put the policy and terms online as public pages, and link to them from the studio and from the "Connect D Menu" page
+- [ ] Paid hosting for the app, so it doesn't fall asleep, and a second service for drawing. It needs Node 22 and Chrome: see `renderer/README.md`
+- [ ] Set `PUBLIC_URL`, `RENDER_URL`, `RENDER_SECRET`, `MUSE_CLIENT_ID`, `MUSE_CLIENT_SECRET` and `MUSE_REDIRECT_URIS`
+- [ ] Make sure `DEMO_LOGIN` and `DEMO_PREMIUM` are **not** set
+- [ ] Run the app once against a **test** MongoDB. So far only a stand-in has been used
+- [ ] Make the reviewers' account: `python make_test_account.py reviewer@... --yes`, in the `restaurant-studio` folder
+- [ ] Try all 7 tools in the real Muse
+
+## 4. Send it to Meta
+
+- [ ] Business verification and the Muse developer terms (someone allowed to sign for the company)
+- [ ] The form, with the answers from [submission-answers.md](submission-answers.md)
+- [ ] After approval we may write "works with Muse" in plain text. We may not use Muse's or Meta's logo, or say they recommend us
+
+**Later versions** (online menu, QR code, orders, WhatsApp): each new tool needs Meta's approval again.

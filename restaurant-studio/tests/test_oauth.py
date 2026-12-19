@@ -270,6 +270,24 @@ class OAuthTests(unittest.TestCase):
         self.assertIsNotNone(server.STORE.get_design(other["id"], "someone-else"))
         self.assertNotIn(owner, json.dumps([server.STORE.tokens, server.STORE.grants, server.STORE.menu_owner]))
 
+    def test_owner_sees_and_deletes_saved_designs_after_disconnecting(self):
+        import designs
+        cookie, _ = self.connect()
+        me = server.STORE.get_owner_by_email(self.email)["id"]
+        grant = server.STORE.list_grants(me)[0]["id"]
+        d = server.STORE.create_design(me, "logo", {"brand": {"name": "Raju's Hotel"}, "logo": {}})
+        link = designs.save_file(d, b"x", "png")
+        self.call("POST", "/api/connections/remove", js={"id": grant}, cookie=cookie)
+        seen = json.loads(self.call("GET", "/api/connections", cookie=cookie).text)["designs"]
+        self.assertEqual([(s["id"], s["type"], s["name"]) for s in seen], [(d["id"], "logo", "Raju's Hotel")])
+        self.assertEqual(self.call("POST", "/api/designs/delete", js={"id": d["id"]}).status, 401)
+        self.email = uuid.uuid4().hex + "@example.com"
+        other, _ = self.connect()
+        self.assertEqual(self.call("POST", "/api/designs/delete", js={"id": d["id"]}, cookie=other).status, 404)
+        self.assertEqual(self.call("POST", "/api/designs/delete", js={"id": d["id"]}, cookie=cookie).status, 200)
+        self.assertEqual(json.loads(self.call("GET", "/api/connections", cookie=cookie).text)["designs"], [])
+        self.assertIsNone(designs.open_file(link.rsplit("/", 1)[1]))
+
 
 if __name__ == "__main__":
     unittest.main()

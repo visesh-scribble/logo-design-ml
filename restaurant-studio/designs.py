@@ -82,12 +82,16 @@ def _remove(wanted):
             pass            # already gone
 
 
+def delete_old_files():
+    _remove(lambda name, path: _expired(path))
+
+
 def save_file(design, content, fmt):
     """Keeps the picture for KEEP_SECONDS and returns its private path, e.g. /design-file/<id>-<random>.png"""
     if fmt not in FORMATS:
         raise ValueError("Unknown format")
     os.makedirs(FILES_DIR, exist_ok=True)
-    _remove(lambda name, path: _expired(path))
+    delete_old_files()
     name = f"{design['id']}-{secrets.token_urlsafe(24)}.{fmt}"
     title = re.sub(r"[^a-z0-9]+", "_", str((design["data"].get("brand") or {}).get("name", "")).lower()).strip("_")[:60]
     nice = f"{title or 'dmenu'}_{'logo' if design['type'] == 'logo' else 'menu_card'}.{fmt}"

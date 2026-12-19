@@ -310,6 +310,18 @@ def wa_clean_old_media():
         pass
 
 
+def delete_old_files():
+    """Temporary pictures: download links after an hour, WhatsApp pictures after a day."""
+    designs.delete_old_files()
+    wa_clean_old_media()
+
+
+def keep_deleting_old_files():
+    while True:
+        delete_old_files()
+        time.sleep(600)
+
+
 def dish_count(data):
     return sum(len(c.get("items") or []) for c in ((data or {}).get("menu") or {}).get("categories") or [])
 
@@ -403,6 +415,11 @@ class RestaurantStudioHandler(SimpleHTTPRequestHandler):
             self.send_header("Cache-Control", "no-cache")
         super().end_headers()
 
+    def log_message(self, format, *args):
+        # Private links and login details stay out of the log
+        hide = lambda a: re.sub(r"(/(?:design-file|wa-media)/|/oauth/authorize\?)[^ ]+", r"\1...", a) if isinstance(a, str) else a
+        super().log_message(format, *[hide(a) for a in args])
+
     def send_menu_page(self):
         """The one phone menu page (m.html), shared by every restaurant's link."""
         with open(os.path.join(PUBLIC_DIR, "m.html"), "rb") as f:
@@ -489,13 +506,15 @@ class RestaurantStudioHandler(SimpleHTTPRequestHandler):
                 self.send_json_response(oauth.resource_info(base))
                 return
 
-        # Privacy pop-up: which apps are connected to this account
+        # Privacy pop-up: which apps are connected to this account, and the designs saved through them
         if path == "/api/connections":
             owner = self.require_owner()
             if owner:
                 self.send_json_response({"success": True, "has_password": bool(owner.get("pw_hash")), "connections": [
                     {"id": g["id"], "name": g["name"], "since": g["created_at"], "can_change": oauth.WRITE in g["scope"].split()}
-                    for g in STORE.list_grants(owner["id"])]})
+                    for g in STORE.list_grants(owner["id"])], "designs": [
+                    {"id": d["id"], "type": d["type"], "name": d["data"]["brand"]["name"], "changed": d["updated_at"]}
+                    for d in STORE.list_designs(owner["id"])]})
             return
 
         if path == "/api/samples":
@@ -588,6 +607,18 @@ class RestaurantStudioHandler(SimpleHTTPRequestHandler):
                     self.send_json_response({"success": True})
                 else:
                     self.send_json_response({"success": False, "error": "This app is already disconnected."}, status=404)
+            return
+
+        if path == "/api/designs/delete":
+            body = self.read_json(SMALL_BODY)
+            owner = self.require_owner() if body is not None else None
+            if owner:
+                design_id = str(body.get("id", ""))
+                if STORE.delete_design(design_id, owner["id"]):
+                    designs.delete_files(design_id)
+                    self.send_json_response({"success": True})
+                else:
+                    self.send_json_response({"success": False, "error": "This design is already deleted."}, status=404)
             return
 
         if path == "/api/account/delete":
@@ -1479,6 +1510,7 @@ class RestaurantStudioHandler(SimpleHTTPRequestHandler):
 def run_server(port=PORT):
     # Allow port reuse
     socketserver.TCPServer.allow_reuse_address = True
+    threading.Thread(target=keep_deleting_old_files, daemon=True).start()
     with socketserver.ThreadingTCPServer(("", port), RestaurantStudioHandler) as httpd:
         print(f"============================================================")
         print(f" GourmetStudio Pro is running at http://localhost:{port}")

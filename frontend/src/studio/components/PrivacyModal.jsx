@@ -13,7 +13,7 @@ async function send(path, body) {
 
 export default function PrivacyModal() {
   const close = useStudio(s => s.closeModal);
-  const [info, setInfo] = useState(null);           // { connections, has_password }
+  const [info, setInfo] = useState(null);           // { connections, designs, has_password }
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [deleting, setDeleting] = useState(false);  // the "Delete my account" form is open
@@ -36,6 +36,13 @@ export default function PrivacyModal() {
     await send("/api/connections/remove", { id });
     setInfo(i => ({ ...i, connections: i.connections.filter(c => c.id !== id) }));
   });
+  const deleteDesign = d => {
+    if (!window.confirm(`Delete the ${d.type === "logo" ? "logo" : "menu card"} of ${d.name} for good?`)) return;
+    run(async () => {
+      await send("/api/designs/delete", { id: d.id });
+      setInfo(i => ({ ...i, designs: i.designs.filter(x => x.id !== d.id) }));
+    });
+  };
   const deleteAccount = e => {
     e.preventDefault();
     run(async () => {
@@ -67,6 +74,19 @@ export default function PrivacyModal() {
               </div>
             ))}
           </section>
+          {info?.designs.length > 0 && (
+            <section className="mm-sec">
+              <h4>Designs made in connected apps</h4>
+              <p className="mm-empty">They stay here after you disconnect, until you delete them.</p>
+              {info.designs.map(d => (
+                <div key={d.id} className="mm-row" style={{ cursor: "default" }}>
+                  <span className="mm-name">{d.name}<small>{d.type === "logo" ? "Logo" : "Menu card"} · changed {planDate(d.changed)}</small></span>
+                  <button type="button" className="px-3 py-2 rounded-xl border border-[#9ca3af] text-sm font-bold text-[#b91c1c]" disabled={busy}
+                    onClick={() => deleteDesign(d)} aria-label={`Delete the ${d.type === "logo" ? "logo" : "menu card"} of ${d.name}`}>Delete</button>
+                </div>
+              ))}
+            </section>
+          )}
           {info && (
             <section className="mm-sec">
               <h4>Delete account</h4>
