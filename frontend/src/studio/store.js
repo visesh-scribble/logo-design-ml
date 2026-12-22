@@ -212,7 +212,8 @@ function nextStep(d) {
     // Menu finished: offer the next step up first (online menu, then online ordering); answerUpsell moves on
     const g = d.goals;
     // (no offer for something the free plan has already used up)
-    if (g.menucard && !g.onlinemenu && !d.upsellDone.online && !freeUsed(d, "onlinemenu")) { d.upsellAsk = "online"; return true; }
+    const menuMade = (d.owner?.restaurants || []).length >= (d.owner?.limits?.onlinemenu ?? 1);   // one online menu per account
+    if (g.menucard && !g.onlinemenu && !d.upsellDone.online && !menuMade) { d.upsellAsk = "online"; return true; }
     if (g.onlinemenu && !g.onlineorder && !d.upsellDone.order) { d.upsellAsk = "order"; return true; }
     d.celebrate = true;
   }

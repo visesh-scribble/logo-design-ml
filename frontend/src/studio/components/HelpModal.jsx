@@ -23,7 +23,7 @@ export const FAQ = [
   ["How do I change prices or dishes after publishing?",
     "Open the account menu → Your online menus. Use Edit menu to change dishes and prices, or Dishes on/off to hide something that is sold out. Customers see the change right away; the QR code stays the same."],
   ["What is free, and what does Premium add?",
-    "The free plan includes 3 logos, 3 menu cards, 3 online menus (up to 20 dishes each) and 3 menu-photo readings. Premium (₹100 / month) removes the dish limit and turns on online ordering from the tables."],
+    "Every account (one email or phone number) has one online menu. The free plan includes 3 logos, 3 menu cards, up to 20 dishes on the online menu and 3 menu-photo readings. Premium (₹100 / month) removes the dish limit and turns on online ordering from the tables."],
   ["What is \"Goes well with your order\"?",
     "When a customer adds a dish, the cart suggests dishes that pair with it, like parotta with beef roast or coffee with cake. It learns from your real orders, so the suggestions get better over time."],
   ["Can I use it like an app on my phone?",

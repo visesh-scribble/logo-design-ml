@@ -305,14 +305,20 @@ export async function noteMade(kinds) {
   getMe().then(me => { if (me) useStudio.setState({ owner: me }); });
 }
 
-// Free plan: 3 logos, 3 menu cards and 3 online menus per account (WhatsApp number).
+// One online menu per account (one email or phone number), Premium too: the one it already has, or null.
+export function hasOnlineMenu(owner) {
+  const rests = owner?.restaurants || [];
+  return rests.length >= (owner?.limits?.onlinemenu ?? 1) ? rests[0] : null;
+}
+
+// Free plan: 3 logos and 3 menu cards per account.
 // Which of the picked goals are already used up? -> [{ kind, names }]
-const CREATE_KINDS = ["logo", "menucard", "onlinemenu"];
+const CREATE_KINDS = ["logo", "menucard"];
 export function usedUp(goals) {
   const { owner } = useStudio.getState();
   if (!owner || owner.premium) return [];
   const usage = owner.usage || {}, limits = owner.limits || {};
-  return CREATE_KINDS.filter(k => goals[k] || (k === "onlinemenu" && goals.onlineorder))
+  return CREATE_KINDS.filter(k => goals[k])
     .filter(k => (usage[k] || []).length >= (limits[k] ?? 3))
     .map(k => ({ kind: k, names: (usage[k] || []).map(e => e.name).filter(Boolean) }));
 }
@@ -386,14 +392,13 @@ export function PremiumModal() {
           <ul className="pm-why">
             {reasons.includes("dishes") && <li>Your menu has <b>{ask.dishes} dishes</b>. The free plan allows up to {ask.limit || 20} on the online menu.</li>}
             {reasons.includes("ordering") && <li><b>Online ordering</b> is a premium feature.</li>}
-            {reasons.includes("onlinemenu") && <li>The free plan includes <b>{freeN("onlinemenu")} online menus</b>{usedFor("onlinemenu") ? <> and you already have <b>{usedFor("onlinemenu")}</b></> : ""}. Updating them stays free.</li>}
             {reasons.includes("logo") && <li>The free plan includes <b>{freeN("logo")} logos</b>{usedFor("logo") ? <> and you already made them for <b>{usedFor("logo")}</b></> : ""}.</li>}
             {reasons.includes("menucard") && <li>The free plan includes <b>{freeN("menucard")} menu cards</b>{usedFor("menucard") ? <> and you already made them for <b>{usedFor("menucard")}</b></> : ""}.</li>}
             {reasons.includes("ocr") && <li>You've used your <b>{ask.limit || 3} free menu photo readings</b>.</li>}
           </ul>
         )}
         <ul className="pm-list">
-          <li><Check aria-hidden="true" />Unlimited logos, menu cards &amp; online menus</li>
+          <li><Check aria-hidden="true" />Unlimited logos &amp; menu cards</li>
           <li><Check aria-hidden="true" />Unlimited menu photo reading</li>
           <li><Check aria-hidden="true" />Unlimited dishes on your online menu</li>
           <li><Check aria-hidden="true" />Customers order from the table</li>

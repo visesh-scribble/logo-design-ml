@@ -163,8 +163,10 @@ def suggest_slug(base):
 # Premium plan (₹100/month): needed for more than FREE_DISH_LIMIT dishes online, and for online ordering
 FREE_DISH_LIMIT = 20
 PLAN_DAYS = 30
-# Free plan: 3 logos, 3 menu cards (each tied to a restaurant name), 3 online menus, 3 menu photo readings
-FREE_LIMITS = {"logo": 3, "menucard": 3, "onlinemenu": 3, "ocr": 3}
+# Every account (one email or phone number) has one online menu, on every plan
+MENUS_PER_ACCOUNT = 1
+# Free plan: 3 logos, 3 menu cards (each tied to a restaurant name), 3 menu photo readings
+FREE_LIMITS = {"logo": 3, "menucard": 3, "onlinemenu": MENUS_PER_ACCOUNT, "ocr": 3}
 
 
 def owner_usage(owner):
@@ -730,6 +732,15 @@ class RestaurantStudioHandler(SimpleHTTPRequestHandler):
             owner = self.require_owner()
             if not owner:
                 return
+            # One online menu per account, Premium too: updating it is fine, a 2nd new link is refused
+            mine = owner_slugs(owner["id"])
+            keep_slug = str(data.get("slug", "") or "")
+            if keep_slug not in mine and len(mine) >= MENUS_PER_ACCOUNT:
+                name = ((PUBLISHED_BY_SLUG.get(sorted(mine)[0]) or {}).get("brand") or {}).get("name", sorted(mine)[0])
+                self.send_json_response({"success": False, "one_menu": True, "menu": name,
+                                         "error": f"Your account already has its online menu ({name}). One account has one online menu: "
+                                                  "open Your online menus and choose Edit menu to change it."}, status=409)
+                return
             # Free plan: up to FREE_DISH_LIMIT dishes and a view-only menu. More needs premium (402 = payment required).
             if not owner_premium(owner):
                 n = dish_count(data)
@@ -738,11 +749,6 @@ class RestaurantStudioHandler(SimpleHTTPRequestHandler):
                     reasons.append("dishes")
                 if ((data.get("menu") or {}).get("ordering")) is not False:   # the phone menu treats a missing flag as ordering on
                     reasons.append("ordering")
-                # 3 online menus are free: updating one is fine, a 4th new link needs premium
-                mine = owner_slugs(owner["id"])
-                keep_slug = str(data.get("slug", "") or "")
-                if keep_slug not in mine and len(mine) >= FREE_LIMITS["onlinemenu"]:
-                    reasons.append("onlinemenu")
                 if reasons:
                     used = [((PUBLISHED_BY_SLUG.get(s) or {}).get("brand") or {}).get("name", s) for s in sorted(mine)]
                     self.send_json_response({"success": False, "premium_required": True, "reasons": reasons, "dishes": n, "used": used,

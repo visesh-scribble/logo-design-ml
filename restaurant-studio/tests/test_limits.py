@@ -125,6 +125,35 @@ class LiveServerTests(unittest.TestCase):
         self.assertEqual(status, 429)
         self.assertIn("a lot of orders", data["error"])
 
+    def test_free_plan_has_one_online_menu(self):
+        conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
+        conn.request("POST", "/api/auth/signup", json.dumps({"email": "one-menu@example.com", "password": "long-enough-1"}),
+                     {"Content-Type": "application/json"})
+        r = conn.getresponse()
+        r.read()
+        self.assertEqual(r.status, 200)
+        cookie = r.getheader("Set-Cookie").split(";")[0]
+        conn.close()
+        menu = lambda name, **kw: json.dumps({"brand": {"name": name}, "menu": {"ordering": False, "categories": []}, **kw}).encode()
+
+        status, data = self.post("/api/publish-menu", menu("First Cafe"), {"Cookie": cookie})
+        self.assertEqual(status, 200, data)
+        slug = data["slug"]
+        status, data = self.post("/api/publish-menu", menu("First Cafe", slug=slug), {"Cookie": cookie})   # editing it stays free
+        self.assertEqual((status, data.get("slug")), (200, slug), data)
+        status, data = self.post("/api/publish-menu", menu("Second Cafe"), {"Cookie": cookie})
+        self.assertEqual(status, 409)
+        self.assertTrue(data["one_menu"])
+        self.assertEqual(data["menu"], "First Cafe")
+
+        owner = server.STORE.get_owner(server.MENU_OWNER[slug])
+        server.STORE.set_owner_plan(owner["id"], "2999-01-01T00:00:00+00:00")       # Premium: still one online menu
+        status, data = self.post("/api/publish-menu", menu("Second Cafe"), {"Cookie": cookie})
+        self.assertEqual(status, 409)
+        self.assertTrue(data["one_menu"])
+        status, data = self.post("/api/publish-menu", menu("First Cafe", slug=slug), {"Cookie": cookie})
+        self.assertEqual((status, data.get("slug")), (200, slug), data)
+
     def test_cart_lines_are_capped(self):
         order = server.build_order({"slug": "cafe-mocha", "table": "4", "items": [{"c": 0, "i": 0, "qty": 1}] * 500})
         self.assertEqual(len(order["items"]), server.MAX_CART_LINES)
