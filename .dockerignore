@@ -1,0 +1,9 @@
+# Never put passwords, databases or big extras into the drawing service's image
+**/.env
+**/.env.*
+.git
+**/node_modules
+**/__pycache__
+restaurant-studio/data
+*.zip
+docs

@@ -36,3 +36,16 @@ services:
         sync: false
       - key: MUSE_REDIRECT_URIS   # the return address Muse gives us
         sync: false
+
+  # Drawing service (renderer/README.md): logos and menu cards for Muse. Docker, because it needs Chrome.
+  # After it's live, put its address in RENDER_URL above, and the same RENDER_SECRET in both services.
+  - type: web
+    name: dmenu-renderer
+    runtime: docker
+    plan: free
+    dockerfilePath: ./renderer/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: RENDER_SECRET        # at least 16 random characters, the same as in restaurant-studio
+        sync: false

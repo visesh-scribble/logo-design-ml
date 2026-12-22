@@ -24,3 +24,14 @@ Node 22 or newer and Chrome, Edge or Chromium.
 A menu card uses `"type": "menucard"` and adds `"menu": { "template", "currency", "categories", "shop" }`.
 
 Tests: `npm test` (draws real pictures, needs internet for the fonts).
+
+## On Render (free plan works)
+
+`renderer/Dockerfile` brings Chromium, so nothing else is needed:
+
+1. Render: **New → Web Service**, the same GitHub repository, branch `main`
+2. Language **Docker**, Dockerfile path `renderer/Dockerfile`, Docker build context `.` (root directory left empty), instance **Free**
+3. Environment: `RENDER_SECRET` = a long random password (at least 16 characters). Don't share it
+4. When it is live, copy its address. In the **restaurant-studio** service add `RENDER_URL` = that address and the same `RENDER_SECRET`
+
+The free plan sleeps after about 15 minutes without use, so the first drawing after a break can take about a minute.

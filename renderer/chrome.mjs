@@ -36,7 +36,8 @@ export class Browser {
     this.profile = mkdtempSync(join(tmpdir(), "dmenu-renderer-"));
     const args = ["--headless=new", "--remote-debugging-port=0", "--user-data-dir=" + this.profile, "--no-first-run", "--no-default-browser-check",
       "--disable-extensions", "--disable-background-networking", "--hide-scrollbars", "--window-size=1280,1100"];
-    if (process.env.CHROME_NO_SANDBOX === "1") args.push("--no-sandbox");       // some containers can't run Chrome's sandbox
+    // Some containers can't run Chrome's sandbox, and their shared memory is too small for Chrome
+    if (process.env.CHROME_NO_SANDBOX === "1") args.push("--no-sandbox", "--disable-dev-shm-usage");
     this.proc = spawn(exe, [...args, "about:blank"], { stdio: "ignore" });
     this.dead = false;
     this.proc.on("error", () => { this.dead = true; });
