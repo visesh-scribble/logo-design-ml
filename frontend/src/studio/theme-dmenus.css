@@ -302,3 +302,22 @@ html{background:#F3F4F6}
   .goal-pick .goal-chip.on .goal-check,.goal-pick .goal-chip.on:hover .goal-check{background:none;border:0}
   .goal-pick .goal-chip.on .gc-box{background:#166534;border-color:#166534;color:#fff}
 }
+
+/* ---------- step 1: one look whether or not the mouse is over the panel ----------
+   styles.css (green theme) makes "#tab-goals.gs" shells see-through; that selector is stronger than the white
+   panel above, but only while the mouse is NOT over it, so the panel flashed in and out as the mouse moved. */
+#tab-goals.gs .studio-card.q-shell:not(.sc),#tab-goals.gs .studio-card.q-shell:not(.sc):hover{
+  background:rgba(255,255,255,.86);border:1px solid rgba(255,255,255,.9);border-radius:15px;
+  padding:clamp(1rem,2.5vw,1.5rem) clamp(1rem,3vw,1.75rem);box-shadow:var(--shadow-1)}
+/* "Already made" / "Premium active" / price: a tag on the card's top edge, so the card's text keeps its width */
+.goal-pick-big .goal-chip .goal-pill:is(.used,.premium,.paid){position:absolute;top:0;right:.9rem;transform:translateY(-50%);
+  z-index:1;font-size:.72rem;padding:.25rem .6rem;line-height:1.2;white-space:nowrap}
+
+/* ---------- page 1 on phones: never cut off the poster's last line ----------
+   The poster filled the space above Get Started with overflow hidden, so on shorter screens
+   "Go Digital. Grow Your Business!" was clipped. Now it keeps its full height and the page scrolls if needed. */
+@media (max-width:640px){
+  .wl-home{overflow-y:auto}
+  .wl-home .gp{flex:1 0 auto}
+  .wl-home .gp-foot{flex:none}
+}

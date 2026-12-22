@@ -168,7 +168,7 @@ function WhatsAppLogin() {
 const HOW = [
   { lead: "Create your", key: "Logo.", art: [Laptop, Coffee] },
   { lead: "Create your", key: "Menu.", art: [BookOpen, UtensilsCrossed] },
-  { lead: "Print or live the menu and", key: "take orders.", art: [Tablet, ShoppingBag] }
+  { lead: "Print it or go online and", key: "take orders.", art: [Tablet, ShoppingBag] }
 ];
 
 // Page 1: one poster ("Make your Cafe Smart in 3 Steps") and Get Started.
