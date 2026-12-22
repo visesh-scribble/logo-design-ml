@@ -1,8 +1,9 @@
 // Phone menu: what customers see after scanning the QR code. They add dishes to a cart and order to their table.
 import { useEffect, useRef, useState } from "react";
 import { Search, ShoppingCart } from "lucide-react";
-import { CUISINE_PHOTOS as CUISINE_PHOTO, RESTAURANT_PHOTO, unsplash } from "../shared/photos.js";
+import { RESTAURANT_PHOTO, unsplash } from "../shared/photos.js";
 import LinksPage from "./LinksPage.jsx";
+import { dishIcon } from "./dishIcon.js";
 
 // The first number in a price, as the server reads it: "Rs. 75" -> 75, "180/-" -> 180, no number -> 0
 const num = p => { const m = String(p ?? "").replace(/,/g, "").match(/\d+(\.\d+)?/); return m ? parseFloat(m[0]) : 0; };
@@ -11,50 +12,25 @@ const STATUS_TEXT = { new: "Order received", preparing: "Being prepared 👨‍�
 
 // Link name = hotel name, e.g. /spice-garden (or old /spice-garden.html) -> slug "spice-garden" (m.html = latest menu)
 const SLUG = decodeURIComponent((location.pathname.split("/").filter(Boolean).pop() || "").replace(/\.html$/, ""));
+// ?preview: shown inside the studio's menu editor. The studio sends the menu it is editing (postMessage);
+// nothing is loaded from or sent to the server, so no real order can be placed.
+const PREVIEW = new URLSearchParams(location.search).has("preview");
+const PREVIEW_MSG = "gs-phone-preview";
 
-// A photo for every dish: its own photo if it has one, else matched by the dish name, else the cuisine photo.
-const DISH_PHOTOS = [
-  [/soup|shorba|rasam/, "photo-1547592166-23ac45744acd"],
-  [/momo|kothe|dim ?sum|dumpling/, "photo-1534422298391-e4f8c172dddb"],
-  [/wonton/, "photo-1625220194771-7ebdea0b70b9"],
-  [/garlic bread|bread roll|\bpav\b|\bbuns?\b/, "photo-1606491956689-2ea866880c84"],
-  [/spring roll|\brolls?\b|wrap|frankie|kathi|burrito/, "photo-1626700051175-6818013e1d4f"],
-  [/pasta|spaghetti|penne|tagliolini|pappardelle|risotto/, "photo-1563379926898-05f4575a45d8"],
-  [/noodle|chow ?mein|hakka|ramen/, "photo-1585032226651-759b368d7246"],
-  [/biryani|pulao/, "photo-1631515242808-497c3fbd3972"],
-  [/fried rice|\brice\b/, "photo-1603133872878-684f208fb84b"],
-  [/manchurian|chilli|chili|\b65\b|schezwan/, "photo-1604908176997-125f25cc6f3d"],
-  [/paneer/, "photo-1588166524941-3bf61a9c41db"],
-  [/tikka|tandoor|kebab|kabab|seekh/, "photo-1567188040759-fb8a883dc6d8"],
-  [/chicken|lollipop|wings/, "photo-1532550907401-a500c9a57435"],
-  [/fish|prawn|shrimp|seafood|crab|branzino|salmon/, "photo-1574484284002-952d92456975"],
-  [/mutton|lamb|steak|beef|brisket|ossobuco|carpaccio/, "photo-1573225342350-16731dd9bf3d"],
-  [/\bdal\b|curry|masala|kofta|korma|makhan|makhni|kadhai|kadai/, "photo-1596797038530-2c107229654b"],
-  [/roti|naan|paratha|kulcha|chapati/, "photo-1567337710282-00832b415979"],
-  [/thali|meal|combo|aloo|bhindi|sabzi|mixed veg/, "photo-1626777552726-4a6b54c97e46"],
-  [/samosa|pakora|bhaji|vada|kachori/, "photo-1601050690597-df0568f70950"],
-  [/idli|dosa|uttapam/, "photo-1589301760014-d929f3979dbc"],
-  [/fries|chips|wedges|potato/, "photo-1573080496219-bb080dd4f877"],
-  [/burger/, "photo-1568901346375-23c9450c58cd"],
-  [/pizza/, "photo-1513104890138-7c749659a591"],
-  [/sandwich|toast|tartine|brioche|bruschetta/, "photo-1619860860774-1e2e17343432"],
-  [/salad|bowl|poke/, "photo-1512621776951-a57141f2eefd"],
-  [/ice ?cream|gelato|kulfi|sundae|affogato/, "photo-1497034825429-c343d7c6a68f"],
-  [/cake|pastry|brownie|cheesecake|tart|torta|babka|croissant|muffin/, "photo-1578985545062-69928b1d9587"],
-  [/donut|doughnut|dessert|sweet|gulab|halwa|jamun|dolci/, "photo-1551024601-bec78aea704b"],
-  [/pancake|waffle/, "photo-1567620905732-2d1ec7ab7445"],
-  [/coffee|latte|cappuccino|espresso|cortado|mocha|pour-over|americano/, "photo-1509042239860-f550ce710b93"],
-  [/\btea\b|\bchai\b/, "photo-1576092768241-dec231879fc3"],
-  [/cocktail|mocktail|\bipa\b|beer|wine|brew|margarita/, "photo-1544145945-f90425340c7e"],
-  [/juice|shake|smoothie|lassi|mojito|soda|lemonade|cola|drink|beverage/, "photo-1556679343-c7306c1976bc"],
-  [/corn|cheese ball|nuggets|fritter|crispy/, "photo-1601050690117-94f5f6fa8bd7"]
-];
-function dishPhoto(it, cuisine) {
-  if (it.photo) return it.photo;
-  const t = String(it.name || "").toLowerCase() + " " + String(it.description || "").toLowerCase();
-  const hit = DISH_PHOTOS.find(([re]) => re.test(String(it.name || "").toLowerCase())) || DISH_PHOTOS.find(([re]) => re.test(t));
-  const id = hit ? hit[1] : (CUISINE_PHOTO[cuisine] || CUISINE_PHOTO.other);
-  return `https://images.unsplash.com/${id}?w=240&h=240&q=65&auto=format&fit=crop`;
+// Colours and tab title from a menu's data. The menu's own colour choice (Menu colours in the studio) wins over the brand colour.
+function applyLook({ brand = {}, menu = {} }) {
+  const root = document.documentElement.style;
+  const menuColour = menu.colorMode === "custom" && menu.customColor ? menu.customColor : brand.primaryColor;
+  if (menuColour) root.setProperty("--brand", menuColour);
+  if (brand.bgColor) root.setProperty("--bg", brand.bgColor);   // the page bars stay white (D Menus look)
+  document.title = (brand.name || "Our") + " Menu";
+}
+
+// No dish photos: stock photos (guessed from the dish name, or built into the sample menus) were often the wrong dish.
+// Each dish gets a line drawing instead (see dishIcon.js), in the menu colour.
+function DishIcon({ name, category, ...rest }) {
+  const Icon = dishIcon(name, category);
+  return <Icon aria-hidden="true" {...rest} />;
 }
 
 function VegDot({ item }) {
@@ -63,8 +39,6 @@ function VegDot({ item }) {
   if (/\bveg|vegan|vegetarian/.test(d)) return <span className="dot veg" title="Veg" />;
   return null;
 }
-
-const hideBroken = e => { e.currentTarget.style.visibility = "hidden"; };
 
 function QtyControl({ q, onChange }) {
   if (!q) return <button className="add-btn" onClick={() => onChange(1)} aria-label="Add to cart">+</button>;
@@ -91,26 +65,37 @@ export default function PhoneMenu() {
   const [q, setQ] = useState("");              // dish search
   const [activeCat, setActiveCat] = useState(0);
   // "links" = the link page shown after scanning; "#menu" in the address opens the menu straight away
-  const [view, setView] = useState(location.hash === "#menu" ? "menu" : "links");
+  const [view, setView] = useState(PREVIEW || location.hash === "#menu" ? "menu" : "links");
   useEffect(() => {
-    const onHash = () => { setView(location.hash === "#menu" ? "menu" : "links"); window.scrollTo(0, 0); };
+    const onHash = () => { setView(PREVIEW || location.hash === "#menu" ? "menu" : "links"); window.scrollTo(0, 0); };
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
   const openMenu = () => { location.hash = "menu"; };   // phone Back button returns to the link page
 
+  // Preview: the studio sends the menu on load and after every change
   useEffect(() => {
+    if (!PREVIEW) return;
+    const onMsg = e => {
+      if (e.origin !== location.origin || e.data?.type !== PREVIEW_MSG) return;
+      const { brand = {}, menu = {} } = e.data;
+      applyLook({ brand, menu });
+      setError((menu.categories || []).length ? "" : "Add dishes to see them here.");
+      setData({ brand, menu });
+    };
+    window.addEventListener("message", onMsg);
+    window.parent?.postMessage({ type: PREVIEW_MSG + "-ready" }, location.origin);
+    return () => window.removeEventListener("message", onMsg);
+  }, []);
+
+  useEffect(() => {
+    if (PREVIEW) return;
     fetch("/api/published-menu" + (SLUG && SLUG !== "m" ? "?slug=" + encodeURIComponent(SLUG) : ""))
       .then(r => r.json())
       .then(res => {
         if (!res.success) throw new Error(res.error);
-        const { brand = {}, menu = {} } = res.data;
-        const root = document.documentElement.style;
-        // The menu's own colour choice (Menu colours in the studio) wins over the brand colour
-        const menuColour = menu.colorMode === "custom" && menu.customColor ? menu.customColor : brand.primaryColor;
-        if (menuColour) root.setProperty("--brand", menuColour);
-        if (brand.bgColor) root.setProperty("--bg", brand.bgColor);   // the page bars stay white (D Menus look)
-        document.title = (brand.name || "Our") + " Menu";
+        const { menu = {} } = res.data;
+        applyLook(res.data);
         if (!(menu.categories || []).length) throw new Error("This menu has no items yet.");
         setData(res.data);
       })
@@ -121,7 +106,7 @@ export default function PhoneMenu() {
   const menu = data?.menu || {};
   const cats = menu.categories || [];
   const ordering = menu.ordering !== false;     // older menus have no flag: keep ordering on
-  const itemAt = key => { const [c, i] = key.split("-").map(Number); return cats[c].items[i]; };
+  const itemAt = key => { const [c, i] = key.split("-").map(Number); return cats[c]?.items?.[i]; };   // undefined once a dish is removed (preview)
   const money = n => {
     const cur = menu.currency;
     const v = Number.isInteger(n) ? String(n) : n.toFixed(2);
@@ -134,11 +119,11 @@ export default function PhoneMenu() {
   });
   const keys = Object.keys(cart);
   let count = 0, total = 0;
-  if (data) for (const k of keys) { count += cart[k]; total += cart[k] * num(itemAt(k).price); }
+  if (data) for (const k of keys) { const it = itemAt(k); if (it) { count += cart[k]; total += cart[k] * num(it.price); } }
 
   // ML recommendations: learned from past orders, or from dish descriptions before there are any
   useEffect(() => {
-    if (!sheetOpen || placed || !keys.length) return;
+    if (PREVIEW || !sheetOpen || placed || !keys.length) return;
     const sig = keys.slice().sort().join(",");
     if (sig === recsFor.current) return;
     recsFor.current = sig;
@@ -186,6 +171,7 @@ export default function PhoneMenu() {
 
   const placeOrder = () => {
     const table = form.table.trim();
+    if (PREVIEW) { setFormErr("This is a preview. Customers order from your published menu."); return; }
     if (!table) { setFormErr("Please enter your table number."); tableRef.current?.focus(); return; }
     setPlacing(true); setFormErr("");
     const items = keys.map(k => { const [c, i] = k.split("-").map(Number); return { c, i, qty: cart[k] }; });
@@ -228,7 +214,7 @@ export default function PhoneMenu() {
       <aside className="pos-side">
         {data && cats.map((c, ci) => (
           <a key={ci} href={"#cat" + ci} className={"cat-tile" + (ci === activeCat ? " active" : "")} onClick={e => goToCat(ci, e)}>
-            <img src={dishPhoto((c.items || [])[0] || { name: c.name }, brand.cuisine)} alt="" loading="lazy" onError={hideBroken} />
+            <DishIcon name={c.name} category={(c.items || [])[0]?.name} strokeWidth={1.5} />
             <span className="cat-name">{c.name}</span>
           </a>
         ))}
@@ -236,7 +222,7 @@ export default function PhoneMenu() {
 
       <div className="pos-main">
         <div className="pos-head">
-          {data && <a className="back-home" href="#" onClick={e => { e.preventDefault(); location.hash = ""; }} aria-label="Back to home">‹</a>}
+          {data && !PREVIEW && <a className="back-home" href="#" onClick={e => { e.preventDefault(); location.hash = ""; }} aria-label="Back to home">‹</a>}
           <label className="search-box">
             <Search aria-hidden="true" />
             <input type="search" placeholder="Search delicious food..." value={q} onChange={e => setQ(e.target.value)} aria-label="Search dishes" />
@@ -265,8 +251,8 @@ export default function PhoneMenu() {
                     const key = `${ci}-${ii}`;
                     return (
                       <div key={ii} className={"recipe-card" + (off ? " unavailable" : "")}>
-                        <div className="recipe-img-box">
-                          <img src={dishPhoto(it, brand.cuisine)} alt={it.name} loading="lazy" onError={hideBroken} />
+                        <div className="recipe-art">
+                          <DishIcon name={it.name} category={c.name} strokeWidth={1.4} />
                           <VegDot item={it} />
                           {off && <div className="out-of-stock">Not available today</div>}
                         </div>
@@ -329,7 +315,7 @@ export default function PhoneMenu() {
           ) : (
             <>
               <h3>Your Cart <button className="close" onClick={closeCart}>×</button></h3>
-              {keys.map(k => { const it = itemAt(k); return (
+              {keys.map(k => { const it = itemAt(k); if (!it) return null; return (
                 <div key={k} className="cline">
                   <span className="n"><VegDot item={it} />{it.name}</span>
                   <span><QtyControl q={cart[k]} onChange={d => change(k, d)} /></span>
@@ -343,7 +329,6 @@ export default function PhoneMenu() {
                     <div className="recs">
                       {recs.map(r => { const key = `${r.c}-${r.i}`, it = itemAt(key); if (!it || !hasPrice(it) || it.available === false) return null; return (
                         <div key={key} className="rec">
-                          <img src={dishPhoto(it, brand.cuisine)} alt="" loading="lazy" onError={hideBroken} />
                           <div className="rn"><VegDot item={it} />{it.name}</div>
                           <div className="rr">{r.reason}</div>
                           <div className="rp"><b>{priceText(it)}</b><button className="add" onClick={() => change(key, 1)}>+ ADD</button></div>

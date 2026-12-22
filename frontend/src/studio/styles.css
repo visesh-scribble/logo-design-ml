@@ -2316,3 +2316,33 @@ html{background:var(--p-deep)}
   .wl-home .gp-step{padding-top:.4rem;padding-bottom:.4rem}
   .wl-home .gp-cup{width:84px}
 }
+
+/* ==========================================================================
+   MENU EDITOR, ONLINE MENU ONLY: the real phone menu (m.html?preview) in a phone frame
+   ========================================================================== */
+.ms-canvas.is-phone{display:flex;flex-direction:column}
+.pp-stage{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.75rem;padding:clamp(.75rem,2vw,1.5rem);
+  background-image:radial-gradient(var(--line-2,#D8D8D2) 1px,transparent 1px);background-size:20px 20px}
+.pp-phone{position:relative;flex:none;width:min(375px,100%);height:min(760px,calc(100dvh - 260px));min-height:480px;
+  padding:12px;border-radius:44px;background:#111;box-shadow:0 0 0 2px #2a2a2a,0 18px 40px rgba(0,0,0,.22)}
+.pp-notch{position:absolute;top:12px;left:50%;transform:translateX(-50%);width:34%;height:22px;border-radius:0 0 14px 14px;background:#111;z-index:1;pointer-events:none}
+.pp-screen{display:block;width:100%;height:100%;border:0;border-radius:32px;background:#fff}
+.pp-note{margin:0;max-width:375px;text-align:center;font-size:.78rem;line-height:1.4;color:var(--muted,#6b7280)}
+@media (min-width:1024px){
+  .ms-canvas.is-phone .pp-phone{height:min(760px,calc(100% - 2.75rem));min-height:420px}
+  .ms-canvas.is-phone .pp-stage{padding:16px}
+}
+@media (max-width:1023px){
+  .pp-stage{background:none;padding:.5rem 0 1rem}
+  .pp-phone{height:min(680px,calc(100dvh - 220px));padding:8px;border-radius:36px}
+  .pp-notch{top:8px}
+  .pp-screen{border-radius:28px}
+}
+/* Phones: the studio is already on a phone, so no bezel or notch; shorter, so the page around it can still be scrolled */
+@media (max-width:767px){
+  .pp-stage{padding:.5rem 0 1rem}
+  .pp-phone{width:100%;padding:0;background:none;box-shadow:none;border:1px solid var(--line,#e5e7eb);border-radius:18px;overflow:hidden;
+    height:min(560px,calc(100dvh - 330px));min-height:380px}
+  .pp-notch{display:none}
+  .pp-screen{border-radius:17px}
+}

@@ -3,6 +3,7 @@
 //                              └ no:  design > logos ──┴> tagline > [menu steps] > download
 // ("no" can also share a logo they like, on the design step)
 // No logo goal: goals > name > design (colours only) > tagline > [menu steps] > download
+// Menu steps: hasmenu > menuupload | menusample > menustyle (menu card only) > menu
 export const STEP_DEFS = {
   goals:    { panel: "goals", title: "Tap to select what you'd like to make", sub: "", phase: "Start" },
   name:     { panel: "q", q: 1, title: "What's your restaurant called?", sub: "This name appears on your logo and menus.", phase: "Brand" },
@@ -23,6 +24,8 @@ export const STEP_DEFS = {
 // What the visitor wants to create (picked on the first screen). The flow only includes the steps they need.
 export const NO_GOALS = { logo: false, menucard: false, onlinemenu: false, onlineorder: false };
 export const hasMenuGoal = (g) => !!(g && (g.menucard || g.onlinemenu || g.onlineorder));
+// Print designs ("Choose a menu design") only matter for the menu card; the phone menu has one fixed layout
+export const afterMenuSource = (g) => (g && g.menucard ? "menustyle" : "menu");
 
 export function wizFlow(s) {
   const g = s.goals || NO_GOALS;
@@ -39,7 +42,8 @@ export function wizFlow(s) {
     f.push("hasmenu");
     if (s.hasMenu === true) f.push("menuupload");
     else if (s.hasMenu === false) f.push("menusample");
-    f.push("menustyle", "menu");
+    if (g.menucard) f.push("menustyle");
+    f.push("menu");
   }
   f.push("download");                       // every run ends on its own downloads page
   return f;

@@ -5,7 +5,7 @@ import { immer } from "zustand/middleware/immer";
 import { persist, createJSONStorage } from "zustand/middleware";
 import { REFERENCE_SAMPLES } from "../shared/logos.js";
 import { CUISINE_PRESETS, iconForCustomCuisine, MY_LOGO_DEFAULTS, DEFAULT_LOGO, interpretStyleWords } from "../shared/brand.js";
-import { STEP_DEFS, wizFlow, NO_GOALS, hasMenuGoal } from "./steps.js";
+import { STEP_DEFS, wizFlow, NO_GOALS, hasMenuGoal, afterMenuSource } from "./steps.js";
 
 // Every dish gets a hidden id so the editor can remember which tags the AI added.
 // The id is stripped before the menu leaves the browser (see cleanMenu).
@@ -329,7 +329,7 @@ export const useStudio = create(persist(immer((set, get) => ({
   // ---------- menu questions ----------
   chooseWantMenu: (v) => set(d => { d.wantMenu = v; goTo(d, v ? "hasmenu" : "download", true); }),
   chooseHasMenu: (v) => set(d => { d.hasMenu = v; goTo(d, v ? "menuupload" : "menusample", true); }),
-  chooseSampleMenu: (key) => set(d => { loadSample(d, key); goTo(d, "menustyle", true); }),
+  chooseSampleMenu: (key) => set(d => { loadSample(d, key); goTo(d, afterMenuSource(d.goals), true); }),
   chooseMenuStyle: (template) => set(d => { setTemplate(d, template); goTo(d, "menu", true); }),
   setMenuTemplate: (template) => set(d => { setTemplate(d, template); }),
   // Answer to the "Do you also want…?" pop-up. choice: "yes" | "both" | "menu" (online menu only) | "no"
@@ -350,7 +350,7 @@ export const useStudio = create(persist(immer((set, get) => ({
   menuLoaded: (categories) => set(d => {
     d.menu.categories = withUids(categories);
     d.menuUploaded = true;
-    if (d.step === "menuupload") { d.error = ""; goTo(d, "menustyle", true); }
+    if (d.step === "menuupload") { d.error = ""; goTo(d, afterMenuSource(d.goals), true); }
   }),
 
   // ---------- menu board design ----------

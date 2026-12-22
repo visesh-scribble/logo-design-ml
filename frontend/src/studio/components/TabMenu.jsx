@@ -9,6 +9,7 @@ import { STEP_DEFS } from "../steps.js";
 import { PALETTES } from "../../shared/brand.js";
 import { Eyebrow } from "./WizardFooter.jsx";
 import MenuBoard from "./MenuBoard.jsx";
+import PhonePreview from "./PhonePreview.jsx";
 import { handleMenuFiles } from "./menuFiles.js";
 import { toggleFullScreenBoard } from "./menuExport.js";
 import { useMediaQuery, useFitZoom, BOARD_WIDTH, PosterTitle } from "./ui.jsx";
@@ -30,6 +31,10 @@ function TemplateThumb({ bg, fg }) {
   return <div className="ms-th" style={{ background: bg, boxShadow: "inset 0 0 0 1px rgba(0,0,0,.06)" }}>{bars}</div>;
 }
 
+// Only an online menu (no menu card): the editor shows the phone menu, and print-only settings are hidden
+export const useOnlineOnly = () => useStudio(s => !s.goals?.menucard && !!(s.goals?.onlinemenu || s.goals?.onlineorder));
+const PRINT_ONLY_TABS = ["details"];
+
 const press = (on) => ({ "aria-pressed": on ? "true" : "false", className: on ? "sel" : "" });
 
 const TOOL_TABS = [
@@ -46,6 +51,7 @@ function MenuColours() {
   const brand = useStudio(s => s.brand);
   const setMenu = useStudio(s => s.setMenu);
   const logoGoal = useStudio(s => !!s.goals?.logo);
+  const onlineOnly = useOnlineOnly();
   const custom = (m.customColor || "").toLowerCase();
   const chip = (key, on, onClick, sw, label) => (
     <button key={key} type="button" className={"pal" + (on ? " on" : "")} aria-pressed={on} onClick={onClick} title={label}>
@@ -56,9 +62,9 @@ function MenuColours() {
     <div className="ms-grp">
       <span className="ms-lab">Menu colours</span>
       <div className="pal-grid mc-grid">
-        {chip("tpl", m.colorMode === "template", () => setMenu({ colorMode: "template" }),
+        {!onlineOnly && chip("tpl", m.colorMode === "template", () => setMenu({ colorMode: "template" }),
           { background: "conic-gradient(#c2410c 0 25%, #166534 0 50%, #d4af37 0 75%, #111827 0)" }, "Design default")}
-        {chip("logo", m.colorMode === "logo", () => setMenu({ colorMode: "logo" }),
+        {chip("logo", m.colorMode === "logo" || (onlineOnly && m.colorMode === "template"), () => setMenu({ colorMode: "logo" }),
           { background: `linear-gradient(135deg, ${brand.primaryColor} 50%, ${brand.bgColor} 50%)` }, logoGoal ? "Match my logo" : "My colour theme")}
         {PALETTES.map(([p, , , t]) => chip(p, m.colorMode === "custom" && custom === p.toLowerCase(),
           () => setMenu({ colorMode: "custom", customColor: p }), { background: p }, t))}
@@ -68,7 +74,7 @@ function MenuColours() {
           <span className="pal-name">Custom</span>
         </label>
       </div>
-      <p className="ms-hint">Changes the name, section titles and prices on your menu.</p>
+      <p className="ms-hint">{onlineOnly ? "Changes the buttons, prices and highlights on your online menu." : "Changes the name, section titles and prices on your menu."}</p>
     </div>
   );
 }
@@ -76,12 +82,15 @@ function MenuColours() {
 // sheet = shown as a bottom sheet (tablet/phone) instead of a side panel (laptop)
 function SettingsPanel({ sheet, open, onClose }) {
   const s = useStudio();
+  const onlineOnly = useOnlineOnly();
   const m = s.menu;
   const cats = m.categories;
   const totalItems = cats.reduce((n, c) => n + c.items.length, 0);
   const panelRef = useRef(null);
-  const [, , label, desc] = TOOL_TABS.find(t => t[0] === s.msTab) || TOOL_TABS[0];
-  const pane = (key) => "ms-pane" + (s.msTab === key ? " on" : "");
+  const tab = onlineOnly && PRINT_ONLY_TABS.includes(s.msTab) ? "style" : s.msTab;
+  const [, , label, tabDesc] = TOOL_TABS.find(t => t[0] === tab) || TOOL_TABS[0];
+  const desc = onlineOnly && tab === "style" ? "Colours for your online menu" : onlineOnly && tab === "layout" ? "How prices are written" : tabDesc;
+  const pane = (key) => "ms-pane" + (tab === key ? " on" : "");
 
   // Sheet: focus moves in when it opens, Esc closes it (but not while a pop-up is open on top)
   useEffect(() => {
@@ -151,7 +160,7 @@ function SettingsPanel({ sheet, open, onClose }) {
 
       {/* STYLE */}
       <div className={pane("style")} id="ms-p-style" role="tabpanel">
-        <div className="ms-grp">
+        {!onlineOnly && <div className="ms-grp">
           <span className="ms-lab">Menu design</span>
           <div className="ms-tpls" id="msTemplates">
             {MENU_TEMPLATES.map(([k, n, d, bg, fg]) => (
@@ -159,18 +168,18 @@ function SettingsPanel({ sheet, open, onClose }) {
                 onClick={() => s.setMenuTemplate(k)}><TemplateThumb bg={bg} fg={fg} /><b>{n}</b><small>{d}</small></button>
             ))}
           </div>
-        </div>
+        </div>}
         <MenuColours />
       </div>
 
       {/* LAYOUT */}
       <div className={pane("layout")} id="ms-p-layout" role="tabpanel">
-        <div className="ms-grp">
+        {!onlineOnly && <div className="ms-grp">
           <span className="ms-lab">Columns</span>
           <div className="ms-seg">
             {[1, 2, 3, 4].map(i => <button key={i} type="button" id={"btnCol" + i} {...press(m.columns === i)} onClick={() => s.setMenu({ columns: i })}>{i}</button>)}
           </div>
-        </div>
+        </div>}
         <div className="ms-grp">
           <span className="ms-lab">Prices</span>
           <select id="menuCurrencySelect" value={m.currency} onChange={e => s.setMenu({ currency: e.target.value })} className="ms-field" aria-label="Currency">
@@ -181,11 +190,11 @@ function SettingsPanel({ sheet, open, onClose }) {
             <option value="€">€ (EUR)</option>
             <option value="£">£ (GBP)</option>
           </select>
-          <div className="ms-seg" style={{ marginTop: ".6rem" }}>
+          {!onlineOnly && <div className="ms-seg" style={{ marginTop: ".6rem" }}>
             {[["dots", "Dotted ...."], ["pill", "Pill"], ["clean", "Plain"]].map(([v, l]) => (
               <button key={v} type="button" data-price={v} {...press(m.priceStyle === v)} onClick={() => s.setMenu({ priceStyle: v })}>{l}</button>
             ))}
-          </div>
+          </div>}
         </div>
       </div>
 
@@ -200,7 +209,7 @@ function SettingsPanel({ sheet, open, onClose }) {
             {shopField("input", "shopHours", "hours", "Opening hours, e.g. 11 am – 11 pm, all days", "Opening hours", { type: "text" })}
             {shopField("input", "shopExtra", "extra", "Other details, e.g. Free home delivery · Instagram @yourshop", "Other details", { type: "text" })}
           </div>
-          <p className="ms-hint">Shown at the bottom of your menu board.</p>
+          <p className="ms-hint">{onlineOnly ? "Shown under \"Visit us\" at the bottom of your online menu." : "Shown at the bottom of your menu board."}</p>
         </div>
 
         {/* LINKS (on the page customers open when they scan the online menu QR) */}
@@ -295,6 +304,7 @@ function ZoomTools() {
 // MENU BOARD STUDIO: tools rail + panel + big live canvas (laptop); canvas + bottom dock + sheet (tablet/phone)
 export default function TabMenu() {
   const def = STEP_DEFS.menu;
+  const onlineOnly = useOnlineOnly();
   const isDesk = useMediaQuery("(min-width: 1024px)");
   const msTab = useStudio(s => s.msTab);
   const setMsTab = useStudio(s => s.setMsTab);
@@ -309,8 +319,8 @@ export default function TabMenu() {
     setMsTab(key);
     setSheetOpen(true);
   };
-  const tabs = cls => TOOL_TABS.map(([key, Icon, label]) => (
-    <button key={key} type="button" className={cls} role="tab" aria-selected={msTab === key && (isDesk || sheetOpen) ? "true" : "false"}
+  const tabs = cls => TOOL_TABS.filter(([key]) => !(onlineOnly && PRINT_ONLY_TABS.includes(key))).map(([key, Icon, label]) => (
+    <button key={key} type="button" className={cls} role="tab" aria-selected={(onlineOnly && PRINT_ONLY_TABS.includes(msTab) ? "style" : msTab) === key && (isDesk || sheetOpen) ? "true" : "false"}
       aria-controls="msPanel" data-p={key} onClick={() => pick(key)}><Icon aria-hidden="true" /><span>{label}</span></button>
   ));
 
@@ -320,19 +330,19 @@ export default function TabMenu() {
         <div className="ms-head-txt">
           <Eyebrow />
           <h1 id="menuTitle" className="display page-title"><PosterTitle text={def.title} /></h1>
-          <p id="menuSub" className="q-sub">{def.sub}</p>
+          <p id="menuSub" className="q-sub">{onlineOnly ? "Edit dishes and prices in the Dishes tab. The phone shows your online menu." : def.sub}</p>
         </div>
-        <div className="ms-head-tools">
+        {!onlineOnly && <div className="ms-head-tools">
           <ZoomTools />
           <button type="button" className="ms-btn" onClick={toggleFullScreenBoard}><Maximize2 />Full screen</button>
-        </div>
+        </div>}
       </div>
 
       <div className="ms-work">
         {isDesk && <nav className="ms-rail no-print" role="tablist" aria-label="Menu tools">{tabs("ms-rail-btn")}</nav>}
         <SettingsPanel sheet={!isDesk} open={isDesk || sheetOpen} onClose={closeSheet} />
-        <section className="ms-canvas" aria-label="Live preview of your menu board">
-          <BoardStage manual />
+        <section className={"ms-canvas" + (onlineOnly ? " is-phone" : "")} aria-label={onlineOnly ? "Live preview of your online menu" : "Live preview of your menu board"}>
+          {onlineOnly ? <PhonePreview /> : <BoardStage manual />}
         </section>
       </div>
 
