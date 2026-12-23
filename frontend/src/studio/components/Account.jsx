@@ -254,8 +254,61 @@ export function ManageMenuModal() {
 }
 
 // ---- Premium plan (₹100/month): more than 20 dishes online, and online ordering ----
-// DEMO: "Activate" turns premium on without taking money (see /api/plan/activate on the server).
+// Paid with Razorpay when the server has the keys (status.payments, see payments.py on the server).
+// Otherwise, DEMO: "Activate" turns premium on without taking money (/api/plan/activate, needs DEMO_PREMIUM=1).
 let premiumPending = null;
+
+// Razorpay Checkout's script, loaded the first time someone pays
+let razorpayLoading = null;
+function loadRazorpay() {
+  if (window.Razorpay) return Promise.resolve(window.Razorpay);
+  if (!razorpayLoading) {
+    razorpayLoading = new Promise((resolve, reject) => {
+      const s = document.createElement("script");
+      s.src = "https://checkout.razorpay.com/v1/checkout.js";
+      s.async = true;
+      s.onload = () => window.Razorpay ? resolve(window.Razorpay) : reject(new Error("Could not load the payment window."));
+      s.onerror = () => { razorpayLoading = null; s.remove(); reject(new Error("Could not load the payment window. Check your internet and try again.")); };
+      document.head.appendChild(s);
+    });
+  }
+  return razorpayLoading;
+}
+
+const postJson = async (url, body) => {
+  const r = await fetch(url, { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body || {}) });
+  const res = await r.json().catch(() => ({}));
+  if (r.status === 401) useStudio.setState({ owner: null });
+  return res;
+};
+
+// Razorpay: order from our server -> Checkout -> our server checks the signature. Resolves the fresh owner,
+// or null when the owner closed the payment window.
+async function payWithRazorpay() {
+  const [Razorpay, order] = await Promise.all([loadRazorpay(), postJson("/api/plan/order")]);
+  if (!order.success) throw new Error(order.error || "Could not start the payment. Please try again.");
+  return new Promise((resolve, reject) => {
+    const rzp = new Razorpay({
+      key: order.key_id, order_id: order.order_id, amount: order.amount, currency: order.currency,
+      name: "D Menu", description: "Premium · 30 days", prefill: order.prefill || {},
+      theme: { color: "#7A1E2E" },
+      handler: async (resp) => {
+        try {
+          const res = await postJson("/api/plan/verify", resp);
+          if (!res.success) throw new Error(res.error || "We could not confirm this payment.");
+          resolve(res);
+        } catch (ex) { reject(ex); }
+      },
+      modal: { ondismiss: () => resolve(null) },
+    });
+    // A failed try (e.g. card declined): Checkout stays open so the owner can try another way; just note why
+    rzp.on("payment.failed", (resp) => { lastPayError = resp?.error?.description || "The payment failed."; });
+    lastPayError = "";
+    rzp.open();
+  });
+}
+let lastPayError = "";
 
 // Opens the Premium pop-up. Resolves "active" (premium is on) or "noorder" (publish without ordering);
 // rejects with code PREMIUM_CANCELLED when the owner closes it.
@@ -362,7 +415,8 @@ export function PremiumModal() {
   const limits = useStudio(s => s.owner?.limits) || {};
   const freeN = k => limits[k] ?? 3;
   const [canActivate, setCanActivate] = useState(null);   // null = still asking the server
-  useEffect(() => { getServerStatus().then(s => setCanActivate(!!s.demo_premium)); }, []);
+  const [canPay, setCanPay] = useState(false);              // Razorpay keys set on the server
+  useEffect(() => { getServerStatus().then(s => { setCanPay(!!s.payments); setCanActivate(!!s.payments || !!s.demo_premium); }); }, []);
 
   useEffect(() => {
     btnRef.current?.focus();
@@ -374,9 +428,15 @@ export function PremiumModal() {
   const activate = async () => {
     setBusy(true); setErr("");
     try {
-      const r = await fetch("/api/plan/activate", { method: "POST", credentials: "same-origin" });
-      const res = await r.json().catch(() => ({}));
-      if (!res.success) throw new Error(res.error || "Could not activate. Please try again.");
+      let res;
+      if (canPay) {
+        res = await payWithRazorpay();
+        if (!res) { setErr(lastPayError ? lastPayError + " No money was taken." : ""); setBusy(false); return; }
+      } else {
+        const r = await fetch("/api/plan/activate", { method: "POST", credentials: "same-origin" });
+        res = await r.json().catch(() => ({}));
+        if (!res.success) throw new Error(res.error || "Could not activate. Please try again.");
+      }
       useStudio.setState({ owner: res });
       endPremiumAsk("active");
     } catch (ex) { setErr(ex.message); setBusy(false); }
@@ -406,11 +466,12 @@ export function PremiumModal() {
         </ul>
         {err && <p className="pm-err" role="alert">{err}</p>}
         {canActivate !== false && <button ref={btnRef} type="button" className="btn-next pm-go" onClick={activate} disabled={busy || canActivate === null}>
-          {busy ? "Activating…" : "Activate premium (demo)"}
+          {busy ? (canPay ? "Paying…" : "Activating…") : (canPay ? "Pay ₹100 · Razorpay" : "Activate premium (demo)")}
         </button>}
         {onlyOrdering && <button type="button" className="pm-alt" onClick={() => endPremiumAsk("noorder")} disabled={busy}>Publish without ordering (free)</button>}
         <button type="button" className="pm-cancel" onClick={() => endPremiumAsk("cancel")} disabled={busy}>Cancel</button>
-        {canActivate !== null && <p className="pm-note">{canActivate ? "Demo: no money is charged. Premium stays on for 30 days." : "Premium can't be bought here yet."}</p>}
+        {canActivate !== null && <p className="pm-note">{canPay ? "₹100 for 30 days by UPI, card or netbanking. Paying again adds 30 more days. No auto-renewal."
+          : canActivate ? "Demo: no money is charged. Premium stays on for 30 days." : "Premium can't be bought here yet."}</p>}
       </div>
     </div>
   );

@@ -77,6 +77,7 @@ class JsonStore:
         self.designs = dict(state.get("designs") or {})         # design id -> see new_design
         self.grants = dict(state.get("grants") or {})           # connected apps (see oauth.py): id -> {owner_id, name, scope, ...}
         self.tokens = dict(state.get("tokens") or {})           # code / token hash -> {kind, owner_id, grant_id, scope, expires, ...}
+        self.payments = dict(state.get("payments") or {})       # Razorpay order id -> {owner_id, amount, status, ...}
 
     def _write(self):
         os.makedirs(DATA_DIR, exist_ok=True)
@@ -84,7 +85,7 @@ class JsonStore:
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump({"latest": self.latest, "menus": self.menus, "orders": self.orders, "menu_owner": self.menu_owner,
                        "owners": self.owners, "sessions": self.sessions, "designs": self.designs,
-                       "grants": self.grants, "tokens": self.tokens}, f)
+                       "grants": self.grants, "tokens": self.tokens, "payments": self.payments}, f)
         os.replace(tmp, DATA_FILE)
 
     def load(self):
@@ -280,6 +281,27 @@ class JsonStore:
                     o.update(extra or {})
             self._write()
 
+    # ----- Premium payments (payments.py). Kept when an account is deleted: they are money records -----
+    def create_payment(self, order_id, owner_id, amount):
+        with self.lock:
+            self.payments[order_id] = {"id": order_id, "owner_id": owner_id, "amount": amount,
+                                       "status": "created", "created_at": now_iso()}
+            self._write()
+
+    def get_payment(self, order_id):
+        p = self.payments.get(order_id)
+        return dict(p) if p else None
+
+    def mark_payment_paid(self, order_id, payment_id):
+        """True only the first time: the order was waiting and is now paid. False if unknown or already paid."""
+        with self.lock:
+            p = self.payments.get(order_id)
+            if not p or p.get("status") != "created":
+                return False
+            p.update(status="paid", payment_id=payment_id, paid_at=now_iso())
+            self._write()
+            return True
+
 
 class MongoStore:
     """MongoDB storage. Collections: menus, meta (which menu is the latest), orders, counters (order numbers), designs, grants, tokens."""
@@ -307,6 +329,8 @@ class MongoStore:
         self.menus, self.meta, self.orders, self.counters = db.menus, db.meta, db.orders, db.counters
         self.owners, self.sessions, self.designs = db.owners, db.sessions, db.designs
         self.grants, self.tokens = db.grants, db.tokens
+        self.payments = db.payments
+        self.payments.create_index("owner_id")
         self.tokens.create_index("expires", expireAfterSeconds=0)     # Mongo deletes tokens once they expire
         self.grants.create_index("owner_id")
         self.designs.create_index([("owner_id", ASCENDING), ("updated_at", ASCENDING)])
@@ -503,6 +527,20 @@ class MongoStore:
 
     def set_order_status(self, order_id, status, extra=None):
         self.orders.update_one({"_id": order_id}, {"$set": {**(extra or {}), "status": status, "updated_at": now_iso()}})
+
+    # ----- Premium payments (payments.py). Kept when an account is deleted: they are money records -----
+    def create_payment(self, order_id, owner_id, amount):
+        self.payments.insert_one({"_id": order_id, "owner_id": owner_id, "amount": amount,
+                                  "status": "created", "created_at": now_iso()})
+
+    def get_payment(self, order_id):
+        return self._owner(self.payments.find_one({"_id": order_id}))
+
+    def mark_payment_paid(self, order_id, payment_id):
+        """True only the first time: the order was waiting and is now paid. False if unknown or already paid."""
+        doc = self.payments.find_one_and_update({"_id": order_id, "status": "created"},
+                                                {"$set": {"status": "paid", "payment_id": payment_id, "paid_at": now_iso()}})
+        return doc is not None
 
 
 def get_store():

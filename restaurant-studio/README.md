@@ -106,6 +106,26 @@ Render's free disk is wiped on every deploy, so use MongoDB there.
 
 On the first start with an empty database, the menus and orders in `data/state.json` are imported automatically.
 
+## 💳 Razorpay payments (Premium ₹100 / 30 days)
+
+Owners buy Premium with Razorpay Checkout (UPI, card, netbanking). It's a single payment with no auto-renewal: paying again adds 30 more days.
+Payments are off until the key ID and secret are set; while they're off, the Premium pop-up says "can't be bought here yet".
+
+1. Razorpay Dashboard → **Account & Settings → API Keys** → generate a key (use **Test mode** first).
+2. Put the keys in `restaurant-studio/.env` (locally) or Render → **Environment** (live):
+   ```
+   RAZORPAY_KEY_ID=rzp_test_xxxxxxxx
+   RAZORPAY_KEY_SECRET=xxxxxxxx
+   RAZORPAY_WEBHOOK_SECRET=any-long-random-text
+   ```
+3. Dashboard → **Webhooks** → add `https://<your-site>/api/razorpay/webhook`, with the events `payment.captured` and `order.paid`.
+   Use the same secret as `RAZORPAY_WEBHOOK_SECRET`. The webhook switches Premium on even if the owner closes the tab before Checkout finishes.
+   (Razorpay can't reach `localhost`, so locally only the browser's confirmation is used.)
+4. Test payments: UPI `success@razorpay` (or `failure@razorpay`), card `4111 1111 1111 1111` with any future date and CVV.
+5. Going live: swap in the `rzp_live_` keys and add the webhook again in Live mode.
+
+The server fixes the price and checks Razorpay's signature on every payment. One payment never adds days twice.
+
 ## 📁 Project Architecture
 ```
 restaurant-studio-wizard/

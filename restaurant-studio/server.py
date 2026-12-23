@@ -23,6 +23,7 @@ import secrets
 import designs
 import ml
 import muse
+import payments
 import whatsapp
 from datetime import datetime, timedelta, timezone
 from storage import get_store, now_iso
@@ -187,6 +188,32 @@ def owner_premium(owner):
     return bool(until) and until > datetime.now(timezone.utc).isoformat()
 
 
+PLAN_LOCK = threading.Lock()
+
+
+def extend_plan(owner_id):
+    """PLAN_DAYS more Premium: from today, or from the end of the time still left."""
+    with PLAN_LOCK:
+        owner = STORE.get_owner(owner_id)
+        if not owner:
+            return
+        now = datetime.now(timezone.utc)
+        start = max(now, datetime.fromisoformat(owner["plan_until"])) if owner_premium(owner) else now
+        STORE.set_owner_plan(owner_id, (start + timedelta(days=PLAN_DAYS)).isoformat())
+
+
+def credit_payment(order_id, payment_id):
+    """A Razorpay payment for a Premium order went through: adds PLAN_DAYS, once per order however often it is
+    confirmed (browser and webhook). Returns the order's owner id, or None when the order isn't ours."""
+    pay = STORE.get_payment(order_id)
+    if not pay:
+        return None
+    if STORE.mark_payment_paid(order_id, payment_id):
+        extend_plan(pay["owner_id"])
+        print(f" Premium paid: order {order_id}, payment {payment_id}")
+    return pay["owner_id"]
+
+
 def claim_made(owner, kind, name, run, check_only=False):
     """Free plan: FREE_LIMITS logos / menu cards per account (3 each). The same studio trip (run id) may download,
     send and edit it again. Returns None when allowed, else the 402 'premium needed' answer.
@@ -258,6 +285,7 @@ RATE_LIMITS = {
     "heavy":      (30, 60),          # menu reading and ML: costly for the server
     "token":      (1200, 60),        # Muse's servers swapping codes for tokens: many owners behind one address
     "mcp":        (40, 60),          # one owner's requests through Muse (counted per owner, not per address)
+    "pay":        (10, 60),          # starting / confirming a Premium payment (each start calls Razorpay)
     "post":       (120, 60),         # every other POST
 }
 _HITS = {}                           # (bucket, key) -> [times]
@@ -438,7 +466,8 @@ class RestaurantStudioHandler(SimpleHTTPRequestHandler):
 
         if path == "/api/status":
             self.send_json_response({"status": "online", "pandas_available": HAS_PANDAS, "port": PORT,
-                                     "phone_login": auth.phone_login_on(), "demo_premium": demo_premium_on()})
+                                     "phone_login": auth.phone_login_on(), "demo_premium": demo_premium_on(),
+                                     "payments": payments.enabled()})
             return
 
         if path == "/api/published-menu":
@@ -636,7 +665,7 @@ class RestaurantStudioHandler(SimpleHTTPRequestHandler):
             return
 
         # DEMO (needs DEMO_PREMIUM=1): turns the premium plan on for PLAN_DAYS without taking money.
-        # With a payment provider (e.g. Razorpay) this happens only after the provider confirms the payment.
+        # Real payments go through Razorpay below (payments.py).
         if path == "/api/plan/activate":
             owner = self.require_owner()
             if not owner:
@@ -644,10 +673,23 @@ class RestaurantStudioHandler(SimpleHTTPRequestHandler):
             if not demo_premium_on():
                 self.send_json_response({"success": False, "error": "Premium can't be bought here yet."}, status=503)
                 return
-            current = owner.get("plan_until") or ""
-            start = max(datetime.now(timezone.utc), datetime.fromisoformat(current)) if owner_premium(owner) else datetime.now(timezone.utc)
-            STORE.set_owner_plan(owner["id"], (start + timedelta(days=PLAN_DAYS)).isoformat())
+            extend_plan(owner["id"])
             self.send_json_response({"success": True, **owner_info(self, STORE.get_owner(owner["id"]))})
+            return
+
+        # Razorpay, step 1: a ₹100 order for this owner. The price is fixed here; the browser never sends an amount.
+        if path == "/api/plan/order":
+            self.handle_plan_order()
+            return
+
+        # Razorpay, step 3: Checkout's signed answer from the browser -> Premium on
+        if path == "/api/plan/verify":
+            self.handle_plan_verify()
+            return
+
+        # Razorpay, step 4: Razorpay's own server tells us about the payment (no login; signed with the webhook secret)
+        if path == "/api/razorpay/webhook":
+            self.handle_razorpay_webhook()
             return
 
         # Free-plan counter: called before a logo / menu card download and before a menu photo is read.
@@ -1158,6 +1200,8 @@ class RestaurantStudioHandler(SimpleHTTPRequestHandler):
             buckets, error = ("token",), "Too many requests. Please wait a minute and try again."
         elif path.startswith("/api/auth/") or path in ("/oauth/authorize", "/api/account/delete"):
             buckets, error = ("login",), "Too many attempts. Please wait 15 minutes and try again."
+        elif path in ("/api/plan/order", "/api/plan/verify"):
+            buckets, error = ("pay",), "Too many tries. Please wait a minute and try again."
         elif path.startswith(("/api/parse-", "/api/ml/")):
             buckets, error = ("heavy",), "Too many requests. Please wait a minute and try again."
         else:
@@ -1208,6 +1252,69 @@ class RestaurantStudioHandler(SimpleHTTPRequestHandler):
         if not owner:
             self.send_json_response({"success": False, "error": "Please log in.", "auth": False}, status=401)
         return owner
+
+    # ---------- Premium payments (payments.py) ----------
+    def handle_plan_order(self):
+        if self.read_json(SMALL_BODY, empty_ok=True) is None:
+            return
+        owner = self.require_owner()
+        if not owner:
+            return
+        if not payments.enabled():
+            self.send_json_response({"success": False, "error": "Premium can't be bought here yet."}, status=503)
+            return
+        try:
+            order = payments.create_order(payments.PLAN_PRICE_PAISE, f"plan-{int(time.time())}",
+                                          {"owner_id": owner["id"], "plan_days": str(PLAN_DAYS)})
+        except payments.PaymentError as e:
+            print(f" Razorpay order failed: {e}")
+            self.send_json_response({"success": False, "error": "Could not start the payment. Please try again."}, status=502)
+            return
+        STORE.create_payment(order["id"], owner["id"], order.get("amount", payments.PLAN_PRICE_PAISE))
+        self.send_json_response({"success": True, "key_id": payments.key_id(), "order_id": order["id"],
+                                 "amount": order.get("amount", payments.PLAN_PRICE_PAISE),
+                                 "currency": order.get("currency", payments.CURRENCY),
+                                 "prefill": {"email": owner.get("email") or "", "contact": owner.get("phone") or ""}})
+
+    def handle_plan_verify(self):
+        body = self.read_json(SMALL_BODY)
+        if body is None:
+            return
+        owner = self.require_owner()
+        if not owner:
+            return
+        order_id = str(body.get("razorpay_order_id") or "")
+        payment_id = str(body.get("razorpay_payment_id") or "")
+        signature = str(body.get("razorpay_signature") or "")
+        pay = STORE.get_payment(order_id) if order_id else None
+        if not pay or pay.get("owner_id") != owner["id"]:
+            self.send_json_response({"success": False, "error": "This payment is not from your account."}, status=403)
+            return
+        if not payments.verify_payment(order_id, payment_id, signature):
+            self.send_json_response({"success": False, "error": "We could not confirm this payment. "
+                                     "If money was taken, it will be added within a few minutes."}, status=400)
+            return
+        credit_payment(order_id, payment_id)
+        self.send_json_response({"success": True, **owner_info(self, STORE.get_owner(owner["id"]))})
+
+    def handle_razorpay_webhook(self):
+        raw = self.read_body(SMALL_BODY)
+        if raw is None:
+            return
+        if not payments.verify_webhook(raw, self.headers.get("X-Razorpay-Signature") or ""):
+            self.send_json_response({"success": False, "error": "Bad signature"}, status=400)
+            return
+        try:
+            event = json.loads(raw.decode("utf-8"))
+            entity = ((event.get("payload") or {}).get("payment") or {}).get("entity") or {}
+        except (ValueError, AttributeError):
+            self.send_json_response({"success": False, "error": "Bad request"}, status=400)
+            return
+        if event.get("event") in ("payment.captured", "order.paid") and entity.get("order_id") and entity.get("id"):
+            pay = STORE.get_payment(entity["order_id"])
+            if pay and int(entity.get("amount") or 0) >= int(pay.get("amount") or 0):
+                credit_payment(entity["order_id"], entity["id"])
+        self.send_json_response({"success": True})      # 200 for every signed event, so Razorpay doesn't retry it
 
     def handle_login(self, signup):
         payload = self.read_json(SMALL_BODY)

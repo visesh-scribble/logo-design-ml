@@ -2,10 +2,7 @@
 // when the server has no WhatsApp login.
 // Nobody reaches the studio without logging in. After login the studio opens on "Select everything you want to create".
 import { useEffect, useRef, useState } from "react";
-import {
-  MessageCircle, ArrowLeft, CheckCircle2, Coffee, ShoppingBag,
-  ChefHat, Laptop, BookOpen, UtensilsCrossed, Tablet, PlayCircle
-} from "lucide-react";
+import { MessageCircle, ArrowLeft, CheckCircle2, Coffee, ShoppingBag, BookOpen, PlayCircle } from "lucide-react";
 import { useStudio } from "../store.js";
 import HelpModal from "./HelpModal.jsx";
 import { AuthForm } from "./Account.jsx";
@@ -165,43 +162,36 @@ function WhatsAppLogin() {
   );
 }
 
+// Page 1, the landing page: yellow, "Make your cafe smart in 3 steps", Get started.
+// Its own lp-* classes and landing.css, so the older poster styles (gp-* in styles.css / theme-dmenus.css) don't reach it.
 const HOW = [
-  { lead: "Create your", key: "Logo.", art: [Laptop, Coffee] },
-  { lead: "Create your", key: "Menu.", art: [BookOpen, UtensilsCrossed] },
-  { lead: "Print it or go online and", key: "take orders.", art: [Tablet, ShoppingBag] }
+  { lead: "Create your", key: "Logo.", Icon: Coffee },
+  { lead: "Create your", key: "Menu.", Icon: BookOpen },
+  { lead: "Print it or go online and", key: "take orders.", Icon: ShoppingBag }
 ];
 
-// Page 1: one poster ("Make your Cafe Smart in 3 Steps") and Get Started.
 function Intro({ onStart }) {
   const [help, setHelp] = useState(false);
   return (
-    <div className="wl wl-home">
-      <header className="wl-bar"><div className="brandmark"><span className="brandmark-logo"><img className="bm-mark" src="/brand/dmenus-mark.png" alt="" /><img className="bm-word" src="/brand/dmenus-word.png" alt="dmenus" /></span></div></header>
-      <main className="wl-main wl-intro">
-        <section className="gp gp-how" aria-labelledby="gpHowTitle">
-          <header className="gp-head gp-head-how">
-            <ChefHat className="gp-hat" aria-hidden="true" />
-            <h1 id="gpHowTitle" className="gp-title gp-title-how">
-              <span className="gp-make">Make your</span>
-              <span className="gp-big">Cafe Smart</span>
-              <span className="gp-ribbon">in 3 Steps.</span>
-            </h1>
-            <p className="gp-tag">Simple • Fast • Smart</p>
-            <span className="gp-cup" aria-hidden="true"><Coffee /></span>
-          </header>
-          <ol className="gp-steps">
-            {HOW.map(({ lead, key, art: [A, B] }, i) => (
-              <li key={key} className="gp-step">
-                <span className="gp-num">{i + 1}</span>
-                <span className="gp-step-txt">{lead} <b>{key}</b></span>
-                <span className="gp-art" aria-hidden="true"><A /><B /></span>
-              </li>
-            ))}
-          </ol>
-          <p className="gp-foot">Go Digital. Grow Your Business!</p>
-        </section>
-        <button type="button" className="btn-next wl-start" onClick={onStart}>Get Started →</button>
-        <button type="button" className="wl-howto" onClick={() => setHelp(true)}>
+    <div className="lp">
+      <header className="lp-bar">
+        <span className="brandmark-logo"><img className="bm-mark" src="/brand/dmenus-mark.png" alt="" /><img className="bm-word" src="/brand/dmenus-word.png" alt="dmenus" /></span>
+      </header>
+      <main className="lp-main">
+        <h1 className="lp-title">Make your<br />cafe smart<br /><span>in 3 steps.</span></h1>
+        <p className="lp-tag">Simple • Fast • Smart</p>
+        <ol className="lp-steps">
+          {HOW.map(({ lead, key, Icon }, i) => (
+            <li key={key} className="lp-step">
+              <span className="lp-num">{i + 1}</span>
+              <span className="lp-txt"><small>{lead}</small><b>{key}</b></span>
+              <Icon className="lp-ico" aria-hidden="true" />
+            </li>
+          ))}
+        </ol>
+        <p className="lp-foot">Go Digital. Grow Your Business!</p>
+        <button type="button" className="lp-start" onClick={onStart}>Get started</button>
+        <button type="button" className="lp-howto" onClick={() => setHelp(true)}>
           <PlayCircle aria-hidden="true" />Watch how it works · FAQ</button>
       </main>
       {help && <HelpModal onClose={() => setHelp(false)} />}

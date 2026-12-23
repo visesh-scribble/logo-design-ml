@@ -36,6 +36,13 @@ services:
         sync: false
       - key: MUSE_REDIRECT_URIS   # the return address Muse gives us
         sync: false
+      # Razorpay: owners pay ₹100 for 30 days of Premium (restaurant-studio/payments.py). Off until the ID and secret are set
+      - key: RAZORPAY_KEY_ID          # rzp_live_... (Dashboard > Account & Settings > API Keys)
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: RAZORPAY_WEBHOOK_SECRET  # the secret typed when adding the webhook https://<site>/api/razorpay/webhook
+        sync: false
 
   # Drawing service (renderer/README.md): logos and menu cards for Muse. Docker, because it needs Chrome.
   # After it's live, put its address in RENDER_URL above, and the same RENDER_SECRET in both services.
