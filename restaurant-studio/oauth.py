@@ -176,14 +176,14 @@ def login_page(params, error="", email=""):
 
 
 def consent_page(params, owner_label, token):
-    choice = """<label class="pick"><input type="radio" name="access" value="full" checked><span>Make and change designs
-<small>Create, change and delete your logos and menu cards. Downloads count towards your plan.</small></span></label>
+    choice = """<label class="pick"><input type="radio" name="access" value="full" checked><span>Make and change designs, and put your menu online
+<small>Create, change and delete your logos and menu cards. Put a menu card online, where anyone can see it. Downloads count towards your plan.</small></span></label>
 <label class="pick"><input type="radio" name="access" value="read"><span>View only<small>See your saved designs. Nothing can be changed.</small></span></label>"""
     if WRITE not in asked_scopes(params):
         choice = '<input type="hidden" name="access" value="read"><ul><li>See your saved logos and menu cards. Nothing can be changed.</li></ul>'
     return _page(f"Allow {APP_NAME} to use D Menu?", f"""<p class="mute">Logged in as <b>{html.escape(owner_label)}</b></p>
 <form method="post" action="/oauth/authorize">{_hidden({**params, "csrf": token})}{choice}
-<p class="mute">{APP_NAME} can't see your password, orders or online menus. You can disconnect at any time in D Menu: account button, then Privacy.</p>
+<p class="mute">{APP_NAME} can't see your password or orders, and can't change an online menu you made or edited on the D Menu website. You can disconnect at any time in D Menu: account button, then Privacy.</p>
 <button class="go" name="action" value="allow">Allow</button><button name="action" value="cancel">Cancel</button>
 <button class="link" name="action" value="switch">Use another account</button></form>""")
 
@@ -271,5 +271,5 @@ def check_access(store, authorization, scope):
     if not owner:
         return None
     if scope not in doc["scope"].split():
-        raise NotAllowed('This connection is view-only. To make or change designs, connect D Menu again and choose "Make and change designs".')
+        raise NotAllowed('This connection is view-only. To make or change designs, connect D Menu again and choose "Make and change designs, and put your menu online".')
     return {"owner": owner, "grant_id": doc["grant_id"], "scope": doc["scope"]}

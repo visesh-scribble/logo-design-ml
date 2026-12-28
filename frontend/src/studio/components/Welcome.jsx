@@ -176,6 +176,15 @@ function Intro({ onStart }) {
     <div className="lp">
       <header className="lp-bar">
         <span className="brandmark-logo"><img className="bm-mark" src="/brand/dmenus-mark.png" alt="" /><img className="bm-word" src="/brand/dmenus-word.png" alt="dmenus" /></span>
+        {/* Like the menu on cafe.dmenus.com, without Client reviews and Contact. */}
+        <details className="lp-burger">
+          <summary aria-label="Menu"><span /></summary>
+          <nav aria-label="Main">
+            <a href="/">Home</a>
+            <a href="/privacy.html">Privacy Policy</a>
+            <a href="/terms.html">Terms and Conditions</a>
+          </nav>
+        </details>
       </header>
       <main className="lp-main">
         <h1 className="lp-title">Make your<br />cafe smart<br /><span>in 3 steps.</span></h1>

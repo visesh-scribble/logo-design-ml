@@ -68,7 +68,7 @@ export default function PrivacyModal() {
             {info && !info.connections.length && <p className="mm-empty">No apps are connected to your account.</p>}
             {info?.connections.map(c => (
               <div key={c.id} className="mm-row" style={{ cursor: "default" }}>
-                <span className="mm-name">{c.name}<small>{c.can_change ? "Can make and change designs" : "View only"} · since {planDate(c.since)}</small></span>
+                <span className="mm-name">{c.name}<small>{c.can_change ? "Can make and change designs, and put your menu online" : "View only"} · since {planDate(c.since)}</small></span>
                 <button type="button" className="px-3 py-2 rounded-xl border border-[#9ca3af] text-sm font-bold" disabled={busy}
                   onClick={() => disconnect(c.id)} aria-label={"Disconnect " + c.name}>Disconnect</button>
               </div>

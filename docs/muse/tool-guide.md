@@ -2,7 +2,7 @@
 
 > DRAFT for Meta's reviewers. Company details are in [submission-answers.md](submission-answers.md).
 
-D Menu has 7 tools. They make logos and printable menu cards and save them in the owner's D Menu account. They work only with that owner's own designs.
+D Menu has 8 tools. They make logos, printable menu cards and an online menu page, and save them in the owner's D Menu account. They work only with that owner's own designs.
 
 | Tool | Class | Permission | What it does |
 |---|---|---|---|
@@ -10,16 +10,17 @@ D Menu has 7 tools. They make logos and printable menu cards and save them in th
 | [`update_logo`](#update_logo) | Write | `designs.write` | Choose or change a logo |
 | [`create_menu_card`](#create_menu_card) | Write | `designs.write` | Make a menu card |
 | [`update_menu_card`](#update_menu_card) | Write | `designs.write` | Change a menu card |
+| [`put_menu_online`](#put_menu_online) | Write | `designs.write` | Put a menu card online, or update that page |
 | [`get_design_file`](#get_design_file) | Write | `designs.write` | Get the finished file |
 | [`list_my_designs`](#list_my_designs) | Read | `designs.read` | See saved designs |
 | [`delete_design`](#delete_design) | Sensitive write | `designs.write` | Delete a design |
 
-**Why these classes:** `delete_design` can't be undone, so we class it as a sensitive write. `get_design_file` is a write because it makes a shareable link and can use up part of the free plan. The two update tools replace saved details, so they carry `destructiveHint: true`, but the owner can change the details back. No tool buys, posts or sends anything.
+**Why these classes:** `delete_design` can't be undone, so we class it as a sensitive write. `get_design_file` is a write because it makes a shareable link and can use up part of the free plan. The two update tools and `put_menu_online` replace saved details, so they carry `destructiveHint: true`, but the owner can change the details back. `put_menu_online` makes a public web page on D Menu, so it also carries `openWorldHint: true`. No tool buys anything, or sends messages to anyone.
 
 ## Setup
 
 1. The owner connects D Menu in Muse and logs in with email and password, or makes a free account.
-2. They choose "Make and change designs" or "View only", and press Allow.
+2. They choose "Make and change designs, and put your menu online" or "View only", and press Allow.
 3. They can disconnect at any time in D Menu: account button, then Privacy.
 
 ## Rules the tools follow
@@ -27,6 +28,7 @@ D Menu has 7 tools. They make logos and printable menu cards and save them in th
 - **Nothing is made up.** If the owner didn't give a year, slogan, address or price, it is left out, and the answer says which dishes have no price.
 - **Veg marks** appear only when every dish is marked veg or non-veg.
 - **Nothing is half done.** If one part of a request is wrong, or drawing fails, nothing is saved.
+- **One online menu.** An account has one online menu. Muse never makes a second one, and never changes one that was made or edited on the D Menu website.
 - **No selling.** At the free limit, the tool only says that the free plan is used up.
 
 ## The tools
@@ -146,6 +148,22 @@ Adds, changes or removes dishes on a saved menu card, or changes its design or d
 
 Example: `{"design_id": "...", "change_dishes": [{"name": "Tea", "price": "18"}], "remove_dishes": [{"name": "Coffee"}]}`
 
+### put_menu_online
+
+Puts a saved menu card online as a public web page for phones and returns its link, or updates that page after the card has changed. Anyone can open the page; customers can read the menu but not order. An account has one online menu, with up to 20 dishes on the free plan. Use it only when the owner asks for it.
+
+- **Class:** Write
+- **Side effects:** Makes or replaces a public web page with the restaurant's name, slogan, dishes and prices, and the address, phone number and opening hours if they are on the card. Changing the card later doesn't change the page until this tool is used again.
+- **Returns:** The page's link (`url`). It stays the same when the menu is updated.
+- **Annotations:** `readOnlyHint: false`, `destructiveHint: true`, `idempotentHint: true`, `openWorldHint: true`
+
+| Input | Needed | Type | Meaning |
+|---|---|---|---|
+| `design_id` | yes | text, up to 64 | The design_id from an earlier answer. |
+| `link` | no | text, up to 60 | Last part of the link, such as rajus-hotel, only if the owner chose one. Made from the restaurant's name if not given. The link of a menu that is already online never changes. |
+
+Example: `{"design_id": "..."}`
+
 ### get_design_file
 
 Gives a private link, valid for 1 hour, to the finished logo or menu card as PNG, JPG or PDF. On the free plan each new design uses one of 3 free logos or 3 free menu cards; the same design again is free. Use it only when the owner wants the file.
@@ -164,7 +182,7 @@ Example: `{"design_id": "...", "format": "pdf"}`
 
 ### list_my_designs
 
-Lists the owner's saved logos and menu cards. With a design_id it shows that design's picture and all its details.
+Lists the owner's saved logos and menu cards. With a design_id it shows that design's picture and all its details. online_url is the link of a card that is online.
 
 - **Class:** Read
 - **Side effects:** None.
@@ -179,7 +197,7 @@ Example: `{}`
 
 ### delete_design
 
-Deletes a saved logo or menu card and its download links for good. Ask the owner first. It does not give back a free download.
+Deletes a saved logo or menu card and its download links for good. Ask the owner first. An online menu made from the card stays online. It does not give back a free download.
 
 - **Class:** Sensitive write
 - **Side effects:** Deletes the design and its links for good. A used free download isn't given back.
@@ -202,6 +220,9 @@ Mistakes that can be put right come back as a normal tool result with `isError: 
 | Logo not chosen yet | The owner must choose one of the 4 numbered choices first. Use update_logo with their choice. |
 | Dish name not found | There is no dish called Beef Cury. Did you mean: Beef Curry? |
 | Free plan used up | The free plan includes 3 logos. They have all been used, so this new one can't be downloaded. ... |
+| Account already has another online menu | This account already has its online menu (Raju's Hotel), and an account can have only one. ... |
+| Too many dishes for the free plan | On the free plan an online menu can have up to 20 dishes. This one has 34, so it wasn't put online. |
+| Link already used | The link rajus-hotel is already used by another menu. rajus-hotel-2 is free: ask the owner if they like it, or want another. |
 | Drawing is down | Drawing isn't working right now. Please try again in a few minutes. |
 
 | HTTP status | Meaning |
@@ -213,4 +234,4 @@ Mistakes that can be put right come back as a normal tool result with `isError: 
 
 **Limits:** 40 requests a minute per owner, 200 dishes and 40 sections per card, 100 saved designs per account.
 
-**Trying again:** repeating `list_my_designs`, `get_design_file` or `delete_design` is safe. `get_design_file` makes a new link but doesn't use another free one. Repeating a create tool makes a second design, so check `list_my_designs` first.
+**Trying again:** repeating `list_my_designs`, `put_menu_online`, `get_design_file` or `delete_design` is safe. `get_design_file` makes a new link but doesn't use another free one. Repeating a create tool makes a second design, so check `list_my_designs` first.

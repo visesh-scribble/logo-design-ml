@@ -1,96 +1,69 @@
-# D Menu Privacy Policy
+# Privacy Policy
 
-> DRAFT. Not approved. Fill in the [BRACKETS] and have a lawyer check it before it goes online.
+*Your privacy matters to us*
 
-**Last updated:** [DATE]
+Last updated: 24 December 2026
 
-D Menu is run by **[COMPANY LEGAL NAME]**, [ADDRESS] ("we"). D Menu helps restaurants make logos, menu cards and online menus. This policy explains what information we keep, why, and what you can do about it.
+## 1. Introduction
 
-Questions or requests: **[SUPPORT EMAIL]**. Grievance contact: **[NAME, EMAIL]**.
+This Privacy Policy explains how Dmenus ("we", "us", "our") collects, uses, stores and protects your information when you visit our website or use our digital menu and online ordering services. By using our website or services, you agree to the practices described here.
 
-## The short version
+## 2. Information we collect
 
-- We keep what we need to run D Menu: your account, your designs, your menus and your orders.
-- We don't sell your information, and we don't show ads.
-- You can delete a design, disconnect Muse, or delete your whole account at any time.
+Depending on how you interact with us, we may collect:
 
-## What we keep
+- **Contact details** – your name, phone number and email address when you submit our Reach Us form or contact us.
+- **Partner and business details** – restaurant or business name, location, menu content and other information you share when you apply to become a partner.
+- **Order and payment information** – details of orders placed through Dmenus-powered menus. Card and payment details are handled by our payment partners and are not stored on our servers.
+- **Usage and device data** – IP address, browser type, device information and pages visited, collected through cookies and similar technologies.
 
-### If you own or manage a restaurant
+## 3. How we use your information
 
-| What | Why | How long |
-|---|---|---|
-| Email address or phone number, and a scrambled (hashed) form of your password. We can't read your password. | To log you in | Until you delete your account |
-| Login records: a cookie called `rs_session` and a matching record on our server | To keep you logged in | 30 days, or until you log out |
-| Logos and menu cards you save: restaurant name, slogan, colours, dishes, prices, and the address, phone number and opening hours you add | To show, change and download your designs | Until you delete them or your account |
-| Online menus you publish, with the logo, photos, map location and contact details you add | To show them to your customers. **Published menus are public.** | Until you delete your account |
-| Your plan, and the names of logos and menu cards you have downloaded | To count the free ones | Until you delete your account |
+- To provide, operate and improve our digital menu and ordering services.
+- To respond to enquiries, partnership requests and support needs.
+- To process orders and payments on behalf of our restaurant partners.
+- To send service updates and, where you have agreed, offers and news.
+- To keep our website secure and to meet our legal obligations.
 
-### If you order from a restaurant's online menu
+## 4. Cookies and analytics
 
-| What | Why | How long |
-|---|---|---|
-| Table number, the dishes you ordered, and the name and note you choose to add | So the restaurant can prepare your order. We also use which dishes are ordered together to suggest dishes to customers | [RETENTION PERIOD. Today: until the restaurant deletes its account] |
+We use cookies to remember your preferences, understand how our website is used and improve its performance. You can disable cookies in your browser settings, but some features of the website may not work as expected.
 
-The restaurant sees your order. Please don't write private information in the note.
+## 5. Sharing of information
 
-### Temporary files
+We do not sell your personal data. We may share it only with:
 
-- **Download links** for logos and menu cards stop working after 1 hour, and the file is deleted soon after. Anyone who has the link can open the file during that hour.
-- **Pictures sent on WhatsApp** are kept for about 1 day, so WhatsApp can fetch them.
+- Restaurant partners, so they can fulfil your orders.
+- Trusted service providers, such as payment, hosting and analytics partners, who act on our instructions.
+- Authorities, where required by law or to protect our rights and users.
+- **AI marketplaces**, such as Muse by Meta, only if you choose to connect your account. We share your saved logos and menu cards, and the details in them, so you can view, create and change them there. If you ask, a menu card is also put online as a page that anyone can open. Your password and your customers' orders are not shared.
 
-### Technical records
+## 6. Data retention and security
 
-Our server and our hosting company record the internet (IP) address, time and page of each visit, to keep the service safe and to fix problems. They are kept for [HOSTING LOG PERIOD]. We also count requests from each address for a short time, to stop misuse.
+We keep your information only for as long as needed for the purposes in this policy or as required by law. We use reasonable technical and organisational measures to protect your data, but no method of transmission or storage is completely secure.
 
-### On your own device
+## 7. Your rights and choices
 
-Your browser keeps your unfinished work and your light or dark setting. When you upload a photo of a menu, the photo is read **in your browser**. The photo isn't sent to us. The dishes found in it are saved with your menu.
+You may request access to, correction of, or deletion of your personal data, and you may withdraw your consent or opt out of marketing messages at any time. To do so, please contact us using the details below.
 
-## If you use D Menu with Muse
+## 8. Children's privacy
 
-Muse is an AI app made by Meta. You choose whether to connect it.
+Our services are not directed at children under 18, and we do not knowingly collect their personal information. If you believe a child has shared data with us, please contact us and we will delete it.
 
-- **What Muse can do:** see your saved logos and menu cards. If you choose "Make and change designs", it can also create, change, download and delete them. If you choose "View only", it can't change anything.
-- **What Muse can't see:** your password, your customers' orders or your online menus.
-- **What we receive from Muse:** the details needed for the design you asked for, such as restaurant name, colours, dishes and prices. We don't ask for your chat with Muse.
-- **What we send to Muse:** pictures and details of your designs, and download links.
-- **Connection keys:** we store only a scrambled (hashed) form. They expire after 1 hour, or after 30 days without use for the key that renews them.
-- **To disconnect:** open D Menu, then the account button, then **Privacy**. The connection ends at once. Designs made through Muse stay in your D Menu account until you delete them.
+## 9. Third-party links
 
-Meta decides how it uses what it receives. See Meta's and Muse's own privacy policies.
+Our website may link to third-party websites or social media pages. We are not responsible for their content or privacy practices, so please review their policies separately.
 
-## Who else receives information
+## 10. Changes to this policy
 
-| Who | What | Why |
-|---|---|---|
-| Hosting company: [RENDER, REGION] | Everything the app handles | To run D Menu |
-| Database company: [MONGODB ATLAS, REGION] | Accounts, designs, menus and orders | To store them |
-| WhatsApp sending service: [SERVICE NAME], and WhatsApp | The phone number, name, picture and menu link you send | Only when you press "Send on WhatsApp" |
-| Google Fonts and Unsplash | Your internet address and browser details | Your browser loads lettering and food photos from them |
-| jsDelivr, which hosts the photo-reading program | Your internet address and browser details | Only when you read a menu from a photo |
-| Meta (Muse) | See the section above | Only if you connect Muse |
+We may update this policy from time to time. Changes will be posted on this page with a new "Last updated" date.
 
-We may also share information when the law requires it. Some of these companies may keep information outside India.
+## 11. Contact us
 
-## Your choices
+If you have any questions about this Privacy Policy, please get in touch:
 
-- **Change** your menus in D Menu, and designs made in Muse by asking Muse.
-- **Delete one design** made in Muse: account button, then **Privacy**, or ask Muse to delete it.
-- **Delete your account:** account button, then **Privacy**, then **Delete my account**. This deletes your account, online menus, orders, saved designs and connections. It can't be undone. Copies in backups are removed within [BACKUP PERIOD].
-- **Ask us** for a copy of your information, a correction, or help with deletion: [SUPPORT EMAIL]. We answer within [NUMBER] days.
-- **If you ordered from a restaurant** and want your name removed, write to the restaurant or to us.
+Door No 51 / 273 / 4, 1st Floor Thazhatha Complex, Thoppinmoola, Aranattukara, Thrissur, 680618, Kerala, India.
 
-You may also complain to the data protection authority in your country.
+Phone: +91 8086 288 889
 
-## How we protect it
-
-The live site uses encrypted connections (HTTPS). Passwords, login records and connection keys are stored only in hashed form. Each owner can open only their own designs and orders. No system is perfectly safe. If something goes wrong that affects you, we will tell you and the authorities as the law requires.
-
-## Children
-
-D Menu is for people who run a restaurant, and is not meant for anyone under 18.
-
-## Changes
-
-We will post changes here and update the date. If a change is important, we will tell you in D Menu before it starts.
+Email: [info@scribbleandconnect.com](mailto:info@scribbleandconnect.com)

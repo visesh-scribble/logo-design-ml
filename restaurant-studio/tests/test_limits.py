@@ -89,6 +89,19 @@ class LiveServerTests(unittest.TestCase):
     def order(self):
         return self.post("/api/orders", json.dumps({"slug": "cafe-mocha", "table": "4", "items": [{"c": 0, "i": 0, "qty": 1}]}).encode())
 
+    def test_privacy_and_terms_pages_open_and_cannot_be_taken_by_a_menu(self):
+        for path, title in (("/privacy", "Privacy Policy"), ("/terms", "Terms &amp; Conditions"),
+                            ("/privacy/", "Privacy Policy"), ("/terms.html", "Terms &amp; Conditions")):
+            conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
+            conn.request("GET", path)
+            r = conn.getresponse()
+            page = r.read().decode("utf-8")
+            conn.close()
+            self.assertEqual(r.status, 200)
+            self.assertIn(f"<h1>{title}</h1>", page)
+        self.assertEqual(server.slugify("Privacy"), "privacy-menu")
+        self.assertEqual(server.slugify("Terms"), "terms-menu")
+
     def test_huge_request_is_refused_without_reading_it(self):
         status, data = self.post("/api/orders", b"{}", {"Content-Length": "999999999"})
         self.assertEqual(status, 413)
@@ -153,6 +166,34 @@ class LiveServerTests(unittest.TestCase):
         self.assertTrue(data["one_menu"])
         status, data = self.post("/api/publish-menu", menu("First Cafe", slug=slug), {"Cookie": cookie})
         self.assertEqual((status, data.get("slug")), (200, slug), data)
+
+    def test_publish_answers(self):
+        """What the website gets back when a menu can't go online (its pop-ups depend on these)."""
+        owner, _, _ = server.email_login("publish-answers@example.com", "long-enough-1", True)
+        conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
+        conn.request("POST", "/api/auth/login", json.dumps({"email": "publish-answers@example.com", "password": "long-enough-1"}),
+                     {"Content-Type": "application/json"})
+        r = conn.getresponse()
+        r.read()
+        cookie = {"Cookie": r.getheader("Set-Cookie").split(";")[0]}
+        conn.close()
+
+        def publish(dishes=1, ordering=False, **kw):
+            menu = {"categories": [{"name": "All", "items": [{"name": f"Dish {n}", "price": "10"} for n in range(dishes)]}]}
+            if ordering is not None:
+                menu["ordering"] = ordering
+            return self.post("/api/publish-menu", json.dumps({"brand": {"name": "Answer Cafe"}, "menu": menu, **kw}).encode(), cookie)
+
+        self.assertEqual(publish(21, None), (402, {"success": False, "premium_required": True, "reasons": ["dishes", "ordering"], "dishes": 21,
+                                                   "used": [], "limit": 20, "error": "Premium plan needed to publish this menu."}))
+        self.assertEqual(publish(link="cafe-mocha"), (409, {"success": False, "link_taken": True, "link": "cafe-mocha", "suggestion": "cafe-mocha-2",
+                                                            "error": "The link 'cafe-mocha' is already used by another menu."}))
+        self.assertEqual(server.owner_slugs(owner["id"]), set())
+        status, data = publish(20, link="Answers!")
+        self.assertEqual((status, data["success"], data["slug"]), (200, True, "answers"))
+        self.assertTrue(data["url"].endswith("/answers"))
+        self.assertEqual(publish(21, slug="answers")[1]["used"], ["Answer Cafe"])
+        self.assertEqual(server.dish_count(server.PUBLISHED_BY_SLUG["answers"]), 20)
 
     def test_cart_lines_are_capped(self):
         order = server.build_order({"slug": "cafe-mocha", "table": "4", "items": [{"c": 0, "i": 0, "qty": 1}] * 500})

@@ -1,64 +1,68 @@
-# D Menu Terms of Use
+# Terms & Conditions
 
-> DRAFT. Not approved. Fill in the [BRACKETS] and have a lawyer check it before it goes online.
+*Terms & Conditions of use*
 
-**Last updated:** [DATE]
+Last updated: 24 December 2026
 
-These terms are an agreement between you and **[COMPANY LEGAL NAME]**, [ADDRESS] ("we"), about using D Menu. By using D Menu you agree to them. Our [Privacy Policy](privacy-policy.md) explains how we handle information.
+## 1. Acceptance of terms
 
-## 1. Who can use D Menu
+These Terms & Conditions govern your use of the Dmenus website and services. By accessing or using them, you agree to be bound by these terms. If you do not agree, please do not use our website or services.
 
-You must be at least 18 and allowed to act for the restaurant. Keep your password safe, and tell us if you think someone else has used your account.
+## 2. About Dmenus services
 
-## 2. What D Menu does
+Dmenus provides digital menu and online ordering solutions for restaurants and food businesses. We provide the technology platform; the food, pricing and fulfilment of orders are the responsibility of the restaurant partner.
 
-D Menu makes logos, menu cards and online menus from the details you give. You can use it on our website or through apps you connect, such as Muse. Some features may change or stop. If we end the whole service, we will give you reasonable notice so you can download your work.
+## 3. Use of the website
 
-## 3. Free and Premium
+You agree to use our website lawfully and to provide accurate information when you contact us or place an order. You are responsible for keeping any account credentials confidential and for activity carried out under your account.
 
-- The free plan includes **3 logos** and **3 menu cards**. Looking at and changing a design is free. A design counts when you first download or send it. Downloading the same one again is free.
-- Other limits of the free plan are shown in D Menu.
-- [PREMIUM: PRICE, LENGTH, RENEWAL AND REFUND RULES. Premium can't be bought on the live site yet.]
+## 4. Partner and restaurant accounts
 
-## 4. Your content
+Restaurants that join Dmenus as partners must provide accurate business and menu information, hold all licences required to operate (such as FSSAI registration), and keep their menus, prices and availability up to date. We may suspend or remove a partner account that breaches these terms.
 
-- Your restaurant name, dishes, prices and other details stay yours. You let us store and show them only to run D Menu for you.
-- You may use the logos and menu cards you make for your restaurant, including in print. [LAWYER: CONFIRM RIGHTS IN SYMBOLS, FONTS AND PHOTOS]
-- The symbols and layouts are shared by all users, so another restaurant's logo may look similar. We don't check whether a name or logo is free to use or can be registered as a trademark.
+## 5. Orders and payments
 
-## 5. Please check before you print
+Orders placed through a Dmenus-powered menu are a contract between you and the restaurant. Payments are processed by third-party payment providers, and their terms also apply. Refunds and cancellations are subject to the restaurant's own policy and applicable law.
 
-**You are responsible for what your menu says.** Check every name, price, veg or non-veg mark, allergy detail and tax before you print or publish. This matters even more when an AI app filled in the details. D Menu doesn't check food safety or food labelling rules for you.
+## 6. Fees and subscriptions
 
-## 6. What isn't allowed
+Partner fees and subscription plans are described on our [Pricing](https://dmenus.com/pricing.html) page or in your agreement with us. Fees may change with reasonable prior notice. Unless stated otherwise, all prices are in Indian Rupees (INR) and may be subject to applicable taxes.
 
-- Using a name, logo or photo you have no right to use
-- False or illegal content, or pretending to be another business
-- Trying to break in, overload D Menu, or get around its limits
-- Opening or using someone else's account or data
+## 7. Intellectual property
 
-We may remove such content or close the account. Where we can, we will tell you why and let you answer.
+The Dmenus name, logo, website design, text, graphics and software are owned by us or our licensors and are protected by intellectual property laws. You may not copy, modify or distribute them without our written permission. Partners keep ownership of their own menu content and grant us a licence to display it through our services.
 
-## 7. Orders from customers
+## 8. Prohibited activities
 
-An order is between the restaurant and its customer. We pass the order on. We don't cook, deliver, take payment or give refunds.
+You must not:
 
-## 8. Other companies' apps
+- Use our services for any unlawful, fraudulent or misleading purpose.
+- Attempt to gain unauthorised access to our systems or interfere with their operation.
+- Upload harmful code or content that infringes the rights of others.
+- Copy or scrape our website without permission.
 
-If you connect Muse or another app, that company's own terms apply to it too. Muse is made by Meta. Meta does not run D Menu and is not responsible for it.
+## 9. Disclaimers and limitation of liability
 
-## 9. Ending
+Our website and services are provided on an "as is" and "as available" basis. To the fullest extent permitted by law, Dmenus is not liable for indirect or consequential losses, or for the quality, safety or delivery of food supplied by restaurant partners. Nothing in these terms limits liability that cannot be limited by law.
 
-You can delete your account at any time: account button, then **Privacy**. We may close an account that breaks these terms or the law.
+## 10. Termination
 
-## 10. Responsibility
+We may suspend or end your access to our services at any time if you breach these terms. You may stop using our services at any time; partners should follow the notice terms in their agreement.
 
-[LAWYER: WARRANTY AND LIABILITY WORDING FOR INDIA AND OTHER COUNTRIES WHERE D MENU IS OFFERED]
+## 11. Governing law
 
-Nothing in these terms takes away rights the law gives you.
+These terms are governed by the laws of India. Any dispute will be subject to the exclusive jurisdiction of the courts at Thrissur, Kerala.
 
-## 11. Law and contact
+## 12. Changes to these terms
 
-These terms follow the laws of [INDIA / STATE], and disputes go to the courts of [CITY]. We will post changes here and tell you about important ones before they start.
+We may update these terms from time to time. Changes will be posted on this page with a new "Last updated" date. Continued use of our services means you accept the updated terms.
 
-Contact: **[SUPPORT EMAIL]**
+## 13. Contact us
+
+If you have any questions about these terms, please get in touch:
+
+Door No 51 / 273 / 4, 1st Floor Thazhatha Complex, Thoppinmoola, Aranattukara, Thrissur, 680618, Kerala, India.
+
+Phone: +91 8086 288 889
+
+Email: [info@scribbleandconnect.com](mailto:info@scribbleandconnect.com)

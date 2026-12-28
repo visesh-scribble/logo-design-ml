@@ -194,7 +194,13 @@ export default function PhoneMenu() {
   const mapUrl = shop.mapLink ? (/^https?:\/\//i.test(shop.mapLink) ? shop.mapLink : "https://" + shop.mapLink)
     : shop.coords ? "https://www.google.com/maps/search/?api=1&query=" + shop.coords
     : shop.address ? "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent((brand.name ? brand.name + ", " : "") + shop.address) : "";
-  const priceText = it => hasPrice(it) ? money(num(it.price)) : "";
+  // "80/150" (half / full) is shown whole on a view-only menu. With ordering on, a dish has one price: the first.
+  const priceText = it => {
+    if (!hasPrice(it)) return "";
+    const parts = String(it.price).split("/").map(p => p.trim());
+    const several = !ordering && parts.length > 1 && parts.every(p => /^\d[\d,]*(\.\d+)?$/.test(p));
+    return several ? parts.map(p => money(num(p))).join(" / ") : money(num(it.price));
+  };
 
   if (data && view === "links") {
     return <LinksPage brand={brand} shop={shop} mapUrl={mapUrl} onMenu={openMenu} />;

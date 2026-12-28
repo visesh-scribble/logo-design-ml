@@ -1,5 +1,5 @@
 """
-The tools Muse uses to make logos and menu cards for an owner, and the messages around them (MCP over HTTP, POST /mcp).
+The tools Muse uses to make logos, menu cards and the online menu for an owner, and the messages around them (MCP over HTTP, POST /mcp).
 
 Two versions of the MCP standard are answered, because we don't know which one Muse speaks:
   old: starts with "initialize" (2025-03-26 to 2025-11-25). Batches of messages are not supported.
@@ -8,6 +8,7 @@ Two versions of the MCP standard are answered, because we don't know which one M
 server.py checks the login first and then calls handle(). Rules the tools keep:
   - nothing is made up: no year, slogan, address, price or veg mark the owner didn't give
   - looking is free; only get_design_file uses the free plan, once per design
+  - one online menu per account, and one that was made or edited on the website is never touched
   - a mistake changes and saves nothing, and comes back as a message Muse can act on
 """
 
@@ -28,16 +29,18 @@ OLD = ["2025-11-25", "2025-06-18", "2025-03-26"]
 KEY = "io.modelcontextprotocol/"
 SERVER = {"name": "d-menu", "title": "D Menu", "version": "1.0.0"}
 INSTRUCTIONS = (
-    "D Menu makes logos and printable menu cards for restaurants. Use only details the owner gave: never invent a year, slogan, "
+    "D Menu makes logos, printable menu cards and an online menu page for restaurants. Use only details the owner gave: never invent a year, slogan, "
     "address, phone number, price, or whether a dish is vegetarian. Ask for them, or leave them out. Show the owner the picture each tool returns. "
     "For a logo, let the owner choose one of the numbered choices. Call get_design_file only when the owner wants the finished file, "
-    "because it uses their free plan. Ask before deleting a design.")
+    "because it uses their free plan. Call put_menu_online only when the owner asks for it, and tell them that anyone can open the page. "
+    "Ask before deleting a design.")
 
 MAX_DISHES = 200
 DESIGNS = {"noir_gold": "luxe", "chalkboard": "chalkboard", "tv_display": "tv", "minimal_bistro": "editorial"}    # the ones without ready-made claims
 STYLES = {"symbol": 0, "initials": 1, "lettering": 2, "symbol_and_name": 3, "emblem": 4, "abstract": 5, "mascot": 6}
 STYLE_ORDER = [4, 3, 1, 2, 0, 5, 6]
 SYMBOLS = ["chefhat", "leaf", "cutlery", "cloche", "flame", "ramen", "burger", "wheat", "coffee", "pizza"]
+COLUMNS = {"luxe": 2, "chalkboard": 2, "tv": 3, "editorial": 1}      # as in the studio (store.js)
 DIET = {"veg": ["Veg"], "non_veg": ["Non-Veg"]}
 DARK, LIGHT = "#1c1917", "#ffffff"
 
@@ -348,7 +351,58 @@ def update_menu_card(c, a):
         del section["items"][i]
     for x in a.get("add_dishes", []):
         put(section_called(cats, x["section"]), make_dish(x, menu["currency"]))
-    return save_change(c, d, "Menu card updated. Show it to the owner." + finish_menu(menu))
+    note = finish_menu(menu)
+    if online_url(c, d["id"]):
+        note += " The online menu still shows the old version: use put_menu_online if the owner wants it changed too."
+    return save_change(c, d, "Menu card updated. Show it to the owner." + note)
+
+
+# ---------- the online menu ----------
+def online_url(c, design_id):
+    """The public link of the online menu made from this card, or None."""
+    menus = c["online"](c["owner"]) if "online" in c else {}
+    return next((f'{c["base"]}/{slug}' for slug, m in menus.items() if m.get("design_id") == design_id), None)
+
+
+def web_menu(data):
+    """A menu card the way the website keeps an online menu. Every field is given, so that "Edit menu" there adds no sample text."""
+    menu, logo = data["menu"], data["logo"]
+    shop = {k: "" for k in ("address", "phone", "hours", "extra", "mapLink", "coords", "menuLink", "instagram", "facebook", "website", "whatsapp", "orderLink")}
+    return {"brand": data["brand"], "selectedLogo": {"kind": "variant", "b": logo["style"], "v": logo["variant"], "seed": logo["seed"]},
+            "menu": {"template": menu["template"], "columns": COLUMNS[menu["template"]], "orientation": "portrait", "currency": menu["currency"],
+                     "priceStyle": "dots", "colorMode": "template", "customColor": "", "photoStyle": "auto", "headerSubtext": data["brand"]["tagline"],
+                     "showLogo": menu["showLogo"], "showVegBadges": menu["vegBadges"], "showDesc": True, "showDietary": True, "showFooter": True,
+                     "ordering": False, "shop": {**shop, "locQr": False, "menuQr": False, **menu["shop"]}, "categories": menu["categories"]}}
+
+
+def put_menu_online(c, a):
+    d = find(c, a["design_id"], "menucard")
+    data, wanted = web_menu(d["data"]), a.get("link", "")
+    live = next((m for m in c["online"](c["owner"]).values() if m.get("design_id") == d["id"]), None)
+    if live:                                        # dishes the owner switched off for today stay off
+        off = {(same(s["name"]), same(i["name"])) for s in live["menu"]["categories"] for i in s["items"] if i.get("available") is False}
+        for s in data["menu"]["categories"]:
+            for i in s["items"]:
+                if (same(s["name"]), same(i["name"])) in off:
+                    i["available"] = False
+    elif not re.search(r"[a-zA-Z0-9]", wanted or data["brand"]["name"]):
+        raise Tell("The link needs English letters or numbers. Ask the owner which link they would like, and give it as link.")
+    if wanted:
+        data["link"] = wanted
+    _, res = c["publish"](c["owner"], data, d["id"])
+    if res.get("one_menu"):
+        raise Tell(f'This account already has its online menu ({res["menu"]}), and an account can have only one. It was made or changed on the D Menu website, '
+                   "or comes from another menu card. Nothing was changed. The owner can change it on the D Menu website.")
+    if res.get("premium_required"):
+        raise Tell(f'On the free plan an online menu can have up to {res["limit"]} dishes. This one has {res["dishes"]}, so it wasn\'t put online.')
+    if res.get("link_taken"):
+        raise Tell(f'The link {res["link"]} is already used by another menu. {res["suggestion"]} is free: ask the owner if they like it, or want another.')
+    url = f'{c["base"]}/{res["slug"]}'
+    message = (f"The online menu is updated: {url} (the link stayed the same)." if live else
+               f"The menu is online: {url}. The link stays the same when the menu changes.")
+    message += " Anyone can open this page. Customers can read the menu there, but not order."
+    link = {"type": "resource_link", "uri": url, "name": data["brand"]["name"], "mimeType": "text/html"}
+    return answer(message, {"design_id": d["id"], "name": data["brand"]["name"], "url": url}, link=link if c["version"] != "2025-03-26" else None)
 
 
 # ---------- both ----------
@@ -442,26 +496,32 @@ def get_design_file(c, a):
 
 
 def list_my_designs(c, a):
+    def online(d):
+        url = online_url(c, d["id"])
+        return {"online_url": url} if url else {}
     if "design_id" in a:
         d = find(c, a["design_id"])
+        facts = {**about(d, True), **online(d)}
         try:
-            return answer("Here is the saved design.", about(d, True), draw(d["type"], d["data"]))
+            return answer("Here is the saved design.", facts, draw(d["type"], d["data"]))
         except designs.DrawingDown:
-            return answer("Here are the details. The picture can't be shown right now.", about(d, True))
-    mine = [{**about(d), "changed": d["updated_at"]} for d in c["store"].list_designs(c["owner"]["id"])]
+            return answer("Here are the details. The picture can't be shown right now.", facts)
+    mine = [{**about(d), **online(d), "changed": d["updated_at"]} for d in c["store"].list_designs(c["owner"]["id"])]
     return answer(f"Saved designs: {len(mine)}.", {"designs": mine})
 
 
 def delete_design(c, a):
     d = find(c, a["design_id"])
+    url = online_url(c, d["id"])
     c["store"].delete_design(d["id"], c["owner"]["id"])
     designs.delete_files(d["id"])
-    return answer("The design and its download links are deleted.", {"design_id": d["id"], "deleted": True})
+    note = f" The online menu made from it is still online at {url}. From now on it can only be changed on the D Menu website." if url else ""
+    return answer("The design and its download links are deleted." + note, {"design_id": d["id"], "deleted": True})
 
 
-def tool(run, title, about_it, schema, reads=False, destroys=False, repeatable=False):
+def tool(run, title, about_it, schema, reads=False, destroys=False, repeatable=False, public=False):
     return run, {"name": run.__name__, "title": title, "description": about_it, "inputSchema": schema,
-                 "annotations": {"title": title, "readOnlyHint": reads, "destructiveHint": destroys, "idempotentHint": reads or repeatable, "openWorldHint": False}}
+                 "annotations": {"title": title, "readOnlyHint": reads, "destructiveHint": destroys, "idempotentHint": reads or repeatable, "openWorldHint": public}}
 
 
 TOOLS = {run.__name__: (run, card) for run, card in (
@@ -489,15 +549,22 @@ TOOLS = {run.__name__: (run, card) for run, card in (
                     "new_section": text("Section to move it to.", 80, 1), **DISH}, "name"), MAX_DISHES),
                 "remove_dishes": many("Dishes to take off the card.", thing({"name": DISH_NAME, "section": SECTION}, "name"), MAX_DISHES),
                 "restaurant_name": NAME, **CARD}, "design_id"), destroys=True),
+    tool(put_menu_online, "Put the menu online",
+         "Puts a saved menu card online as a public web page for phones and returns its link, or updates that page after the card has changed. Anyone can open "
+         "the page; customers can read the menu but not order. An account has one online menu, with up to 20 dishes on the free plan. "
+         "Use it only when the owner asks for it.",
+         thing({"design_id": DESIGN_ID,
+                "link": text("Last part of the link, such as rajus-hotel, only if the owner chose one. Made from the restaurant's name if not given. "
+                             "The link of a menu that is already online never changes.", 60, 1)}, "design_id"), destroys=True, repeatable=True, public=True),
     tool(get_design_file, "Get the finished file",
          "Gives a private link, valid for 1 hour, to the finished logo or menu card as PNG, JPG or PDF. On the free plan each new design uses one of "
          "3 free logos or 3 free menu cards; the same design again is free. Use it only when the owner wants the file.",
          thing({"design_id": DESIGN_ID, "format": pick("png if not given. pdf is best for printing.", designs.FORMATS)}, "design_id")),
     tool(list_my_designs, "See saved designs",
-         "Lists the owner's saved logos and menu cards. With a design_id it shows that design's picture and all its details.",
+         "Lists the owner's saved logos and menu cards. With a design_id it shows that design's picture and all its details. online_url is the link of a card that is online.",
          thing({"design_id": DESIGN_ID}), reads=True),
     tool(delete_design, "Delete a design",
-         "Deletes a saved logo or menu card and its download links for good. Ask the owner first. It does not give back a free download.",
+         "Deletes a saved logo or menu card and its download links for good. Ask the owner first. An online menu made from the card stays online. It does not give back a free download.",
          thing({"design_id": DESIGN_ID}, "design_id"), destroys=True, repeatable=True))}
 
 
@@ -509,7 +576,7 @@ def call_tool(c, params):
         raise Wrong(-32602, "arguments must be an object", 200)
     run, card = TOOLS[name]
     if not card["annotations"]["readOnlyHint"] and oauth.WRITE not in c["scope"].split():
-        raise oauth.NotAllowed('This connection is view-only. Connect D Menu again and choose "Make and change designs".')
+        raise oauth.NotAllowed('This connection is view-only. Connect D Menu again and choose "Make and change designs, and put your menu online".')
     try:
         return run(c, fit(card["inputSchema"], args, ""))
     except (Tell, designs.BadDesign, designs.DrawingDown) as e:

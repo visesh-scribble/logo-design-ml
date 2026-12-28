@@ -36,7 +36,8 @@ PUBLISHED_MENU = {"data": None}
 # (one shared page, m.html, loads the menu for that name; old /spice-garden.html links redirect)
 PUBLISHED_BY_SLUG = {}
 # App pages, folders and routes a menu link must never take over
-RESERVED_PAGES = {"index", "m", "orders", "api", "assets", "icons", "wa-media", "offline", "render", "design-file", "oauth", "mcp"}
+RESERVED_PAGES = {"index", "m", "orders", "api", "assets", "icons", "wa-media", "offline", "render", "design-file", "oauth", "mcp",
+                  "privacy", "terms"}
 
 
 def slugify(name):
@@ -356,6 +357,56 @@ def dish_count(data):
     return sum(len(c.get("items") or []) for c in ((data or {}).get("menu") or {}).get("categories") or [])
 
 
+def online_menus(owner):
+    """{link name: menu} of this owner's live online menus (one per account; older accounts may have more)."""
+    return {s: PUBLISHED_BY_SLUG[s] for s in sorted(owner_slugs(owner["id"])) if s in PUBLISHED_BY_SLUG}
+
+
+def publish_menu(owner, data, design_id=""):
+    """Puts a menu online, for the website and for Muse. Returns (HTTP status, answer); the answer has the slug, not the full link.
+    data: brand, menu, selectedLogo and, for the website, slug (the live menu being edited) or link (the link chosen for a new one).
+    design_id: Muse's menu card. It may only replace the online menu that came from the same card."""
+    with PUBLISH_LOCK:
+        mine = owner_slugs(owner["id"])
+        name_of = lambda slug: ((PUBLISHED_BY_SLUG.get(slug) or {}).get("brand") or {}).get("name", slug)
+        keep = str(data.pop("slug", "") or "")
+        wanted = str(data.pop("link", "") or "")
+        if design_id:
+            keep = next((s for s in sorted(mine) if (PUBLISHED_BY_SLUG.get(s) or {}).get("design_id") == design_id), "")
+            data["design_id"] = design_id
+        # One online menu per account, Premium too: updating it is fine, a 2nd new link is refused
+        if keep not in mine and len(mine) >= MENUS_PER_ACCOUNT:
+            name = name_of(sorted(mine)[0])
+            return 409, {"success": False, "one_menu": True, "menu": name,
+                         "error": f"Your account already has its online menu ({name}). One account has one online menu: "
+                                  "open Your online menus and choose Edit menu to change it."}
+        # Free plan: up to FREE_DISH_LIMIT dishes and a view-only menu. More needs premium (402 = payment required).
+        if not owner_premium(owner):
+            n = dish_count(data)
+            reasons = []
+            if n > FREE_DISH_LIMIT:
+                reasons.append("dishes")
+            if ((data.get("menu") or {}).get("ordering")) is not False:   # the phone menu treats a missing flag as ordering on
+                reasons.append("ordering")
+            if reasons:
+                return 402, {"success": False, "premium_required": True, "reasons": reasons, "dishes": n, "used": [name_of(s) for s in sorted(mine)],
+                             "limit": FREE_DISH_LIMIT, "error": "Premium plan needed to publish this menu."}
+        if keep in mine:
+            slug = keep                      # editing a menu they already published: its link (and printed QR codes) stay the same
+        else:
+            # A new menu gets the link the owner chose (or its name). Never reuse a link that is
+            # already in use, not even the owner's own other branch, so nothing is overwritten.
+            slug = slugify(wanted or (data.get("brand") or {}).get("name", ""))
+            if slug_taken(slug):
+                return 409, {"success": False, "link_taken": True, "link": slug, "suggestion": suggest_slug(slug),
+                             "error": f"The link '{slug}' is already used by another menu."}
+        STORE.save_menu(slug, data, owner["id"])
+        MENU_OWNER[slug] = owner["id"]
+        PUBLISHED_MENU["data"] = data
+        PUBLISHED_BY_SLUG[slug] = data
+    return 200, {"success": True, "slug": slug}
+
+
 def email_login(email, password, signup):
     """(owner, "", 200), or (None, what went wrong, HTTP status). Used by the website and by "Connect D Menu"."""
     email, password = auth.normalize_email(email), str(password or "")
@@ -474,7 +525,7 @@ class RestaurantStudioHandler(SimpleHTTPRequestHandler):
             slug = urllib.parse.parse_qs(url.query).get("slug", [""])[0]
             data, _ = resolve_menu(slug)
             if data:
-                self.send_json_response({"success": True, "data": data})
+                self.send_json_response({"success": True, "data": {k: v for k, v in data.items() if k != "design_id"}})
             elif slug not in LATEST_MENU_SLUGS:
                 self.send_json_response({"success": False, "error": MENU_GONE}, status=404)
             else:
@@ -594,6 +645,11 @@ class RestaurantStudioHandler(SimpleHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(content)
             return
+
+        # /privacy and /terms -> public/privacy.html and public/terms.html
+        if path.rstrip("/") in ("/privacy", "/terms"):
+            self.path = path.rstrip("/") + ".html"
+            return super().do_GET()
 
         # /<hotel-name> (or /<hotel-name>/) -> the shared phone menu page; it loads that menu by name
         name = urllib.parse.unquote(path.strip("/"))
@@ -774,50 +830,14 @@ class RestaurantStudioHandler(SimpleHTTPRequestHandler):
             owner = self.require_owner()
             if not owner:
                 return
-            # One online menu per account, Premium too: updating it is fine, a 2nd new link is refused
-            mine = owner_slugs(owner["id"])
-            keep_slug = str(data.get("slug", "") or "")
-            if keep_slug not in mine and len(mine) >= MENUS_PER_ACCOUNT:
-                name = ((PUBLISHED_BY_SLUG.get(sorted(mine)[0]) or {}).get("brand") or {}).get("name", sorted(mine)[0])
-                self.send_json_response({"success": False, "one_menu": True, "menu": name,
-                                         "error": f"Your account already has its online menu ({name}). One account has one online menu: "
-                                                  "open Your online menus and choose Edit menu to change it."}, status=409)
-                return
-            # Free plan: up to FREE_DISH_LIMIT dishes and a view-only menu. More needs premium (402 = payment required).
-            if not owner_premium(owner):
-                n = dish_count(data)
-                reasons = []
-                if n > FREE_DISH_LIMIT:
-                    reasons.append("dishes")
-                if ((data.get("menu") or {}).get("ordering")) is not False:   # the phone menu treats a missing flag as ordering on
-                    reasons.append("ordering")
-                if reasons:
-                    used = [((PUBLISHED_BY_SLUG.get(s) or {}).get("brand") or {}).get("name", s) for s in sorted(mine)]
-                    self.send_json_response({"success": False, "premium_required": True, "reasons": reasons, "dishes": n, "used": used,
-                                             "limit": FREE_DISH_LIMIT, "error": "Premium plan needed to publish this menu."}, status=402)
-                    return
+            data.pop("design_id", None)      # only Muse's own menus carry this mark: a menu edited here is no longer Muse's to change
             try:
-                with PUBLISH_LOCK:
-                    # Editing a menu they already published: keep its link (and printed QR codes) the same
-                    keep = str(data.pop("slug", "") or "")
-                    wanted = str(data.pop("link", "") or "")
-                    if keep and MENU_OWNER.get(keep) == owner["id"]:
-                        slug = keep
-                    else:
-                        # A new menu gets the link the owner chose (or its name). Never reuse a link that is
-                        # already in use, not even the owner's own other branch, so nothing is overwritten.
-                        slug = slugify(wanted or (data.get("brand") or {}).get("name", ""))
-                        if slug_taken(slug):
-                            self.send_json_response({"success": False, "link_taken": True, "link": slug, "suggestion": suggest_slug(slug),
-                                                     "error": f"The link '{slug}' is already used by another menu."}, status=409)
-                            return
-                    STORE.save_menu(slug, data, owner["id"])
-                    MENU_OWNER[slug] = owner["id"]
-                    PUBLISHED_MENU["data"] = data
-                    PUBLISHED_BY_SLUG[slug] = data
-                self.send_json_response({"success": True, "slug": slug, "url": f"{public_base_url(self)}/{slug}"})
+                status, answer = publish_menu(owner, data)
             except Exception as e:
-                self.send_json_response({"success": False, "error": str(e)}, status=400)
+                status, answer = 400, {"success": False, "error": str(e)}
+            if answer["success"]:
+                answer["url"] = f"{public_base_url(self)}/{answer['slug']}"
+            self.send_json_response(answer, status=status)
             return
 
         if path == "/api/orders":
@@ -1460,7 +1480,8 @@ class RestaurantStudioHandler(SimpleHTTPRequestHandler):
             return
         try:
             self.send_mcp(*muse.handle(raw, self.headers, {"store": STORE, "owner": access["owner"], "scope": access["scope"], "base": base,
-                                                           "claim": claim_made, "left": free_left}))
+                                                           "claim": claim_made, "left": free_left,
+                                                           "online": online_menus, "publish": publish_menu}))
         except oauth.NotAllowed as e:
             self.send_mcp(403, {"error": "insufficient_scope", "error_description": str(e)},
                           WWW_Authenticate=f'Bearer error="insufficient_scope", scope="{" ".join(oauth.SCOPES)}", {where}')

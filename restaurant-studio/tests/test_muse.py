@@ -172,7 +172,7 @@ class MuseTests(unittest.TestCase):
         r = self.send({"jsonrpc": "2.0", "method": "notifications/initialized"})
         self.assertEqual((r.status, r.js), (202, None))
         self.assertEqual(self.old("ping").js, {"jsonrpc": "2.0", "id": 1, "result": {}})
-        self.assertEqual(len(self.old("tools/list", MCP_Protocol_Version="2025-11-25").js["result"]["tools"]), 7)
+        self.assertEqual(len(self.old("tools/list", MCP_Protocol_Version="2025-11-25").js["result"]["tools"]), 8)
         res = self.old("tools/call", {"name": "list_my_designs", "arguments": {}}, MCP_Protocol_Version="2025-06-18").js["result"]
         self.assertEqual(res["structuredContent"]["designs"], [])
         self.assertEqual(self.old("nope").js["error"]["code"], -32601)
@@ -188,7 +188,8 @@ class MuseTests(unittest.TestCase):
         self.assertIn(res["cacheScope"], ("public", "private"))
         by = {t["name"]: t for t in res["tools"]}
         self.assertEqual([n for n, t in by.items() if t["annotations"]["readOnlyHint"]], ["list_my_designs"])
-        self.assertEqual([n for n, t in by.items() if t["annotations"]["destructiveHint"]], ["update_logo", "update_menu_card", "delete_design"])
+        self.assertEqual([n for n, t in by.items() if t["annotations"]["destructiveHint"]], ["update_logo", "update_menu_card", "put_menu_online", "delete_design"])
+        self.assertEqual([n for n, t in by.items() if t["annotations"]["openWorldHint"]], ["put_menu_online"])
 
     def test_new_way_checks_every_request(self):
         def refused(r, status, code):
@@ -394,12 +395,114 @@ class MuseTests(unittest.TestCase):
         i = self.logo()
         _, other = self.connect()
         for name, more in (("update_logo", {"choice": 1}), ("get_design_file", {}), ("list_my_designs", {}), ("delete_design", {}),
-                           ("update_menu_card", {"tagline": "x"}), ("create_menu_card", {"sections": MENU["sections"], "logo_design_id": i})):
+                           ("update_menu_card", {"tagline": "x"}), ("put_menu_online", {}), ("create_menu_card", {"sections": MENU["sections"], "logo_design_id": i})):
             args = {**({} if name == "create_menu_card" else {"design_id": i}), **more}
             res = self.tool(name, token=other, **args)
             self.assertTrue(res["isError"], name)
             self.assertIn("can't find", res["content"][0]["text"])
         self.assertTrue(self.saved(i))
+
+    # ---- the online menu ----
+    def card(self, dishes=None, **args):
+        if dishes:
+            args["sections"] = [{"name": "All", "dishes": [{"name": f"Dish {n}", "price": 10} for n in range(dishes)]}]
+        return self.good("create_menu_card", **{**MENU, "restaurant_name": "Cafe " + uuid.uuid4().hex[:12], **args})["design_id"]
+
+    def live(self):
+        return server.online_menus(self.owner)
+
+    def web(self, method, path, body=None, cookie=None):
+        conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
+        conn.request(method, path, body and json.dumps(body), {"Content-Type": "application/json", **({"Cookie": cookie} if cookie else {})})
+        r = conn.getresponse()
+        raw = r.read()
+        conn.close()
+        return r, json.loads(raw)
+
+    def web_edit(self, slug):
+        """Edit menu on the website: loads the live menu and publishes it again."""
+        r, _ = self.web("POST", "/api/auth/login", {"email": self.owner["email"], "password": "long-enough-1"})
+        data = self.web("GET", "/api/published-menu?slug=" + slug)[1]["data"]
+        self.assertNotIn("design_id", data)
+        r, js = self.web("POST", "/api/publish-menu", {**data, "slug": slug, "design_id": "fake"}, r.getheader("Set-Cookie").split(";")[0])
+        self.assertEqual((r.status, js["slug"]), (200, slug))
+
+    def test_online_menu_journey(self):
+        i = self.good("create_menu_card", **{**MENU, "restaurant_name": "Journey Hotel"}, address="Beach Road")["design_id"]
+        self.assertNotIn("online_url", self.good("list_my_designs")["designs"][0])
+        self.assertEqual(self.live(), {})                                    # making a card puts nothing online
+        out = self.good("put_menu_online", design_id=i)
+        self.assertEqual(out["url"], self.base + "/journey-hotel")
+        self.assertEqual(self.good("list_my_designs")["designs"][0]["online_url"], out["url"])
+        data = self.web("GET", "/api/published-menu?slug=journey-hotel")[1]["data"]
+        menu = data["menu"]
+        self.assertEqual((data["brand"]["name"], menu["ordering"], menu["showVegBadges"], menu["shop"]["address"]), ("Journey Hotel", False, True, "Beach Road"))
+        self.assertEqual(menu["headerSubtext"], "")                          # not the website's sample slogan
+        self.assertEqual([(d["name"], d["price"], d["dietary"]) for s in menu["categories"] for d in s["items"]],
+                         [("Tea", "15", ["Veg"]), ("Coffee", "20", ["Veg"]), ("Beef Curry", "180", ["Non-Veg"])])
+
+        server.PUBLISHED_BY_SLUG["journey-hotel"]["menu"]["categories"][0]["items"][1]["available"] = False      # coffee is sold out today
+        res = self.tool("update_menu_card", design_id=i, change_dishes=[{"name": "Tea", "price": "18"}])
+        self.assertIn("put_menu_online", res["content"][0]["text"])
+        price = lambda: self.live()["journey-hotel"]["menu"]["categories"][0]["items"][0]["price"]
+        self.assertEqual(price(), "15")                                      # not until the owner asks
+        self.assertEqual(self.good("put_menu_online", design_id=i, link="another-link")["url"], out["url"])      # the link never moves
+        self.assertEqual((price(), list(self.live())), ("18", ["journey-hotel"]))
+        self.assertIs(self.live()["journey-hotel"]["menu"]["categories"][0]["items"][1]["available"], False)
+
+        res = self.tool("delete_design", design_id=i)
+        self.assertIn(out["url"], res["content"][0]["text"])
+        self.assertEqual(list(self.live()), ["journey-hotel"])
+
+    def test_never_a_second_online_menu(self):
+        first, second = self.card(), self.card()
+        self.good("put_menu_online", design_id=first)
+        before = json.dumps(self.live())
+        self.bad("put_menu_online", "already has", "website", design_id=second)
+        server.STORE.set_owner_plan(self.owner["id"], "2999-01-01T00:00:00+00:00")                                # Premium too
+        self.bad("put_menu_online", "already has", design_id=second)
+        self.assertEqual(json.dumps(self.live()), before)
+
+    def test_a_menu_edited_on_the_website_is_left_alone(self):
+        i = self.card()
+        self.good("put_menu_online", design_id=i)
+        slug = next(iter(self.live()))
+        self.web_edit(slug)
+        before = json.dumps(self.live())
+        self.bad("put_menu_online", "already has", "website", design_id=i)
+        self.assertEqual(json.dumps(self.live()), before)
+        self.assertNotIn("online_url", self.good("list_my_designs")["designs"][0])
+
+    def test_two_requests_at_once_make_one_menu(self):
+        cards = [self.card() for _ in range(6)]
+        threads = [threading.Thread(target=self.tool, args=("put_menu_online",), kwargs={"design_id": i}) for i in cards]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+        self.assertEqual(len(self.live()), 1)
+
+    def test_online_dish_limit(self):
+        many = self.card(21)
+        said = self.bad("put_menu_online", "20 dishes", "21", design_id=many)
+        self.assertNotIn("premium", said.lower())                            # no selling
+        self.assertEqual(self.live(), {})
+        server.STORE.set_owner_plan(self.owner["id"], "2999-01-01T00:00:00+00:00")
+        self.good("put_menu_online", design_id=many)
+        self.owner, self.token = self.connect()
+        self.good("put_menu_online", design_id=self.card(20))
+
+    def test_online_link(self):
+        link = "taken-" + uuid.uuid4().hex[:8]
+        self.assertTrue(self.good("put_menu_online", design_id=self.card(), link=link.upper())["url"].endswith("/" + link))
+        self.owner, self.token = self.connect()
+        i = self.card(restaurant_name="രാജു ഹോട്ടൽ")
+        self.bad("put_menu_online", "english letters", design_id=i)
+        self.bad("put_menu_online", "english letters", design_id=i, link="രാജു")
+        self.bad("put_menu_online", link + "-2", design_id=i, link=link)
+        self.assertEqual(self.live(), {})
+        self.assertTrue(self.good("put_menu_online", design_id=i, link=link + "-2")["url"].endswith(link + "-2"))
+        self.bad("put_menu_online", "logo, not a menu card", design_id=self.logo())
 
 
 if __name__ == "__main__":

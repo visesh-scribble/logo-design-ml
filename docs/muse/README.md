@@ -1,11 +1,12 @@
 # D Menu on Muse: what is ready, and what the company must do
 
-Everything in this folder is a **draft**. Nothing has been sent to Meta or put online.
+Everything in this folder is a **draft** until the company approves it. Nothing has been sent to Meta.
 
 | File | Who it is for | What it is |
 |---|---|---|
-| [privacy-policy.md](privacy-policy.md) | Everyone who uses D Menu | Says what data we keep. Meta requires a public link to it. |
-| [terms.md](terms.md) | Everyone who uses D Menu | The rules for using D Menu. |
+| [privacy-policy.md](privacy-policy.md) | Everyone who uses D Menu | Exact text of https://dmenus.com/privacy-policy.html, as the team lead asked, plus one line about AI marketplaces (section 5). Its page is `frontend/public/privacy.html`, shown at `/privacy`. |
+| [terms.md](terms.md) | Everyone who uses D Menu | Exact text of https://dmenus.com/terms-and-conditions.html, as the team lead asked. Its page is `frontend/public/terms.html`, shown at `/terms`. |
+| [app-version/](app-version/) | The team lead | Not used. A version written for this app, with the Muse, account deletion and Premium parts the dmenus.com text doesn't have. |
 | [tool-guide.md](tool-guide.md) | Meta's reviewers | What each Muse tool does. |
 | [submission-answers.md](submission-answers.md) | The person who fills in Meta's form | Answers to copy, the data questions, and how to test. |
 
@@ -21,6 +22,8 @@ Words in **[SQUARE BRACKETS]** must be filled in by the company. A lawyer should
 | Who runs the WhatsApp sending service, and how long does it keep phone numbers? | The policy must say so. |
 | Which service will send login codes? | Until then, owners who signed up with only a phone number can't log in on the live site. |
 | Should we add "Forgot password"? | There isn't one today. An owner who forgets the password needs help from support. |
+| Should owners be able to take an online menu offline? | **Today they can't, except by deleting the account.** Muse can put a menu online, so Meta may ask. |
+| Is the changed line about AI marketplaces in the privacy policy fine? | It now also says that Muse can put a menu online. It isn't in the dmenus.com text, so the company should approve it. |
 | Should the website's veg marks and untrue lines be fixed? | Dishes without a tag get a green veg mark. Some designs print "pure ghee" or "safe home delivery". Muse doesn't use those designs. |
 
 ## 2. Find out at platform.muse.ai (after logging in)
@@ -39,7 +42,7 @@ Words in **[SQUARE BRACKETS]** must be filled in by the company. A lawyer should
 - [ ] Make sure `DEMO_LOGIN` and `DEMO_PREMIUM` are **not** set
 - [ ] Run the app once against a **test** MongoDB. So far only a stand-in has been used
 - [ ] Make the reviewers' account: `python make_test_account.py reviewer@... --yes`, in the `restaurant-studio` folder
-- [ ] Try all 7 tools in the real Muse
+- [ ] Try all 8 tools in the real Muse
 
 ## 4. Send it to Meta
 
@@ -47,4 +50,4 @@ Words in **[SQUARE BRACKETS]** must be filled in by the company. A lawyer should
 - [ ] The form, with the answers from [submission-answers.md](submission-answers.md)
 - [ ] After approval we may write "works with Muse" in plain text. We may not use Muse's or Meta's logo, or say they recommend us
 
-**Later versions** (online menu, QR code, orders, WhatsApp): each new tool needs Meta's approval again.
+**Later versions** (QR code, orders, WhatsApp): each new tool needs Meta's approval again.
