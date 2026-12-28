@@ -26,7 +26,7 @@ Orders placed through a Dmenus-powered menu are a contract between you and the r
 
 ## 6. Fees and subscriptions
 
-Partner fees and subscription plans are described on our [Pricing](https://dmenus.com/pricing.html) page or in your agreement with us. Fees may change with reasonable prior notice. Unless stated otherwise, all prices are in Indian Rupees (INR) and may be subject to applicable taxes.
+Partner fees and subscription plans are shown in the D Menu app or in your agreement with us. Fees may change with reasonable prior notice. Unless stated otherwise, all prices are in Indian Rupees (INR) and may be subject to applicable taxes.
 
 ## 7. Intellectual property
 
