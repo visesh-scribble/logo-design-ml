@@ -4,8 +4,8 @@ Everything in this folder is a **draft** until the company approves it. Nothing 
 
 | File | Who it is for | What it is |
 |---|---|---|
-| [privacy-policy.md](privacy-policy.md) | Everyone who uses D Menu | Exact text of https://dmenus.com/privacy-policy.html, as the team lead asked, plus one line about AI marketplaces (section 5). Its page is `frontend/public/privacy.html`, shown at `/privacy`. |
-| [terms.md](terms.md) | Everyone who uses D Menu | Text of https://dmenus.com/terms-and-conditions.html, as the team lead asked, except section 6: it points to this app instead of the dmenus.com Pricing page, which is a separate project. Its page is `frontend/public/terms.html`, shown at `/terms`. |
+| [privacy-policy.md](privacy-policy.md) | Everyone who uses D Menu | Based on https://dmenus.com/privacy-policy.html, as the team lead asked, with changes for this app: accounts, orders and Premium payments (section 2), cookies (4), AI marketplaces (5), how long data is kept (6) and deleting an account (7). Its page is `frontend/public/privacy.html`, shown at `/privacy`. |
+| [terms.md](terms.md) | Everyone who uses D Menu | Text of https://dmenus.com/terms-and-conditions.html, as the team lead asked, except sections 5 and 6: section 5 says its refund line is about food orders, and section 6 points to this app instead of the dmenus.com Pricing page (a separate project) and has the Premium price and refund rule. Its page is `frontend/public/terms.html`, shown at `/terms`. |
 | [app-version/](app-version/) | The team lead | Not used. A version written for this app, with the Muse, account deletion and Premium parts the dmenus.com text doesn't have. |
 | [tool-guide.md](tool-guide.md) | Meta's reviewers | What each Muse tool does. |
 | [submission-answers.md](submission-answers.md) | The person who fills in Meta's form | Answers to copy, the data questions, and how to test. |

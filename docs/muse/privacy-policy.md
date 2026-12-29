@@ -2,7 +2,7 @@
 
 *Your privacy matters to us*
 
-Last updated: 24 December 2026
+Last updated: 29 December 2026
 
 ## 1. Introduction
 
@@ -15,7 +15,10 @@ Depending on how you interact with us, we may collect:
 - **Contact details** – your name, phone number and email address when you submit our Reach Us form or contact us.
 - **Partner and business details** – restaurant or business name, location, menu content and other information you share when you apply to become a partner.
 - **Order and payment information** – details of orders placed through Dmenus-powered menus. Card and payment details are handled by our payment partners and are not stored on our servers.
-- **Usage and device data** – IP address, browser type, device information and pages visited, collected through cookies and similar technologies.
+- **Premium payments** – when you buy Premium, we share your login email or phone number with Razorpay, which handles your card, UPI or bank details. We keep the order and payment numbers, amount, date and your plan, but not your card, UPI or bank details.
+- **Account and design details** – your login email or phone number, a protected (hashed) form of your password, and the logos, menus and photos you save.
+- **Customer order details** – table number, dishes ordered, and any name or note the customer chooses to add.
+- **Usage and device data** – IP address, browser type, device information and pages visited, collected when you use our website.
 
 ## 3. How we use your information
 
@@ -25,9 +28,9 @@ Depending on how you interact with us, we may collect:
 - To send service updates and, where you have agreed, offers and news.
 - To keep our website secure and to meet our legal obligations.
 
-## 4. Cookies and analytics
+## 4. Cookies and your device
 
-We use cookies to remember your preferences, understand how our website is used and improve its performance. You can disable cookies in your browser settings, but some features of the website may not work as expected.
+We use one login cookie to keep you logged in for up to 30 days, or until you log out. Your browser also keeps your unfinished work and settings on your own device. If you block cookies, you will not be able to log in.
 
 ## 5. Sharing of information
 
@@ -42,9 +45,13 @@ We do not sell your personal data. We may share it only with:
 
 We keep your information only for as long as needed for the purposes in this policy or as required by law. We use reasonable technical and organisational measures to protect your data, but no method of transmission or storage is completely secure.
 
+We keep your account, designs and menus until you delete them or your account. Customers' orders are kept until the restaurant deletes its account. Payment records may be kept longer where the law requires it.
+
 ## 7. Your rights and choices
 
 You may request access to, correction of, or deletion of your personal data, and you may withdraw your consent or opt out of marketing messages at any time. To do so, please contact us using the details below.
+
+You can delete your account in D Menu: open the account button, then Privacy, then Delete my account. This deletes your account, online menus, orders and saved designs for good. You can disconnect Muse in the same place. Designs made through Muse stay in your account until you delete them.
 
 ## 8. Children's privacy
 

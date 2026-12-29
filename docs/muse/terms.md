@@ -2,7 +2,7 @@
 
 *Terms & Conditions of use*
 
-Last updated: 24 December 2026
+Last updated: 29 December 2026
 
 ## 1. Acceptance of terms
 
@@ -22,11 +22,13 @@ Restaurants that join Dmenus as partners must provide accurate business and menu
 
 ## 5. Orders and payments
 
-Orders placed through a Dmenus-powered menu are a contract between you and the restaurant. Payments are processed by third-party payment providers, and their terms also apply. Refunds and cancellations are subject to the restaurant's own policy and applicable law.
+Orders placed through a Dmenus-powered menu are a contract between you and the restaurant. Payments are processed by third-party payment providers, and their terms also apply. Refunds and cancellations of these orders are subject to the restaurant's own policy and applicable law.
 
-## 6. Fees and subscriptions
+## 6. Fees, Premium and refunds
 
 Partner fees and subscription plans are shown in the D Menu app or in your agreement with us. Fees may change with reasonable prior notice. Unless stated otherwise, all prices are in Indian Rupees (INR) and may be subject to applicable taxes.
+
+Premium costs ₹100 for 30 days. It is a single payment through Razorpay and does not renew by itself. Once Premium is active, the payment is not refunded, except where the law requires it. If you were charged twice, or paid but did not get Premium, contact us and we will correct it or refund you.
 
 ## 7. Intellectual property
 
