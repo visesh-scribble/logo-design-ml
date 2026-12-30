@@ -37,7 +37,7 @@ PUBLISHED_MENU = {"data": None}
 PUBLISHED_BY_SLUG = {}
 # App pages, folders and routes a menu link must never take over
 RESERVED_PAGES = {"index", "m", "orders", "api", "assets", "icons", "wa-media", "offline", "render", "design-file", "oauth", "mcp",
-                  "privacy", "terms"}
+                  "privacy", "terms", "muse-guide"}
 
 
 def slugify(name):
@@ -646,8 +646,8 @@ class RestaurantStudioHandler(SimpleHTTPRequestHandler):
             self.wfile.write(content)
             return
 
-        # /privacy and /terms -> public/privacy.html and public/terms.html
-        if path.rstrip("/") in ("/privacy", "/terms"):
+        # /privacy, /terms and /muse-guide -> public/privacy.html, terms.html and muse-guide.html
+        if path.rstrip("/") in ("/privacy", "/terms", "/muse-guide"):
             self.path = path.rstrip("/") + ".html"
             return super().do_GET()
 

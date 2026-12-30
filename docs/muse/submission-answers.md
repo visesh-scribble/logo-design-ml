@@ -57,7 +57,7 @@
 | Key lifetime | Access 1 hour. Renewal 30 days after last use |
 | Environment | [PRODUCTION / TEST] |
 
-Tools: see [tool-guide.md](tool-guide.md).
+Tools: see [tool-guide.md](tool-guide.md). Link for the form: https://cafe.dmenus.com/muse-guide.html
 
 ## Data processing questions
 

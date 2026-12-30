@@ -91,7 +91,8 @@ class LiveServerTests(unittest.TestCase):
 
     def test_privacy_and_terms_pages_open_and_cannot_be_taken_by_a_menu(self):
         for path, title in (("/privacy", "Privacy Policy"), ("/terms", "Terms &amp; Conditions"),
-                            ("/privacy/", "Privacy Policy"), ("/terms.html", "Terms &amp; Conditions")):
+                            ("/privacy/", "Privacy Policy"), ("/terms.html", "Terms &amp; Conditions"),
+                            ("/muse-guide", "D Menu tools for Muse"), ("/muse-guide.html", "D Menu tools for Muse")):
             conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
             conn.request("GET", path)
             r = conn.getresponse()
@@ -101,6 +102,7 @@ class LiveServerTests(unittest.TestCase):
             self.assertIn(f"<h1>{title}</h1>", page)
         self.assertEqual(server.slugify("Privacy"), "privacy-menu")
         self.assertEqual(server.slugify("Terms"), "terms-menu")
+        self.assertEqual(server.slugify("Muse Guide"), "muse-guide-menu")
 
     def test_huge_request_is_refused_without_reading_it(self):
         status, data = self.post("/api/orders", b"{}", {"Content-Length": "999999999"})

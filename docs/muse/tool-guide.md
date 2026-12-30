@@ -1,7 +1,5 @@
 # D Menu tools for Muse
 
-> DRAFT for Meta's reviewers. Company details are in [submission-answers.md](submission-answers.md).
-
 D Menu has 8 tools. They make logos, printable menu cards and an online menu page, and save them in the owner's D Menu account. They work only with that owner's own designs.
 
 | Tool | Class | Permission | What it does |
@@ -235,3 +233,9 @@ Mistakes that can be put right come back as a normal tool result with `isError: 
 **Limits:** 40 requests a minute per owner, 200 dishes and 40 sections per card, 100 saved designs per account.
 
 **Trying again:** repeating `list_my_designs`, `put_menu_online`, `get_design_file` or `delete_design` is safe. `get_design_file` makes a new link but doesn't use another free one. Repeating a create tool makes a second design, so check `list_my_designs` first.
+
+## Support
+
+Email: [info@scribbleandconnect.com](mailto:info@scribbleandconnect.com)
+
+Phone: +91 8086 288 889

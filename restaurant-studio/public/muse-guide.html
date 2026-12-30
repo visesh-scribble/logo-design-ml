@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>D Menu tools for Muse | D Menu</title>
+<link rel="icon" href="/icons/icon-192.png" type="image/png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;700&display=swap">
+<link rel="stylesheet" href="/legal.css">
+<style>
+h3{margin:2rem 0 .4rem;font-size:1.05rem}
+ol{margin:.6rem 0;padding-left:1.4rem}
+code{font:.88em ui-monospace,Consolas,monospace;background:#f3f4f7;padding:.1em .3em;border-radius:4px;overflow-wrap:anywhere}
+.scroll{overflow-x:auto;margin:.8rem 0}
+.scroll:focus-visible{outline:3px solid #1B2340}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:.92rem;line-height:1.5}
+th,td{text-align:left;vertical-align:top;padding:.5rem .6rem;border-bottom:1px solid #e3e5ea}
+td code{overflow-wrap:normal}
+</style>
+</head>
+<body>
+<!-- Same text as docs/muse/tool-guide.md: change both together -->
+<header><div><a href="/">← Back to D Menu</a></div></header>
+<main>
+  <h1>D Menu tools for Muse</h1>
+  <p>D Menu has 8 tools. They make logos, printable menu cards and an online menu page, and save them in the owner's D Menu account. They work only with that owner's own designs.</p>
+  <div class="scroll" tabindex="0"><table>
+  <tr><th scope="col">Tool</th><th scope="col">Class</th><th scope="col">Permission</th><th scope="col">What it does</th></tr>
+  <tr><td><a href="#create_logo_options"><code>create_logo_options</code></a></td><td>Write</td><td><code>designs.write</code></td><td>Make logo choices</td></tr>
+  <tr><td><a href="#update_logo"><code>update_logo</code></a></td><td>Write</td><td><code>designs.write</code></td><td>Choose or change a logo</td></tr>
+  <tr><td><a href="#create_menu_card"><code>create_menu_card</code></a></td><td>Write</td><td><code>designs.write</code></td><td>Make a menu card</td></tr>
+  <tr><td><a href="#update_menu_card"><code>update_menu_card</code></a></td><td>Write</td><td><code>designs.write</code></td><td>Change a menu card</td></tr>
+  <tr><td><a href="#put_menu_online"><code>put_menu_online</code></a></td><td>Write</td><td><code>designs.write</code></td><td>Put a menu card online, or update that page</td></tr>
+  <tr><td><a href="#get_design_file"><code>get_design_file</code></a></td><td>Write</td><td><code>designs.write</code></td><td>Get the finished file</td></tr>
+  <tr><td><a href="#list_my_designs"><code>list_my_designs</code></a></td><td>Read</td><td><code>designs.read</code></td><td>See saved designs</td></tr>
+  <tr><td><a href="#delete_design"><code>delete_design</code></a></td><td>Sensitive write</td><td><code>designs.write</code></td><td>Delete a design</td></tr>
+  </table></div>
+  <p><strong>Why these classes:</strong> <code>delete_design</code> can't be undone, so we class it as a sensitive write. <code>get_design_file</code> is a write because it makes a shareable link and can use up part of the free plan. The two update tools and <code>put_menu_online</code> replace saved details, so they carry <code>destructiveHint: true</code>, but the owner can change the details back. <code>put_menu_online</code> makes a public web page on D Menu, so it also carries <code>openWorldHint: true</code>. No tool buys anything, or sends messages to anyone.</p>
+  <h2>Setup</h2>
+  <ol>
+  <li>The owner connects D Menu in Muse and logs in with email and password, or makes a free account.</li>
+  <li>They choose "Make and change designs, and put your menu online" or "View only", and press Allow.</li>
+  <li>They can disconnect at any time in D Menu: account button, then Privacy.</li>
+  </ol>
+  <h2>Rules the tools follow</h2>
+  <ul>
+  <li><strong>Nothing is made up.</strong> If the owner didn't give a year, slogan, address or price, it is left out, and the answer says which dishes have no price.</li>
+  <li><strong>Veg marks</strong> appear only when every dish is marked veg or non-veg.</li>
+  <li><strong>Nothing is half done.</strong> If one part of a request is wrong, or drawing fails, nothing is saved.</li>
+  <li><strong>One online menu.</strong> An account has one online menu. Muse never makes a second one, and never changes one that was made or edited on the D Menu website.</li>
+  <li><strong>No selling.</strong> At the free limit, the tool only says that the free plan is used up.</li>
+  </ul>
+  <h2>The tools</h2>
+  <h3 id="create_logo_options">create_logo_options</h3>
+  <p>Makes a new restaurant logo and returns one picture with 4 numbered choices. The logo is saved in the owner's D Menu account. Free.</p>
+  <ul>
+  <li><strong>Class:</strong> Write</li>
+  <li><strong>Side effects:</strong> Saves a new design in the owner's account.</li>
+  <li><strong>Returns:</strong> One picture with 4 numbered choices, and the <code>design_id</code>.</li>
+  <li><strong>Annotations:</strong> <code>readOnlyHint: false</code>, <code>destructiveHint: false</code>, <code>idempotentHint: false</code>, <code>openWorldHint: false</code></li>
+  </ul>
+  <div class="scroll" tabindex="0"><table>
+  <tr><th scope="col">Input</th><th scope="col">Needed</th><th scope="col">Type</th><th scope="col">Meaning</th></tr>
+  <tr><td><code>restaurant_name</code></td><td>yes</td><td>text, up to 80</td><td>The restaurant's name, spelled as the owner wrote it.</td></tr>
+  <tr><td><code>tagline</code></td><td>no</td><td>text, up to 100</td><td>The owner's own slogan. Leave out if there is none; empty text removes it.</td></tr>
+  <tr><td><code>year</code></td><td>no</td><td>whole number, 0 to 2999</td><td>Year the restaurant opened, only if the owner said it. 0 removes it.</td></tr>
+  <tr><td><code>symbol</code></td><td>no</td><td>one of: <code>chefhat</code>, <code>leaf</code>, <code>cutlery</code>, <code>cloche</code>, <code>flame</code>, <code>ramen</code>, <code>burger</code>, <code>wheat</code>, <code>coffee</code>, <code>pizza</code></td><td>Picture used in the logo.</td></tr>
+  <tr><td><code>main_colour</code></td><td>no</td><td>colour, <code>#rrggbb</code></td><td>Main colour. As #rrggbb: turn a colour name into its code first.</td></tr>
+  <tr><td><code>background_colour</code></td><td>no</td><td>colour, <code>#rrggbb</code></td><td>Background colour. As #rrggbb: turn a colour name into its code first.</td></tr>
+  <tr><td><code>text_colour</code></td><td>no</td><td>colour, <code>#rrggbb</code></td><td>Text colour. As #rrggbb: turn a colour name into its code first.</td></tr>
+  </table></div>
+  <p>Example: <code>{"restaurant_name": "Raju's Hotel", "main_colour": "#15803d", "symbol": "leaf"}</code></p>
+  <h3 id="update_logo">update_logo</h3>
+  <p>Picks one of the 4 numbered choices, or changes the style, colours, symbol or text of a saved logo, and returns the new picture. Free.</p>
+  <ul>
+  <li><strong>Class:</strong> Write</li>
+  <li><strong>Side effects:</strong> Replaces the saved logo settings. The older look isn't kept.</li>
+  <li><strong>Returns:</strong> The new picture.</li>
+  <li><strong>Annotations:</strong> <code>readOnlyHint: false</code>, <code>destructiveHint: true</code>, <code>idempotentHint: false</code>, <code>openWorldHint: false</code></li>
+  </ul>
+  <div class="scroll" tabindex="0"><table>
+  <tr><th scope="col">Input</th><th scope="col">Needed</th><th scope="col">Type</th><th scope="col">Meaning</th></tr>
+  <tr><td><code>design_id</code></td><td>yes</td><td>text, up to 64</td><td>The design_id from an earlier answer.</td></tr>
+  <tr><td><code>choice</code></td><td>no</td><td>whole number, 1 to 4</td><td>The number the owner chose.</td></tr>
+  <tr><td><code>more_choices</code></td><td>no</td><td>true or false</td><td>true shows 4 new choices.</td></tr>
+  <tr><td><code>style</code></td><td>no</td><td>one of: <code>symbol</code>, <code>initials</code>, <code>lettering</code>, <code>symbol_and_name</code>, <code>emblem</code>, <code>abstract</code>, <code>mascot</code></td><td>Switch straight to this kind of logo.</td></tr>
+  <tr><td><code>restaurant_name</code></td><td>no</td><td>text, up to 80</td><td>The restaurant's name, spelled as the owner wrote it.</td></tr>
+  <tr><td><code>tagline</code></td><td>no</td><td>text, up to 100</td><td>The owner's own slogan. Leave out if there is none; empty text removes it.</td></tr>
+  <tr><td><code>year</code></td><td>no</td><td>whole number, 0 to 2999</td><td>Year the restaurant opened, only if the owner said it. 0 removes it.</td></tr>
+  <tr><td><code>symbol</code></td><td>no</td><td>one of: <code>chefhat</code>, <code>leaf</code>, <code>cutlery</code>, <code>cloche</code>, <code>flame</code>, <code>ramen</code>, <code>burger</code>, <code>wheat</code>, <code>coffee</code>, <code>pizza</code></td><td>Picture used in the logo.</td></tr>
+  <tr><td><code>main_colour</code></td><td>no</td><td>colour, <code>#rrggbb</code></td><td>Main colour. As #rrggbb: turn a colour name into its code first.</td></tr>
+  <tr><td><code>background_colour</code></td><td>no</td><td>colour, <code>#rrggbb</code></td><td>Background colour. As #rrggbb: turn a colour name into its code first.</td></tr>
+  <tr><td><code>text_colour</code></td><td>no</td><td>colour, <code>#rrggbb</code></td><td>Text colour. As #rrggbb: turn a colour name into its code first.</td></tr>
+  </table></div>
+  <p>Example: <code>{"design_id": "...", "choice": 2, "main_colour": "#dc2626"}</code></p>
+  <h3 id="create_menu_card">create_menu_card</h3>
+  <p>Makes a printable menu card from the owner's dishes and returns a picture of it. It is saved in the owner's D Menu account. Free. Needs restaurant_name or logo_design_id.</p>
+  <ul>
+  <li><strong>Class:</strong> Write</li>
+  <li><strong>Side effects:</strong> Saves a new design in the owner's account.</li>
+  <li><strong>Returns:</strong> A picture of the card, the <code>design_id</code>, and a note about dishes without a price or veg tag.</li>
+  <li><strong>Annotations:</strong> <code>readOnlyHint: false</code>, <code>destructiveHint: false</code>, <code>idempotentHint: false</code>, <code>openWorldHint: false</code></li>
+  </ul>
+  <div class="scroll" tabindex="0"><table>
+  <tr><th scope="col">Input</th><th scope="col">Needed</th><th scope="col">Type</th><th scope="col">Meaning</th></tr>
+  <tr><td><code>restaurant_name</code></td><td>no</td><td>text, up to 80</td><td>The restaurant's name, spelled as the owner wrote it.</td></tr>
+  <tr><td><code>sections</code></td><td>yes</td><td>list, up to 40</td><td>The menu, in the owner's order.</td></tr>
+  <tr><td><code>sections</code> &gt; <code>name</code></td><td>yes</td><td>text, up to 80</td><td>Section name, such as Drinks.</td></tr>
+  <tr><td><code>sections</code> &gt; <code>dishes</code></td><td>yes</td><td>list, up to 200</td><td>The dishes in this section.</td></tr>
+  <tr><td><code>sections</code> &gt; <code>dishes</code> &gt; <code>name</code></td><td>yes</td><td>text, up to 120</td><td>Dish name.</td></tr>
+  <tr><td><code>sections</code> &gt; <code>dishes</code> &gt; <code>price</code></td><td>no</td><td>text, up to 20</td><td>Only the number, such as 120, or 80/150 for half and full. Leave out when the owner didn't say it.</td></tr>
+  <tr><td><code>sections</code> &gt; <code>dishes</code> &gt; <code>description</code></td><td>no</td><td>text, up to 300</td><td>Short description, only if the owner gave one.</td></tr>
+  <tr><td><code>sections</code> &gt; <code>dishes</code> &gt; <code>diet</code></td><td>no</td><td>one of: <code>veg</code>, <code>non_veg</code></td><td>Only if the owner said it or it is certain. Never guess.</td></tr>
+  <tr><td><code>design</code></td><td>no</td><td>one of: <code>noir_gold</code>, <code>chalkboard</code>, <code>tv_display</code>, <code>minimal_bistro</code></td><td>How the card looks: noir_gold (black and gold), chalkboard, tv_display (for a screen), minimal_bistro (light and simple).</td></tr>
+  <tr><td><code>tagline</code></td><td>no</td><td>text, up to 100</td><td>The owner's own slogan. Leave out if there is none; empty text removes it.</td></tr>
+  <tr><td><code>address</code></td><td>no</td><td>text, up to 200</td><td>Address, only if the owner gave it. Empty text removes it.</td></tr>
+  <tr><td><code>phone</code></td><td>no</td><td>text, up to 40</td><td>Phone number, only if the owner gave it. Empty text removes it.</td></tr>
+  <tr><td><code>opening_hours</code></td><td>no</td><td>text, up to 80</td><td>Opening hours, only if the owner gave them. Empty text removes them.</td></tr>
+  <tr><td><code>currency</code></td><td>no</td><td>text, up to 4</td><td>Currency sign in front of prices. ₹ if not given.</td></tr>
+  <tr><td><code>logo_design_id</code></td><td>no</td><td>text, up to 64</td><td>design_id of a finished D Menu logo to print on the card. Its name and colours are used too.</td></tr>
+  </table></div>
+  <p>Example: <code>{"restaurant_name": "Raju's Hotel", "design": "noir_gold", "sections": [{"name": "Drinks", "dishes": [{"name": "Tea", "price": "15", "diet": "veg"}]}]}</code></p>
+  <h3 id="update_menu_card">update_menu_card</h3>
+  <p>Adds, changes or removes dishes on a saved menu card, or changes its design or details, and returns the new picture. Anything not mentioned stays. Free.</p>
+  <ul>
+  <li><strong>Class:</strong> Write</li>
+  <li><strong>Side effects:</strong> Replaces the saved card. Removed dishes aren't kept.</li>
+  <li><strong>Returns:</strong> The new picture.</li>
+  <li><strong>Annotations:</strong> <code>readOnlyHint: false</code>, <code>destructiveHint: true</code>, <code>idempotentHint: false</code>, <code>openWorldHint: false</code></li>
+  </ul>
+  <div class="scroll" tabindex="0"><table>
+  <tr><th scope="col">Input</th><th scope="col">Needed</th><th scope="col">Type</th><th scope="col">Meaning</th></tr>
+  <tr><td><code>design_id</code></td><td>yes</td><td>text, up to 64</td><td>The design_id from an earlier answer.</td></tr>
+  <tr><td><code>add_dishes</code></td><td>no</td><td>list, up to 200</td><td>New dishes. A new section is made if it doesn't exist yet.</td></tr>
+  <tr><td><code>add_dishes</code> &gt; <code>section</code></td><td>yes</td><td>text, up to 80</td><td>Section to add it to.</td></tr>
+  <tr><td><code>add_dishes</code> &gt; <code>name</code></td><td>yes</td><td>text, up to 120</td><td>Dish name.</td></tr>
+  <tr><td><code>add_dishes</code> &gt; <code>price</code></td><td>no</td><td>text, up to 20</td><td>Only the number, such as 120, or 80/150 for half and full. Leave out when the owner didn't say it.</td></tr>
+  <tr><td><code>add_dishes</code> &gt; <code>description</code></td><td>no</td><td>text, up to 300</td><td>Short description, only if the owner gave one.</td></tr>
+  <tr><td><code>add_dishes</code> &gt; <code>diet</code></td><td>no</td><td>one of: <code>veg</code>, <code>non_veg</code></td><td>Only if the owner said it or it is certain. Never guess.</td></tr>
+  <tr><td><code>change_dishes</code></td><td>no</td><td>list, up to 200</td><td>Dishes to change. Only the given details change.</td></tr>
+  <tr><td><code>change_dishes</code> &gt; <code>name</code></td><td>yes</td><td>text, up to 120</td><td>Present name of the dish.</td></tr>
+  <tr><td><code>change_dishes</code> &gt; <code>section</code></td><td>no</td><td>text, up to 80</td><td>The section the dish is in. Needed when the same dish is in more than one.</td></tr>
+  <tr><td><code>change_dishes</code> &gt; <code>new_name</code></td><td>no</td><td>text, up to 120</td><td>New name.</td></tr>
+  <tr><td><code>change_dishes</code> &gt; <code>new_section</code></td><td>no</td><td>text, up to 80</td><td>Section to move it to.</td></tr>
+  <tr><td><code>change_dishes</code> &gt; <code>price</code></td><td>no</td><td>text, up to 20</td><td>Only the number, such as 120, or 80/150 for half and full. Leave out when the owner didn't say it.</td></tr>
+  <tr><td><code>change_dishes</code> &gt; <code>description</code></td><td>no</td><td>text, up to 300</td><td>Short description, only if the owner gave one.</td></tr>
+  <tr><td><code>change_dishes</code> &gt; <code>diet</code></td><td>no</td><td>one of: <code>veg</code>, <code>non_veg</code></td><td>Only if the owner said it or it is certain. Never guess.</td></tr>
+  <tr><td><code>remove_dishes</code></td><td>no</td><td>list, up to 200</td><td>Dishes to take off the card.</td></tr>
+  <tr><td><code>remove_dishes</code> &gt; <code>name</code></td><td>yes</td><td>text, up to 120</td><td>Dish name.</td></tr>
+  <tr><td><code>remove_dishes</code> &gt; <code>section</code></td><td>no</td><td>text, up to 80</td><td>The section the dish is in. Needed when the same dish is in more than one.</td></tr>
+  <tr><td><code>restaurant_name</code></td><td>no</td><td>text, up to 80</td><td>The restaurant's name, spelled as the owner wrote it.</td></tr>
+  <tr><td><code>design</code></td><td>no</td><td>one of: <code>noir_gold</code>, <code>chalkboard</code>, <code>tv_display</code>, <code>minimal_bistro</code></td><td>How the card looks: noir_gold (black and gold), chalkboard, tv_display (for a screen), minimal_bistro (light and simple).</td></tr>
+  <tr><td><code>tagline</code></td><td>no</td><td>text, up to 100</td><td>The owner's own slogan. Leave out if there is none; empty text removes it.</td></tr>
+  <tr><td><code>address</code></td><td>no</td><td>text, up to 200</td><td>Address, only if the owner gave it. Empty text removes it.</td></tr>
+  <tr><td><code>phone</code></td><td>no</td><td>text, up to 40</td><td>Phone number, only if the owner gave it. Empty text removes it.</td></tr>
+  <tr><td><code>opening_hours</code></td><td>no</td><td>text, up to 80</td><td>Opening hours, only if the owner gave them. Empty text removes them.</td></tr>
+  <tr><td><code>currency</code></td><td>no</td><td>text, up to 4</td><td>Currency sign in front of prices. ₹ if not given.</td></tr>
+  <tr><td><code>logo_design_id</code></td><td>no</td><td>text, up to 64</td><td>design_id of a finished D Menu logo to print on the card. Its name and colours are used too.</td></tr>
+  </table></div>
+  <p>Example: <code>{"design_id": "...", "change_dishes": [{"name": "Tea", "price": "18"}], "remove_dishes": [{"name": "Coffee"}]}</code></p>
+  <h3 id="put_menu_online">put_menu_online</h3>
+  <p>Puts a saved menu card online as a public web page for phones and returns its link, or updates that page after the card has changed. Anyone can open the page; customers can read the menu but not order. An account has one online menu, with up to 20 dishes on the free plan. Use it only when the owner asks for it.</p>
+  <ul>
+  <li><strong>Class:</strong> Write</li>
+  <li><strong>Side effects:</strong> Makes or replaces a public web page with the restaurant's name, slogan, dishes and prices, and the address, phone number and opening hours if they are on the card. Changing the card later doesn't change the page until this tool is used again.</li>
+  <li><strong>Returns:</strong> The page's link (<code>url</code>). It stays the same when the menu is updated.</li>
+  <li><strong>Annotations:</strong> <code>readOnlyHint: false</code>, <code>destructiveHint: true</code>, <code>idempotentHint: true</code>, <code>openWorldHint: true</code></li>
+  </ul>
+  <div class="scroll" tabindex="0"><table>
+  <tr><th scope="col">Input</th><th scope="col">Needed</th><th scope="col">Type</th><th scope="col">Meaning</th></tr>
+  <tr><td><code>design_id</code></td><td>yes</td><td>text, up to 64</td><td>The design_id from an earlier answer.</td></tr>
+  <tr><td><code>link</code></td><td>no</td><td>text, up to 60</td><td>Last part of the link, such as rajus-hotel, only if the owner chose one. Made from the restaurant's name if not given. The link of a menu that is already online never changes.</td></tr>
+  </table></div>
+  <p>Example: <code>{"design_id": "..."}</code></p>
+  <h3 id="get_design_file">get_design_file</h3>
+  <p>Gives a private link, valid for 1 hour, to the finished logo or menu card as PNG, JPG or PDF. On the free plan each new design uses one of 3 free logos or 3 free menu cards; the same design again is free. Use it only when the owner wants the file.</p>
+  <ul>
+  <li><strong>Class:</strong> Write</li>
+  <li><strong>Side effects:</strong> Makes a temporary file. Anyone who has the link can open it for 1 hour. On the free plan, a design's first file uses one of 3 free logos or 3 free menu cards.</li>
+  <li><strong>Returns:</strong> A link (<code>url</code>) that works for 1 hour, and how many free ones are left.</li>
+  <li><strong>Annotations:</strong> <code>readOnlyHint: false</code>, <code>destructiveHint: false</code>, <code>idempotentHint: false</code>, <code>openWorldHint: false</code></li>
+  </ul>
+  <div class="scroll" tabindex="0"><table>
+  <tr><th scope="col">Input</th><th scope="col">Needed</th><th scope="col">Type</th><th scope="col">Meaning</th></tr>
+  <tr><td><code>design_id</code></td><td>yes</td><td>text, up to 64</td><td>The design_id from an earlier answer.</td></tr>
+  <tr><td><code>format</code></td><td>no</td><td>one of: <code>png</code>, <code>jpg</code>, <code>pdf</code></td><td>png if not given. pdf is best for printing.</td></tr>
+  </table></div>
+  <p>Example: <code>{"design_id": "...", "format": "pdf"}</code></p>
+  <h3 id="list_my_designs">list_my_designs</h3>
+  <p>Lists the owner's saved logos and menu cards. With a design_id it shows that design's picture and all its details. online_url is the link of a card that is online.</p>
+  <ul>
+  <li><strong>Class:</strong> Read</li>
+  <li><strong>Side effects:</strong> None.</li>
+  <li><strong>Returns:</strong> The saved designs, newest change first. With a <code>design_id</code>: its picture and all details.</li>
+  <li><strong>Annotations:</strong> <code>readOnlyHint: true</code>, <code>destructiveHint: false</code>, <code>idempotentHint: true</code>, <code>openWorldHint: false</code></li>
+  </ul>
+  <div class="scroll" tabindex="0"><table>
+  <tr><th scope="col">Input</th><th scope="col">Needed</th><th scope="col">Type</th><th scope="col">Meaning</th></tr>
+  <tr><td><code>design_id</code></td><td>no</td><td>text, up to 64</td><td>The design_id from an earlier answer.</td></tr>
+  </table></div>
+  <p>Example: <code>{}</code></p>
+  <h3 id="delete_design">delete_design</h3>
+  <p>Deletes a saved logo or menu card and its download links for good. Ask the owner first. An online menu made from the card stays online. It does not give back a free download.</p>
+  <ul>
+  <li><strong>Class:</strong> Sensitive write</li>
+  <li><strong>Side effects:</strong> Deletes the design and its links for good. A used free download isn't given back.</li>
+  <li><strong>Returns:</strong> Confirmation that it is deleted.</li>
+  <li><strong>Annotations:</strong> <code>readOnlyHint: false</code>, <code>destructiveHint: true</code>, <code>idempotentHint: true</code>, <code>openWorldHint: false</code></li>
+  </ul>
+  <div class="scroll" tabindex="0"><table>
+  <tr><th scope="col">Input</th><th scope="col">Needed</th><th scope="col">Type</th><th scope="col">Meaning</th></tr>
+  <tr><td><code>design_id</code></td><td>yes</td><td>text, up to 64</td><td>The design_id from an earlier answer.</td></tr>
+  </table></div>
+  <p>Example: <code>{"design_id": "..."}</code></p>
+  <h2>Errors</h2>
+  <p>Mistakes that can be put right come back as a normal tool result with <code>isError: true</code> and a plain sentence, for example:</p>
+  <div class="scroll" tabindex="0"><table>
+  <tr><th scope="col">Situation</th><th scope="col">Message</th></tr>
+  <tr><td>Unknown design, or another owner's</td><td>I can't find that design. Use list_my_designs to see the saved ones.</td></tr>
+  <tr><td>Logo not chosen yet</td><td>The owner must choose one of the 4 numbered choices first. Use update_logo with their choice.</td></tr>
+  <tr><td>Dish name not found</td><td>There is no dish called Beef Cury. Did you mean: Beef Curry?</td></tr>
+  <tr><td>Free plan used up</td><td>The free plan includes 3 logos. They have all been used, so this new one can't be downloaded. ...</td></tr>
+  <tr><td>Account already has another online menu</td><td>This account already has its online menu (Raju's Hotel), and an account can have only one. ...</td></tr>
+  <tr><td>Too many dishes for the free plan</td><td>On the free plan an online menu can have up to 20 dishes. This one has 34, so it wasn't put online.</td></tr>
+  <tr><td>Link already used</td><td>The link rajus-hotel is already used by another menu. rajus-hotel-2 is free: ask the owner if they like it, or want another.</td></tr>
+  <tr><td>Drawing is down</td><td>Drawing isn't working right now. Please try again in a few minutes.</td></tr>
+  </table></div>
+  <div class="scroll" tabindex="0"><table>
+  <tr><th scope="col">HTTP status</th><th scope="col">Meaning</th></tr>
+  <tr><td>401</td><td>Not connected, or the key has expired. <code>WWW-Authenticate</code> says where to log in</td></tr>
+  <tr><td>403</td><td>View-only connection tried to change something (<code>insufficient_scope</code>), or the request came from an unknown website</td></tr>
+  <tr><td>413</td><td>Message larger than 512 KB</td></tr>
+  <tr><td>429</td><td>Too many requests. Wait 60 seconds</td></tr>
+  </table></div>
+  <p><strong>Limits:</strong> 40 requests a minute per owner, 200 dishes and 40 sections per card, 100 saved designs per account.</p>
+  <p><strong>Trying again:</strong> repeating <code>list_my_designs</code>, <code>put_menu_online</code>, <code>get_design_file</code> or <code>delete_design</code> is safe. <code>get_design_file</code> makes a new link but doesn't use another free one. Repeating a create tool makes a second design, so check <code>list_my_designs</code> first.</p>
+  <h2>Support</h2>
+  <p>Email: <a href="mailto:info@scribbleandconnect.com">info@scribbleandconnect.com</a></p>
+  <p>Phone: +91 8086 288 889</p>
+</main>
+<footer><a href="/">Home</a><a href="/privacy.html">Privacy Policy</a><a href="/terms.html">Terms &amp; Conditions</a></footer>
+</body>
+</html>
