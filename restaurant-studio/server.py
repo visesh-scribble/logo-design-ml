@@ -362,6 +362,55 @@ def online_menus(owner):
     return {s: PUBLISHED_BY_SLUG[s] for s in sorted(owner_slugs(owner["id"])) if s in PUBLISHED_BY_SLUG}
 
 
+MAX_SPECIALS = 3         # Today's Special: dishes an owner can highlight at the top of their online menu
+
+
+def mark_specials(data, chosen):
+    """Marks exactly the dishes at these (section, dish) positions as today's specials."""
+    for c, cat in enumerate(data["menu"]["categories"]):
+        for i, item in enumerate(cat.get("items") or []):
+            if (c, i) in chosen:
+                item["special"] = True
+            else:
+                item.pop("special", None)
+
+
+def set_specials(data, picks):
+    """The owner's choice of today's specials: picks = [{c, i, name}], [] clears them. ValueError (and no change) if it can't be used.
+    The name is checked too: if the menu was changed in the meantime, the position may be another dish by now."""
+    if not isinstance(picks, list):
+        raise ValueError("Please choose the dishes again.")
+    cats, chosen = data["menu"]["categories"], set()
+    for p in picks:
+        try:
+            c, i = int(p["c"]), int(p["i"])
+            if c < 0 or i < 0 or cats[c]["items"][i].get("name") != p["name"]:
+                raise IndexError
+        except (KeyError, IndexError, TypeError, ValueError):
+            raise ValueError("The menu has changed. Please reload.")
+        chosen.add((c, i))
+    if len(chosen) > MAX_SPECIALS:
+        raise ValueError(f"Choose up to {MAX_SPECIALS} dishes.")
+    mark_specials(data, chosen)
+
+
+def keep_specials(live, data):
+    """Before a live menu is replaced: its specials stay as they are now, because the new version may come from an older draft
+    (or from Muse, which doesn't know about them). Dishes that are new or renamed keep the mark they came with."""
+    def dishes(menu):
+        seen = {}
+        for c, cat in enumerate((menu.get("menu") or {}).get("categories") or []):
+            for i, item in enumerate(cat.get("items") or []):
+                name = (cat.get("name"), item.get("name"))
+                seen[name] = seen.get(name, 0) + 1             # two dishes with the same name: 1st, 2nd
+                yield (*name, seen[name]), (c, i), bool(item.get("special"))
+    now = {key: special for key, _, special in dishes(live)}
+    new = list(dishes(data))
+    chosen = [pos for key, pos, _ in new if now.get(key)] + [pos for key, pos, special in new if key not in now and special]
+    if new:
+        mark_specials(data, set(chosen[:MAX_SPECIALS]))
+
+
 def publish_menu(owner, data, design_id=""):
     """Puts a menu online, for the website and for Muse. Returns (HTTP status, answer); the answer has the slug, not the full link.
     data: brand, menu, selectedLogo and, for the website, slug (the live menu being edited) or link (the link chosen for a new one).
@@ -393,6 +442,7 @@ def publish_menu(owner, data, design_id=""):
                              "limit": FREE_DISH_LIMIT, "error": "Premium plan needed to publish this menu."}
         if keep in mine:
             slug = keep                      # editing a menu they already published: its link (and printed QR codes) stay the same
+            keep_specials(PUBLISHED_BY_SLUG.get(slug) or {}, data)
         else:
             # A new menu gets the link the owner chose (or its name). Never reuse a link that is
             # already in use, not even the owner's own other branch, so nothing is overwritten.
@@ -816,6 +866,29 @@ class RestaurantStudioHandler(SimpleHTTPRequestHandler):
                 self.send_json_response({"success": False, "error": "Dish not found. Please reload."}, status=400)
                 return
             self.send_json_response({"success": True, "available": item["available"]})
+            return
+
+        # Owner chooses today's specials of their live online menu: { slug, items: [{ c, i, name }] }, replacing the earlier ones
+        if path == "/api/menu/specials":
+            body = self.read_json(SMALL_BODY)
+            if body is None:
+                return
+            owner = self.require_owner()
+            if not owner:
+                return
+            slug = str(body.get("slug", ""))
+            if MENU_OWNER.get(slug) != owner["id"] or slug not in PUBLISHED_BY_SLUG:
+                self.send_json_response({"success": False, "error": "This is not your menu."}, status=403)
+                return
+            try:
+                with PUBLISH_LOCK:
+                    data = PUBLISHED_BY_SLUG[slug]
+                    set_specials(data, body.get("items"))
+                    STORE.save_menu(slug, data, owner["id"])
+            except ValueError as e:
+                self.send_json_response({"success": False, "error": str(e)}, status=400)
+                return
+            self.send_json_response({"success": True})
             return
 
         if path == "/api/auth/logout":

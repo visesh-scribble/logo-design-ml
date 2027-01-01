@@ -1,6 +1,6 @@
 // Phone menu: what customers see after scanning the QR code. They add dishes to a cart and order to their table.
 import { useEffect, useRef, useState } from "react";
-import { Search, ShoppingCart } from "lucide-react";
+import { Search, ShoppingCart, Star } from "lucide-react";
 import { RESTAURANT_PHOTO, unsplash } from "../shared/photos.js";
 import LinksPage from "./LinksPage.jsx";
 import { dishIcon } from "./dishIcon.js";
@@ -46,6 +46,30 @@ function QtyControl({ q, onChange }) {
     <span className="qty">
       <button onClick={() => onChange(-1)} aria-label="Remove one">−</button><span>{q}</span><button onClick={() => onChange(1)} aria-label="Add one">+</button>
     </span>
+  );
+}
+
+// One dish on the menu. off: switched off by the owner (e.g. sold out today)
+function DishCard({ it, category, price, ordering, qty, onChange }) {
+  const off = it.available === false;
+  return (
+    <div className={"recipe-card" + (off ? " unavailable" : "")}>
+      <div className="recipe-art">
+        <DishIcon name={it.name} category={category} strokeWidth={1.4} />
+        <VegDot item={it} />
+        {off && <div className="out-of-stock">Not available today</div>}
+      </div>
+      <div className="recipe-info">
+        <h5 className="recipe-title">{it.name}</h5>
+        {(it.description || it.tagline) && <p className="recipe-desc">{it.description || it.tagline}</p>}
+        <div className="recipe-bottom">
+          <span className="recipe-price">{price}</span>
+          {!off && ordering && (hasPrice(it)
+            ? <QtyControl q={qty} onChange={onChange} />
+            : <span className="na-tag">Ask staff</span>)}
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -211,6 +235,12 @@ export default function PhoneMenu() {
   const matches = it => !needle || `${it.name || ""} ${it.description || ""} ${it.tagline || ""}`.toLowerCase().includes(needle);
   const shown = cats.map((c, ci) => ({ c, ci, items: (c.items || []).map((it, ii) => ({ it, ii })).filter(({ it }) => matches(it)) }))
     .filter(g => g.items.length);
+  // Today's special: dishes the owner picked, shown again at the top. Same key as in their own category, so one cart count.
+  const specials = needle ? [] : cats.flatMap((c, ci) => (c.items || []).flatMap((it, ii) => (it.special ? [{ it, ci, ii }] : [])));
+  const dishCard = (it, ci, ii) => {
+    const key = `${ci}-${ii}`;
+    return <DishCard key={key} it={it} category={cats[ci].name} price={priceText(it)} ordering={ordering} qty={cart[key] || 0} onChange={d => change(key, d)} />;
+  };
 
   return (
     <div className="pos">
@@ -245,6 +275,12 @@ export default function PhoneMenu() {
         ))}</nav>
 
         <main id="menu">
+          {!error && specials.length > 0 && (
+            <section className="specials" aria-labelledby="specialsTitle">
+              <h4 className="category-header" id="specialsTitle"><Star aria-hidden="true" />Today's Special</h4>
+              <div className="recipe-grid">{specials.map(({ it, ci, ii }) => dishCard(it, ci, ii))}</div>
+            </section>
+          )}
           {error ? <p className="msg">Menu not available.<br />{error}</p>
             : !data ? <p className="msg">Loading menu…</p>
             : !shown.length ? <p className="msg">No dishes match “{q}”.</p>
@@ -252,29 +288,7 @@ export default function PhoneMenu() {
               <section key={ci} id={"cat" + ci} data-ci={ci}>
                 <h4 className="category-header">{c.name}</h4>
                 <div className="recipe-grid">
-                  {items.map(({ it, ii }) => {
-                    const off = it.available === false;            // switched off by the owner (e.g. sold out today)
-                    const key = `${ci}-${ii}`;
-                    return (
-                      <div key={ii} className={"recipe-card" + (off ? " unavailable" : "")}>
-                        <div className="recipe-art">
-                          <DishIcon name={it.name} category={c.name} strokeWidth={1.4} />
-                          <VegDot item={it} />
-                          {off && <div className="out-of-stock">Not available today</div>}
-                        </div>
-                        <div className="recipe-info">
-                          <h5 className="recipe-title">{it.name}</h5>
-                          {(it.description || it.tagline) && <p className="recipe-desc">{it.description || it.tagline}</p>}
-                          <div className="recipe-bottom">
-                            <span className="recipe-price">{priceText(it)}</span>
-                            {!off && ordering && (hasPrice(it)
-                              ? <QtyControl q={cart[key] || 0} onChange={d => change(key, d)} />
-                              : <span className="na-tag">Ask staff</span>)}
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
+                  {items.map(({ it, ii }) => dishCard(it, ci, ii))}
                 </div>
               </section>
             ))}

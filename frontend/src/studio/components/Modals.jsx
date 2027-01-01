@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { FileText, X, Edit3, Sparkles, Plus, QrCode, List, ToggleRight, Pencil, ExternalLink } from "lucide-react";
+import { FileText, X, Edit3, Sparkles, Plus, QrCode, List, ToggleRight, Pencil, ExternalLink, Star } from "lucide-react";
 import { useStudio, cleanMenu } from "../store.js";
 import { publishWithPremium } from "./menuExport.js";
 import { AuthForm, editPublishedMenu } from "./Account.jsx";
-import { parseRawTextLocally, qrDataUrl, downloadQrCard, qrCardCanvas, canvasToJpegDataUrl, fileBase } from "../../shared/files.js";
+import { parseRawTextLocally, findCurrency, qrDataUrl, downloadQrCard, qrCardCanvas, canvasToJpegDataUrl, fileBase } from "../../shared/files.js";
 import WhatsAppButton from "./WhatsAppButton.jsx";
 import { parseOcrMenuText } from "../../shared/menuPhoto.js";
 
@@ -67,7 +67,7 @@ export function RawTextModal() {
         categories = parseRawTextLocally(t);   // server not reachable: sort it in the browser
       }
     }
-    menuLoaded(categories);
+    menuLoaded(categories, findCurrency([t]) === "AED " ? "AED " : "");   // other signs are left to the owner
     close();
   };
 
@@ -200,7 +200,7 @@ function TagsInput({ value, onCommit, className }) {
 // MODAL: "Your online menus" (from the account menu): every live menu with QR code / Dishes on/off / Edit menu
 export function MyMenusModal() {
   const menus = useStudio(s => s.owner?.restaurants) || [];
-  const { openQrFor, openManage, closeModal } = useStudio.getState();
+  const { openQrFor, openManage, openSpecials, closeModal } = useStudio.getState();
   return (
     <ModalShell id="myMenusModal" maxW="max-w-lg" extra="space-y-4 max-h-[90vh] overflow-y-auto">
       <ModalHead Icon={List} title="Your online menus" />
@@ -214,6 +214,7 @@ export function MyMenusModal() {
               <div className="flex flex-wrap gap-2 mt-2">
                 {[[QrCode, "QR code", () => openQrFor(r.url, r.name)],
                   [ToggleRight, "Dishes on/off", () => openManage(r.slug)],
+                  [Star, "Today's special", () => openSpecials(r.slug)],
                   [Pencil, "Edit menu", () => { closeModal(); editPublishedMenu(r.slug); }]].map(([Icon, label, onClick]) => (
                   <button key={label} type="button" onClick={onClick}
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#d6d3cb] bg-white hover:border-[#c2410c] text-xs font-semibold text-[#1c1917]">

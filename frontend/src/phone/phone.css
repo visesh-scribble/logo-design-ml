@@ -110,6 +110,10 @@ section { scroll-margin-top: 86px; }
 .recipe-bottom { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: auto; padding-top: 10px; }
 .recipe-price { font: 700 15px var(--f-ui); color: var(--brand); white-space: nowrap; }
 
+/* Today's special: the owner's picks, above the first category */
+.specials .category-header svg { width: 18px; height: 18px; margin-right: 6px; vertical-align: -3px; color: var(--brand); fill: currentColor; }
+.specials .recipe-card { box-shadow: 0 0 0 2px var(--brand), var(--card-shadow); }
+
 /* Veg / non-veg square badge on the photo */
 .dot { display: inline-block; width: 12px; height: 12px; border: 1.5px solid; border-radius: 2px; margin-right: 6px; vertical-align: -1px; position: relative; background: #fff; }
 .dot::after { content: ""; position: absolute; inset: 2px; border-radius: 50%; background: currentColor; }

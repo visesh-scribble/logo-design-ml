@@ -125,26 +125,77 @@ export function locationUrl(shop, brandName) {
 
 // ---------- Menu files ----------
 // Each parser returns menu categories: [{ name, items: [{ name, description, price, dietary }] }]
-export function parseCSVText(csvContent) {
-  const lines = csvContent.split("\n").map(l => l.trim()).filter(l => l);
-  if (!lines.length) return null;
 
-  const header = lines[0].toLowerCase().split(",").map(c => c.trim().replace(/"/g, ""));
+// CSV text -> rows of cells. A cell in "quotes" may hold commas, line breaks and "" for a quote mark.
+function csvRows(text) {
+  const rows = [];
+  let row = [], cell = "", quoted = false;
+  const endCell = () => { row.push(cell.trim()); cell = ""; };
+  const endRow = () => { endCell(); if (row.some(Boolean)) rows.push(row); row = []; };
+  const src = text.replace(/^\ufeff/, "").replace(/\r\n?/g, "\n");
+  for (let i = 0; i < src.length; i++) {
+    const ch = src[i];
+    if (quoted) {
+      if (ch !== '"') cell += ch;
+      else if (src[i + 1] === '"') { cell += '"'; i++; }
+      else quoted = false;
+    } else if (ch === '"' && !cell.trim()) { cell = ""; quoted = true; }
+    else if (ch === ",") endCell();
+    else if (ch === "\n") endRow();
+    else cell += ch;
+  }
+  endRow();
+  return rows;
+}
+
+// The currencies of the studio's "Prices" list, as people write them in menu files ("Price_AED", "Dhs. 48", "₹180")
+const CURRENCIES = [
+  ["AED ", /(?<![a-z])(aed|dhs?|dirhams?)(?![a-z])|د\.?\s?إ/i],
+  ["₹", /₹/],
+  ["Rs. ", /(?<![a-z])(rs|inr|rupees?)(?![a-z])/i],
+  ["€", /€|(?<![a-z])(eur|euros?)(?![a-z])/i],
+  ["£", /£|(?<![a-z])gbp(?![a-z])/i],
+  ["$", /\$|(?<![a-z])usd(?![a-z])/i]
+];
+// First currency named in these texts, or "" when there is none
+export function findCurrency(texts) {
+  for (const t of texts) {
+    const hit = CURRENCIES.find(([, re]) => re.test(String(t ?? "")));
+    if (hit) return hit[0];
+  }
+  return "";
+}
+
+// "Rs. 1,250.50" -> "1250.50"
+const priceNumber = (t) => (String(t ?? "").replace(/,/g, "").match(/\d+(\.\d+)?|\.\d+/) || [""])[0];
+const isPriceHeading = (h) => /price|cost|amount/i.test(h);
+
+// CSV text -> { categories, currency }
+export function readMenuText(csvContent) {
+  const [header = [], ...rows] = csvRows(csvContent);
+  const i = header.findIndex(isPriceHeading);
+  return { categories: parseCSVText(csvContent), currency: i === -1 ? "" : findCurrency([header[i], ...rows.map(r => r[i])]) };
+}
+
+export function parseCSVText(csvContent) {
+  const rows = csvRows(csvContent);
+  if (!rows.length) return null;
+
+  const header = rows[0].map(c => c.toLowerCase());
   const catIdx = header.findIndex(h => h.includes("cat") || h.includes("sec"));
   let nameIdx = header.findIndex(h => h.includes("name") || h.includes("dish") || h.includes("item"));
   const descIdx = header.findIndex(h => h.includes("desc") || h.includes("detail") || h.includes("ingred"));
-  const priceIdx = header.findIndex(h => h.includes("price") || h.includes("cost") || h.includes("amount"));
+  const priceIdx = header.findIndex(isPriceHeading);
   const dietIdx = header.findIndex(h => h.includes("diet") || h.includes("tag") || h.includes("veg"));
   if (nameIdx === -1) nameIdx = 0;
 
   const categoriesMap = {};
-  for (let i = 1; i < lines.length; i++) {
-    const cols = lines[i].split(",").map(c => c.trim().replace(/^"|"$/g, ""));
+  for (const cols of rows.slice(1)) {
     const cat = catIdx !== -1 && cols[catIdx] ? cols[catIdx] : "Main Specialties";
     const name = cols[nameIdx];
     if (!name) continue;
     const desc = descIdx !== -1 && cols[descIdx] ? cols[descIdx] : "";
-    const price = priceIdx !== -1 && cols[priceIdx] ? cols[priceIdx].replace(/[^0-9.]/g, "") : "";
+    const price = priceIdx !== -1 ? priceNumber(cols[priceIdx]) : "";
     const diet = dietIdx !== -1 && cols[dietIdx] ? cols[dietIdx].split(";").map(s => s.trim()) : [];
     if (!categoriesMap[cat]) categoriesMap[cat] = [];
     categoriesMap[cat].push({ name, description: desc, price, dietary: diet });
@@ -162,7 +213,7 @@ export function parseJsonRowsIntoMenu(rows) {
       if (k.includes("cat") || k.includes("sec")) cat = val || cat;
       else if (k.includes("name") || k.includes("dish") || k.includes("item")) name = val;
       else if (k.includes("desc") || k.includes("detail")) desc = val;
-      else if (k.includes("price") || k.includes("cost")) price = val.replace(/[^0-9.]/g, "");
+      else if (k.includes("price") || k.includes("cost")) price = priceNumber(val);
       else if (k.includes("diet") || k.includes("tag") || k.includes("veg")) dietary = val ? [val] : [];
     });
     if (name) {
@@ -180,7 +231,8 @@ const readAs = (file, how) => new Promise((resolve, reject) => {
   how === "buffer" ? r.readAsArrayBuffer(file) : r.readAsText(file);
 });
 
-// Reads an uploaded .xlsx / .xls / .csv / .txt / .json menu. Resolves to categories, or null for other file types.
+// Reads an uploaded .xlsx / .xls / .csv / .txt / .json menu. Resolves to { categories, currency }, or null for other file types.
+// currency is "" when the file does not name one.
 // SheetJS is only downloaded when someone actually uploads an Excel file.
 export async function readMenuFile(file) {
   const ext = file.name.split(".").pop().toLowerCase();
@@ -189,14 +241,16 @@ export async function readMenuFile(file) {
     try {
       const wb = XLSX.read(new Uint8Array(await readAs(file, "buffer")), { type: "array" });
       const ws = wb.Sheets[wb.SheetNames[0]];
-      return parseJsonRowsIntoMenu(XLSX.utils.sheet_to_json(ws, { defval: "" }));
+      const rows = XLSX.utils.sheet_to_json(ws, { defval: "" });
+      const heading = Object.keys(rows[0] || {}).find(isPriceHeading);
+      return { categories: parseJsonRowsIntoMenu(rows), currency: heading ? findCurrency([heading, ...rows.map(r => r[heading])]) : "" };
     } catch (err) { throw new Error("Excel parse error: " + err.message); }
   }
-  if (ext === "csv" || ext === "txt") return parseCSVText(await readAs(file, "text"));
+  if (ext === "csv" || ext === "txt") return readMenuText(await readAs(file, "text"));
   if (ext === "json") {
     try {
       const parsed = JSON.parse(await readAs(file, "text"));
-      return parsed.categories || [{ name: "Signature Items", items: parsed }];
+      return { categories: parsed.categories || [{ name: "Signature Items", items: parsed }], currency: "" };
     } catch (err) { throw new Error("JSON parse error: " + err.message); }
   }
   return null;
@@ -215,7 +269,7 @@ export function parseRawTextLocally(text) {
       const parts = line.split(" - ");
       const name = parts[0] || "";
       const desc = parts[1] || "";
-      const price = (parts[2] || "").replace(/[^0-9.]/g, "");
+      const price = priceNumber(parts[2]);
       if (name) cur.items.push({ name, description: desc, price });
     }
   });

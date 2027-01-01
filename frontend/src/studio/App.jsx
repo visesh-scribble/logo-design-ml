@@ -13,7 +13,7 @@ import TabMenu from "./components/TabMenu.jsx";
 import TabDownload from "./components/TabDownload.jsx";
 import TabMenuStyle from "./components/TabMenuStyle.jsx";
 import { RawTextModal, ItemEditorModal, QrMenuModal, CelebrateModal, UpsellModal, MyMenusModal } from "./components/Modals.jsx";
-import { AuthModal, AccountButton, ManageMenuModal, PremiumModal, LinkModal } from "./components/Account.jsx";
+import { AuthModal, AccountButton, ManageMenuModal, SpecialsModal, PremiumModal, LinkModal } from "./components/Account.jsx";
 import Welcome from "./components/Welcome.jsx";
 import Dashboard from "./components/Dashboard.jsx";
 import HelpModal from "./components/HelpModal.jsx";
@@ -117,6 +117,7 @@ function Studio() {
       {modal === "qr" && <QrMenuModal />}
       {modal === "auth" && <AuthModal />}
       {modal === "manage" && <ManageMenuModal />}
+      {modal === "specials" && <SpecialsModal />}
       {modal === "menus" && <MyMenusModal />}
       {modal === "privacy" && <PrivacyModal />}
       {modal === "help" && <HelpModal onClose={useStudio.getState().closeModal} />}

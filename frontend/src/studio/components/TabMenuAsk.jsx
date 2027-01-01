@@ -10,7 +10,7 @@ const img = (id) => ({ backgroundImage: `url(https://images.unsplash.com/${id}?w
 // The sample menus to start from (also shown in the "Menu card samples" popup)
 export const SAMPLES = [
   ["veg_starters", "photo-1601050690597-df0568f70950", "Veg Starters", "8 crispy, cheesy vegetarian starters."],
-  ["indian_main", "photo-1546833999-b9f581a1996d", "Indian Main Course", "Curries, breads and rice with a photo row."],
+  ["indian_main", "photo-1546833999-b9f581a1996d", "Indian Main Course", "Curries, breads and rice."],
   ["hongkong_chinese", "photo-1563245372-f21724e3856d", "Hong Kong Chinese", "Noodles, dim sum and wok dishes."],
   ["editorial_bistro", "photo-1512621776951-a57141f2eefd", "Salads & Burgers", "A clean, minimalist bistro menu."]
 ];

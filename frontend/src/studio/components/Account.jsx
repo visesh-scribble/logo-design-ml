@@ -253,6 +253,93 @@ export function ManageMenuModal() {
   );
 }
 
+// ---- "Today's special": up to 3 dishes of a live online menu, shown at the top of it until the owner changes them ----
+const MAX_SPECIALS = 3;      // same limit as server.py
+export function SpecialsModal() {
+  const slug = useStudio(s => s.manageSlug);
+  const owner = useStudio(s => s.owner);
+  const close = useStudio(s => s.closeModal);
+  const [data, setData] = useState(null);
+  const [picked, setPicked] = useState([]);          // ["c-i", ...]
+  const [err, setErr] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const rest = owner?.restaurants?.find(r => r.slug === slug);
+  const cats = data?.menu?.categories || [];
+
+  useEffect(() => {
+    fetchPublished(slug).then(d => {
+      setData(d);
+      setPicked((d.menu?.categories || []).flatMap((cat, c) => (cat.items || []).flatMap((it, i) => (it.special ? [c + "-" + i] : []))));
+    }).catch(ex => setErr(ex.message));
+  }, [slug]);
+  useEffect(() => {
+    const onKey = e => { if (e.key === "Escape") close(); };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [close]);
+
+  const choose = next => { setPicked(next); setSaved(false); setErr(""); };
+  const save = async () => {
+    setSaving(true); setErr(""); setSaved(false);
+    try {
+      const items = picked.map(key => { const [c, i] = key.split("-").map(Number); return { c, i, name: cats[c].items[i].name }; });
+      const r = await fetch("/api/menu/specials", {
+        method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ slug, items })
+      });
+      const res = await r.json().catch(() => ({}));
+      if (!res.success) throw new Error(res.error || "Could not save. Please try again.");
+      setSaved(true);
+    } catch (ex) { setErr(ex.message); }
+    setSaving(false);
+  };
+
+  const full = picked.length >= MAX_SPECIALS;
+  return (
+    <div className="fixed inset-0 bg-stone-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="spTitle"
+      onClick={e => { if (e.target === e.currentTarget) close(); }}>
+      <div className="mm">
+        <div className="mm-head">
+          <div>
+            <h3 id="spTitle">Today's special</h3>
+            <p>{rest?.name || data?.brand?.name || slug} · choose up to {MAX_SPECIALS} dishes to show at the top of the online menu. They stay there until you change them.</p>
+          </div>
+          <button type="button" className="mm-x" onClick={close} aria-label="Close"><X /></button>
+        </div>
+        <div className="mm-body">
+          {!data && !err && <p className="mm-empty">Loading menu…</p>}
+          {cats.map((cat, c) => (
+            <section key={c} className="mm-sec">
+              <h4>{cat.name}</h4>
+              {(cat.items || []).map((it, i) => {
+                const key = c + "-" + i;
+                const on = picked.includes(key);
+                const locked = saving || (full && !on);
+                return (
+                  <label key={key} className={"mm-row" + (locked ? " locked" : "")}>
+                    <span className={"mm-name" + (it.available === false ? " sold-out" : "")}>{it.name}{it.available === false && <small>Not available</small>}</span>
+                    <input type="checkbox" className="mm-check" checked={on} disabled={locked}
+                      onChange={e => choose(e.target.checked ? [...picked, key] : picked.filter(k => k !== key))} />
+                  </label>
+                );
+              })}
+            </section>
+          ))}
+        </div>
+        {err && <p className="mm-err mm-err-foot" role="alert">{err}</p>}
+        <div className="mm-foot">
+          <span role="status">{saved ? (picked.length ? "Saved · on your online menu now" : "Saved · no specials shown") : `${picked.length} of ${MAX_SPECIALS} chosen`}</span>
+          <span className="mm-actions">
+            {picked.length > 0 && <button type="button" className="btn-text" disabled={saving} onClick={() => choose([])}>Clear all</button>}
+            <button type="button" className="online-btn" disabled={!data || saving} onClick={save}>{saving ? "Saving…" : "Save"}</button>
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // ---- Premium plan (₹100/month): more than 20 dishes online, and online ordering ----
 // Paid with Razorpay when the server has the keys (status.payments, see payments.py on the server).
 // Otherwise, DEMO: "Activate" turns premium on without taking money (/api/plan/activate, needs DEMO_PREMIUM=1).

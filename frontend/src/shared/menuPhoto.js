@@ -52,8 +52,8 @@ async function prepareImage(file) {
 
 // ---------- OCR text -> menu ----------
 const NUM = String.raw`\d{1,3}(?:,\d{3})+|\d{1,5}(?:[.,]\d{1,2})?`;
-const CUR = String.raw`(?:₹|rs\.?|inr|\$|€|£|¥|%|&|[xXz](?=\d))?`;   // OCR reads ₹ as ¥ £ $ % & X or z
-const PRICE_END = new RegExp(String.raw`(?:^|[\s.:\-_·…|])${CUR}\s*(${NUM})((?:\s*[\/|]\s*${CUR}\s*(?:${NUM}))*)\s*(?:\/-|-)?\s*$`, "i");
+const CUR = String.raw`(?:₹|rs\.?|inr|aed|dhs?\.?|\$|€|£|¥|%|&|[xXz](?=\d))?`;   // OCR reads ₹ as ¥ £ $ % & X or z
+const PRICE_END = new RegExp(String.raw`(?:^|[\s.:\-_·…|])${CUR}\s*(${NUM})((?:\s*[\/|]\s*${CUR}\s*(?:${NUM}))*)\s*(?:\/-|-|aed|dhs?\.?)?\s*$`, "i");
 const letters = s => (s.match(/[a-z]/gi) || []).length;
 
 const cleanPrice = p => {

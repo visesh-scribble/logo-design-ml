@@ -9,27 +9,11 @@ import { STEP_DEFS } from "../steps.js";
 import { PALETTES } from "../../shared/brand.js";
 import { Eyebrow } from "./WizardFooter.jsx";
 import MenuBoard from "./MenuBoard.jsx";
+import { StylePicker } from "./StylePreviews.jsx";
 import PhonePreview from "./PhonePreview.jsx";
 import { handleMenuFiles } from "./menuFiles.js";
 import { toggleFullScreenBoard } from "./menuExport.js";
 import { useMediaQuery, useFitZoom, BOARD_WIDTH, PosterTitle } from "./ui.jsx";
-
-export const MENU_TEMPLATES = [
-  ["infographic", "Dish cards", "Photos and recipes", "#fff7ed", "#c2410c"],
-  ["photorow", "Photo row", "Round dish photos", "#fffbeb", "#166534"],
-  ["chinese", "Takeaway trifold", "Many sections", "#991b1b", "#fde68a"],
-  ["editorial", "Minimal bistro", "Clean, light paper", "#fbf8f1", "#1c1917"],
-  ["luxe", "Noir & gold", "Fine dining", "#111827", "#d4af37"],
-  ["chalkboard", "Chalkboard", "Hand-written cafe", "#2b2f2c", "#f5f5f4"],
-  ["tv", "TV display", "Wide 16:9 screen", "#0f172a", "#f59e0b"]
-];
-
-function TemplateThumb({ bg, fg }) {
-  const bar = (l, t, w, h, o, k) => <i key={k} style={{ left: l + "%", top: t + "px", width: w + "%", height: h + "px", background: fg, opacity: o }} />;
-  const bars = [bar(34, 8, 32, 6, 1, "t")];
-  [22, 31, 38, 45].forEach((t, k) => { const h = k ? 2 : 3, o = k ? .35 : .7; bars.push(bar(10, t, 35, h, o, "a" + k), bar(55, t, 35, h, o, "b" + k)); });
-  return <div className="ms-th" style={{ background: bg, boxShadow: "inset 0 0 0 1px rgba(0,0,0,.06)" }}>{bars}</div>;
-}
 
 // Only an online menu (no menu card): the editor shows the phone menu, and print-only settings are hidden
 export const useOnlineOnly = () => useStudio(s => !s.goals?.menucard && !!(s.goals?.onlinemenu || s.goals?.onlineorder));
@@ -162,12 +146,8 @@ function SettingsPanel({ sheet, open, onClose }) {
       <div className={pane("style")} id="ms-p-style" role="tabpanel">
         {!onlineOnly && <div className="ms-grp">
           <span className="ms-lab">Menu design</span>
-          <div className="ms-tpls" id="msTemplates">
-            {MENU_TEMPLATES.map(([k, n, d, bg, fg]) => (
-              <button key={k} type="button" data-tpl={k} aria-pressed={m.template === k ? "true" : "false"} className={"ms-tpl" + (m.template === k ? " sel" : "")}
-                onClick={() => s.setMenuTemplate(k)}><TemplateThumb bg={bg} fg={fg} /><b>{n}</b><small>{d}</small></button>
-            ))}
-          </div>
+          {/* real little menus: only drawn while they can be seen, so typing elsewhere stays quick */}
+          {tab === "style" && open && <StylePicker />}
         </div>}
         <MenuColours />
       </div>
@@ -186,6 +166,7 @@ function SettingsPanel({ sheet, open, onClose }) {
             <option value="Rs. ">Rs. (Rupees)</option>
             <option value="/-">100/- style</option>
             <option value="₹">₹ symbol</option>
+            <option value="AED ">AED (Dirhams)</option>
             <option value="$">$ (USD)</option>
             <option value="€">€ (EUR)</option>
             <option value="£">£ (GBP)</option>
@@ -230,7 +211,7 @@ function SettingsPanel({ sheet, open, onClose }) {
         <div className="ms-grp">
           <span className="ms-lab">Show on the board</span>
           {toggle("toggleShowLogo", "showLogo", "Your logo", "At the top of the menu")}
-          {toggle("toggleVegBadges", "showVegBadges", "Veg / non-veg marks", "Green and red dots")}
+          {toggle("toggleVegBadges", "showVegBadges", "Veg / non-veg marks", "On dishes tagged Veg or Non-Veg")}
           {toggle("toggleShowDesc", "showDesc", "Dish descriptions", "Ingredients under each dish")}
           {toggle("toggleShowDietary", "showDietary", "Recipe tips", "How each dish is made")}
           {toggle("toggleShowFooter", "showFooter", "Shop address & details", "Strip at the bottom (fill it in under Business details)")}

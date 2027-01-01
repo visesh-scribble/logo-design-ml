@@ -21,8 +21,15 @@ export const cleanMenu = (menu) => ({
 
 const SAMPLE = REFERENCE_SAMPLES.veg_starters;
 
+// The sample menus used to come with these stock photos. Drafts saved back then still hold them: take them out.
+// Photos the owner added are kept.
+const STOCK_PHOTO = /^https:\/\/images\.unsplash\.com\/photo-[\w-]+\?w=[34]00&auto=format&fit=crop&q=80$/;
+const withoutStockPhotos = (categories) => (categories || []).map(c => ({
+  ...c, items: (c.items || []).map(i => STOCK_PHOTO.test(i.photo || "") ? { ...i, photo: "" } : i)
+}));
+
 // Columns each menu design starts with (the Layout tab can change it afterwards)
-export const DEFAULT_COLUMNS = { infographic: 4, photorow: 1, chinese: 3, editorial: 1, luxe: 2, chalkboard: 2, tv: 3 };
+export const DEFAULT_COLUMNS = { infographic: 3, photorow: 2, chinese: 3, editorial: 1, luxe: 2, chalkboard: 2, tv: 3 };
 const setTemplate = (d, t) => { d.menu.template = t; d.menu.columns = DEFAULT_COLUMNS[t] || 2; };
 // A colour theme picked by hand is used on the menu too, unless the owner already chose other menu colours
 const useThemeOnMenu = (d) => { if (d.menu.colorMode === "template") d.menu.colorMode = "logo"; };
@@ -140,6 +147,7 @@ function loadSample(d, key) {
     d.cuisineSelect = sample.cuisine;
   }
   setTemplate(d, sample.template);
+  d.menuUploaded = false;                    // these are not the owner's own dishes any more
   d.menu.currency = sample.currency;
   d.menu.categories = withUids(JSON.parse(JSON.stringify(sample.categories)));
   // Only re-apply the cuisine colours before the owner has set up their brand,
@@ -347,8 +355,11 @@ export const useStudio = create(persist(immer((set, get) => ({
   dismissCelebrate: () => set(d => { d.celebrate = false; }),
   loadSampleMenu: (key) => set(d => { loadSample(d, key); }),
   // Called whenever a menu file or pasted text has been parsed
-  menuLoaded: (categories) => set(d => {
+  // currency: the one named in the menu file, if any. Otherwise the owner's choice stays.
+  menuLoaded: (categories, currency = "") => set(d => {
     d.menu.categories = withUids(categories);
+    const rupees = ["Rs. ", "₹", "/-"];            // three ways to write the same money: keep the owner's
+    if (currency && !(rupees.includes(currency) && rupees.includes(d.menu.currency))) d.menu.currency = currency;
     d.menuUploaded = true;
     if (d.step === "menuupload") { d.error = ""; goTo(d, afterMenuSource(d.goals), true); }
   }),
@@ -371,6 +382,7 @@ export const useStudio = create(persist(immer((set, get) => ({
   openDashboard: () => set(d => { d.dashboard = true; d.celebrate = false; }),
   closeDashboard: () => set(d => { d.dashboard = false; }),
   openManage: (slug) => set(d => { d.manageSlug = slug; d.modal = "manage"; }),
+  openSpecials: (slug) => set(d => { d.manageSlug = slug; d.modal = "specials"; }),
   // Logged out: back to a clean studio (the Welcome page shows)
   resetAfterLogout: () => {
     set({ ...JSON.parse(JSON.stringify(initialState)), authChecked: true, owner: null });
@@ -462,7 +474,7 @@ export const useStudio = create(persist(immer((set, get) => ({
       inputs: { ...current.inputs, ...s.inputs },
       brand: { ...current.brand, ...s.brand },
       reference: { ...current.reference, ...s.reference },
-      menu: s.menu ? { ...current.menu, ...s.menu, shop: { ...current.menu.shop, ...s.menu.shop } } : current.menu
+      menu: s.menu ? { ...current.menu, ...s.menu, categories: withoutStockPhotos(s.menu.categories || current.menu.categories), shop: { ...current.menu.shop, ...s.menu.shop } } : current.menu
     };
   },
   onRehydrateStorage: () => (state) => continueUids(state)

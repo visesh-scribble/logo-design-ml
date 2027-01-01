@@ -38,8 +38,8 @@ export function handleMenuFiles(files) {
 export async function handleMenuFile(file) {
   if (!file) return;
   try {
-    const categories = await readMenuFile(file);
-    if (categories) useStudio.getState().menuLoaded(categories);
+    const menu = await readMenuFile(file);
+    if (menu?.categories) useStudio.getState().menuLoaded(menu.categories, menu.currency);
   } catch (err) {
     alert(err.message);
   }

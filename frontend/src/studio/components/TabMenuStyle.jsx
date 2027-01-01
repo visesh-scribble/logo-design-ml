@@ -1,64 +1,31 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { X, Maximize2, Check } from "lucide-react";
-import { useStudio, DEFAULT_COLUMNS } from "../store.js";
+import { useStudio } from "../store.js";
 import { STEP_DEFS } from "../steps.js";
 import { Eyebrow } from "./WizardFooter.jsx";
 import { MenuBoardPreview } from "./MenuBoard.jsx";
-import { MENU_TEMPLATES } from "./TabMenu.jsx";
-import { useFitZoom, BOARD_WIDTH, PosterTitle } from "./ui.jsx";
+import { MENU_TEMPLATES, ScaledBoard, useStyleStates } from "./StylePreviews.jsx";
+import { BOARD_WIDTH, PosterTitle } from "./ui.jsx";
 
 // "PICK YOUR MENU STYLE": every menu design drawn with the owner's own dishes, logo and name, on one page.
 // Tap a design to see it full screen, then "Use this style" opens the editor with it.
 
-const noop = () => {};
-
-// The live studio state, drawn with another design (read-only preview)
-function useStyleStates() {
-  const menu = useStudio(s => s.menu);
-  const brand = useStudio(s => s.brand);
-  const selectedLogo = useStudio(s => s.selectedLogo);
-  const myLogo = useStudio(s => s.myLogo);
-  return useMemo(() => MENU_TEMPLATES.map(([k]) => ({
-    menu: { ...menu, template: k, columns: DEFAULT_COLUMNS[k] || 2 },
-    brand, selectedLogo, myLogo,
-    updateItem: noop, updateCatName: noop, setMenu: noop
-  })), [menu, brand, selectedLogo, myLogo]);
-}
-
-// A board scaled to the width of its box
-function ScaledBoard({ state, className, min = 5 }) {
-  const ref = useRef(null);
-  const zoom = useFitZoom(ref, BOARD_WIDTH, min);
-  return (
-    <div className={className} ref={ref} aria-hidden="true">
-      <div style={{ zoom: zoom / 100, width: BOARD_WIDTH }}><MenuBoardPreview state={state} /></div>
-    </div>
-  );
-}
-
-// A whole board scaled down to fit inside its box (width and height), centred
+// A whole board scaled down to fit inside its box (width and height), centred.
+// Scaled with transform, not zoom: the board is laid out once at full size, so its height never changes with the scale.
 function ContainBoard({ state, className }) {
   const box = useRef(null);
-  const inner = useRef(null);
-  const [zoom, setZoom] = useState(0.2);
+  const board = useRef(null);
+  const [fit, setFit] = useState({ scale: 0.2, x: 0, y: 0 });
   useLayoutEffect(() => {
-    const b = box.current, i = inner.current;
+    const b = box.current, i = board.current;
     if (!b || !i) return;
-    const last = { w: 0, ht: 0 };                  // box size at the previous measure
     const measure = () => {
-      const h = i.scrollHeight;                    // board height at 100%
-      const cs = getComputedStyle(b);
-      const w = b.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-      const ht = b.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
-      if (w <= 0 || !h) return;
-      const next = Math.min(w / BOARD_WIDTH, ht / h);
-      const boxChanged = w !== last.w || ht !== last.ht;
-      last.w = w; last.ht = ht;
-      // Zooming re-wraps the board's text, which changes its height and so the zoom again, back and forth.
-      // To settle: shrink whenever needed (so nothing is cut off), but grow only when the box itself got bigger,
-      // never just because the smaller zoom made the text shorter.
-      setZoom(z => (Math.abs(next - z) / z < 0.01 || (next > z && !boxChanged) ? z : next));
+      const pad = parseFloat(getComputedStyle(b).paddingLeft);
+      const w = b.clientWidth - pad * 2, h = b.clientHeight - pad * 2, tall = i.offsetHeight;
+      if (w <= 0 || h <= 0 || !tall) return;
+      const scale = Math.min(w / BOARD_WIDTH, h / tall);
+      setFit({ scale, x: pad + (w - BOARD_WIDTH * scale) / 2, y: pad + (h - tall * scale) / 2 });
     };
     measure();
     const ro = new ResizeObserver(measure);
@@ -66,11 +33,9 @@ function ContainBoard({ state, className }) {
     return () => ro.disconnect();
   }, []);
   return (
-    <div className={className} ref={box} aria-hidden="true">
-      <div style={{ width: BOARD_WIDTH * zoom, height: "100%", display: "flex", alignItems: "center", margin: "0 auto" }}>
-        <div style={{ zoom, width: BOARD_WIDTH, flex: "none" }}>
-          <div ref={inner}><MenuBoardPreview state={state} /></div>
-        </div>
+    <div className={className} ref={box} style={{ position: "relative" }} aria-hidden="true">
+      <div ref={board} style={{ position: "absolute", left: 0, top: 0, width: BOARD_WIDTH, transformOrigin: "0 0", transform: `translate(${fit.x}px, ${fit.y}px) scale(${fit.scale})` }}>
+        <MenuBoardPreview state={state} />
       </div>
     </div>
   );
@@ -137,7 +102,7 @@ export default function TabMenuStyle() {
       <div className="mst-grid">
         {MENU_TEMPLATES.map(([key, name, desc], i) => (
           <figure key={key} className={"mst-tile" + (current === key ? " on" : "")}>
-            {/* a div, not a <button>: some designs have a button drawn inside them */}
+            {/* a div, not a <button>: a whole menu is drawn inside it */}
             <div role="button" tabIndex={0} className="mst-art-btn" onClick={() => setOpen(i)} aria-label={`See ${name} full screen`}
               onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setOpen(i); } }}>
               <ContainBoard state={states[i]} className="mst-art" />
